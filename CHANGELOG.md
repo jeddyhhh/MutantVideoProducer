@@ -2,7 +2,7 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
-## Unreleased
+## 1.2.0 (2026-11-29)
 
 ### Added
 
@@ -12,13 +12,13 @@ What changed in each version of Mutant Video Producer. The newest is first.
   picked in the form (their own files, the program's and media already in the project too) and write only the file
   named there, and that holds for every command they call. They can't go online or touch network paths, turn on a
   camera, microphone or recording, open or copy out projects, delete presets, or load a DLL; a plugin you added asks
-  before it first runs and after it changes.
-- **VST3 effects load only from the VST3 folders** (Common Files\VST3 and the user's): a path in a project, a plugin
-  or an AI Control call can no longer make the program load any other DLL. Seventeen come with it: **Lyric Video from LRC**, **Chapters from a List**, **Music Video
-  in One Click**, **Fill the Gaps**, **Batch Effects**, **Countdown or Timer**, **Podcast Clean-up**, **Vertical
-  Cut-down**, **Brand Kit**, **Scoreboard from CSV**, **Edit List from CSV**, **Restyle Captions**, **Setlist from
-  CSV**, **Genre Pads**, **Photo Slideshow**, **Shot List Export** and **Stream Highlights**. See
+  before it first runs and after it changes. Seventeen come with it: **Lyric Video from LRC**, **Chapters from a List**,
+  **Music Video in One Click**, **Fill the Gaps**, **Batch Effects**, **Countdown or Timer**, **Podcast Clean-up**,
+  **Vertical Cut-down**, **Brand Kit**, **Scoreboard from CSV**, **Edit List from CSV**, **Restyle Captions**, **Setlist
+  from CSV**, **Genre Pads**, **Photo Slideshow**, **Shot List Export** and **Stream Highlights**. See
   [Plugins](docs/plugins.md), and [Plugin Commands](docs/plugin-commands.md) for every command a script can use.
+- **VST3 effects load only from the VST3 folders** (Common Files\VST3 and the user's): a path in a project, a plugin
+  or an AI Control call can no longer make the program load any other DLL.
 - **AI Control**: `live_setlist` lists or replaces the Live tab's setlist, and `get_project` says which events are
   selected on the timeline.
 
