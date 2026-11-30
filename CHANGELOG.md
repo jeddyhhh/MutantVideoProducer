@@ -23,6 +23,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Fixed
 
+- **VST3 plugins that talk between their editor and their sound** (such as DPF ones like Dragonfly Reverb): MVP now
+  gives them the messages and output values they ask for, so their editor's changes reach the sound.
 - **Live**: a source that stops while streaming (a camera unplugged) no longer ends the stream. A *No sources
   available* test pattern goes out instead, and choosing a source puts it back on air; choosing another source while
   streaming no longer restarts the stream either.

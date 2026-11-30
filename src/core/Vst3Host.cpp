@@ -8,6 +8,8 @@
 #include <atomic>
 #include <map>
 #include <mutex>
+#include <string>
+#include <variant>
 #include <vector>
 
 QStringList vst3Folders()
@@ -43,7 +45,7 @@ bool same(const TUID a, const TUID b)
 
 // FUnknown for the host's objects. Owned ones live as long as the plugin
 // instance and are never deleted through release().
-#define MVP_FUNKNOWN(Iface)                                                                 \
+#define MVP_QUERY(Iface)                                                                    \
     tresult PLUGIN_API queryInterface(const TUID queried, void** obj) override                     \
     {                                                                                           \
         if (same(queried, FUnknown_iid) || same(queried, Iface##_iid)) {                               \
@@ -55,8 +57,83 @@ bool same(const TUID a, const TUID b)
         return kNoInterface;                                                                    \
     }                                                                                           \
     uint32 PLUGIN_API addRef() override { return ++m_refs; }                                    \
-    uint32 PLUGIN_API release() override { return --m_refs; }                                   \
     std::atomic<uint32> m_refs{1};
+#define MVP_FUNKNOWN(Iface)                                                                 \
+    MVP_QUERY(Iface)                                                                        \
+    uint32 PLUGIN_API release() override { return --m_refs; }
+// The plugin's own (made by createInstance): deleted on the last release.
+#define MVP_FUNKNOWN_SHARED(Iface)                                                          \
+    MVP_QUERY(Iface)                                                                        \
+    uint32 PLUGIN_API release() override                                                    \
+    {                                                                                       \
+        const uint32 n = --m_refs;                                                          \
+        if (!n)                                                                             \
+            delete this;                                                                    \
+        return n;                                                                           \
+    }
+
+// A message's values, for messages between a plugin's processor and its editor.
+class HostAttributes : public Vst::IAttributeList {
+public:
+    MVP_FUNKNOWN_SHARED(Vst::IAttributeList)
+    std::map<std::string, std::variant<int64, double, std::u16string, std::string>> values; // (std::string: binary)
+    template <class T>
+    tresult put(AttrID id, T v)
+    {
+        if (!id)
+            return kInvalidArgument;
+        values[id] = std::move(v);
+        return kResultOk;
+    }
+    template <class T>
+    const T* find(AttrID id) const
+    {
+        const auto it = id ? values.find(id) : values.end();
+        return it == values.end() ? nullptr : std::get_if<T>(&it->second);
+    }
+    tresult PLUGIN_API setInt(AttrID id, int64 v) override { return put(id, v); }
+    tresult PLUGIN_API getInt(AttrID id, int64& v) override { return find<int64>(id) ? (v = *find<int64>(id), kResultOk) : kResultFalse; }
+    tresult PLUGIN_API setFloat(AttrID id, double v) override { return put(id, v); }
+    tresult PLUGIN_API getFloat(AttrID id, double& v) override { return find<double>(id) ? (v = *find<double>(id), kResultOk) : kResultFalse; }
+    tresult PLUGIN_API setString(AttrID id, const Vst::TChar* s) override
+    {
+        return s ? put(id, std::u16string(reinterpret_cast<const char16_t*>(s))) : kInvalidArgument;
+    }
+    tresult PLUGIN_API getString(AttrID id, Vst::TChar* s, uint32 sizeInBytes) override
+    {
+        const std::u16string* v = find<std::u16string>(id);
+        if (!v || !s || sizeInBytes < sizeof(Vst::TChar))
+            return kResultFalse;
+        const size_t n = std::min<size_t>(v->size(), sizeInBytes / sizeof(Vst::TChar) - 1);
+        std::copy_n(v->data(), n, reinterpret_cast<char16_t*>(s));
+        s[n] = 0;
+        return kResultOk;
+    }
+    tresult PLUGIN_API setBinary(AttrID id, const void* data, uint32 sizeInBytes) override
+    {
+        return data || !sizeInBytes ? put(id, std::string(static_cast<const char*>(data), sizeInBytes)) : kInvalidArgument;
+    }
+    tresult PLUGIN_API getBinary(AttrID id, const void*& data, uint32& sizeInBytes) override
+    {
+        const std::string* v = find<std::string>(id);
+        if (!v)
+            return kResultFalse;
+        data = v->data();
+        sizeInBytes = uint32(v->size());
+        return kResultOk;
+    }
+};
+
+class HostMessage : public Vst::IMessage {
+public:
+    MVP_FUNKNOWN_SHARED(Vst::IMessage)
+    ~HostMessage() { attributes->release(); }
+    std::string id;
+    HostAttributes* attributes = new HostAttributes;
+    FIDString PLUGIN_API getMessageID() override { return id.c_str(); }
+    void PLUGIN_API setMessageID(FIDString to) override { id = to ? to : ""; }
+    Vst::IAttributeList* PLUGIN_API getAttributes() override { return attributes; }
+};
 
 class HostApp : public Vst::IHostApplication {
 public:
@@ -67,11 +144,18 @@ public:
         std::copy(std::begin(text), std::end(text), name);
         return kResultOk;
     }
-    // ponytail: no host-made IMessage / IAttributeList (plugins send no messages then); add if a plugin needs them.
-    tresult PLUGIN_API createInstance(TUID, TUID, void** obj) override
+    // Messages and their values, which plugins send between their processor and editor (DPF's do).
+    tresult PLUGIN_API createInstance(TUID cid, TUID iid, void** obj) override
     {
+        FUnknown* made = same(cid, Vst::IMessage_iid)         ? static_cast<FUnknown*>(new HostMessage)
+                         : same(cid, Vst::IAttributeList_iid) ? static_cast<FUnknown*>(new HostAttributes)
+                                                              : nullptr;
         *obj = nullptr;
-        return kResultFalse;
+        if (!made)
+            return kResultFalse;
+        const tresult r = made->queryInterface(iid, obj);
+        made->release(); // (the caller's reference is the one queryInterface added)
+        return r;
     }
 };
 HostApp& hostApp()
@@ -296,7 +380,7 @@ struct Vst3Plugin::Impl : public Vst::IComponentHandler, public IPlugFrame {
     std::vector<float> inBuf, outBuf;
     std::mutex editMutex;
     std::map<Vst::ParamID, Vst::ParamValue> edits;
-    ParamChanges changes;
+    ParamChanges changes, outChanges; // ponytail: output values (meters) aren't passed on to the editor; add if a plugin's meters need it.
 
     void takeEdits()
     {
@@ -330,7 +414,9 @@ struct Vst3Plugin::Impl : public Vst::IComponentHandler, public IPlugFrame {
         data.numOutputs = outChannels > 0 ? 1 : 0;
         data.outputs = &out;
         takeEdits();
-        data.inputParameterChanges = changes.used ? &changes : nullptr;
+        outChanges.clear();
+        data.inputParameterChanges = &changes; // (both always given: plugins may expect them)
+        data.outputParameterChanges = &outChanges;
         processor->process(data);
     }
 
