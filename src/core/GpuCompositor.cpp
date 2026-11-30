@@ -1164,6 +1164,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         // titles) frees its vertex array only if this context is current when it goes.
         // Off the GUI thread it otherwise keeps a dangling handle, and the next
         // renderer on this thread crashes in QPainter::begin.
+        const GlCreateLock oneAtATime; // (see init)
         context.reset();
     }
 
@@ -1177,8 +1178,13 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         context->setFormat(glFormat());
         bool made;
         {
+            // (also Qt's list of each shared resource's context groups, which it changes under each group's own lock only:
+            // contexts made and destroyed on several threads at once broke it)
+            // ponytail: a QPainter's first use of a context adds to that list too, unlocked; lock it if that ever crashes.
             const GlCreateLock oneAtATime;
             made = context->create() && context->makeCurrent(surface);
+            if (made)
+                initializeOpenGLFunctions();
         }
         if (!made) {
             if (error)
@@ -1191,7 +1197,6 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 *error = QStringLiteral("OpenGL %1.%2 is too old (3.3 needed)").arg(f.majorVersion()).arg(f.minorVersion());
             return false;
         }
-        initializeOpenGLFunctions();
         glReady = true;
         rendererName = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
