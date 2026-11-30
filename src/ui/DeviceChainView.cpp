@@ -557,43 +557,6 @@ public:
             l->addWidget(mask);
             QObject::connect(mask, &QToolButton::clicked, this, [this] { m_view->toggleMask(m_path, m_index); });
         }
-        if (e.type == QLatin1String("a_vst3")) {
-            auto* plug = smallButton(QStringLiteral("🔌"), QObject::tr("The plugin: open its window, or pick an installed one"), false);
-            l->addWidget(plug);
-            QObject::connect(plug, &QToolButton::clicked, this, [this, plug] {
-                QMenu menu;
-                menu.addAction(QObject::tr("Open Plugin Window"), [this] { Vst3Window::open(m_view->m_project, m_id, m_view->window()); });
-                menu.addSeparator();
-                const QStringList installed = vst3InstalledPlugins();
-                QMenu* pick = menu.addMenu(QObject::tr("Installed Plugins"));
-                pick->setEnabled(!installed.isEmpty());
-                for (const QString& path : installed)
-                    pick->addAction(QFileInfo(path).completeBaseName(), [this, path] {
-                        QString error;
-                        const QStringList classes = vst3EffectClasses(path, &error);
-                        if (classes.isEmpty()) {
-                            QMessageBox::warning(m_view, QObject::tr("VST3 Plugin"), QObject::tr("No audio effect found: %1").arg(error));
-                            return;
-                        }
-                        QString cls = classes.front();
-                        if (classes.size() > 1) { // a shell of many plugins
-                            bool ok = false;
-                            cls = QInputDialog::getItem(m_view, QObject::tr("VST3 Plugin"), QObject::tr("Plugin"), classes, 0, false, &ok);
-                            if (!ok)
-                                return;
-                        }
-                        const DeviceChainView::ParamRef ref{m_path, m_index, -1};
-                        m_view->editNow([&](Timeline& tl) {
-                            if (ParamMap* map = m_view->params(tl, ref)) {
-                                (*map)[QStringLiteral("plugin")].text = path;
-                                (*map)[QStringLiteral("class")].text = cls;
-                                (*map)[QStringLiteral("state")].text.clear(); // its defaults
-                            }
-                        }, QObject::tr("Choose Plugin"));
-                    });
-                menu.exec(plug->mapToGlobal(QPoint(0, plug->height())));
-            });
-        }
         auto* presets = smallButton(QStringLiteral("≡"), QObject::tr("Presets: load or save this device's settings"), false);
         theme::style(presets, QStringLiteral("QToolButton { color: @info; font-weight: bold; }"));
         l->addWidget(presets);
@@ -1053,6 +1016,61 @@ public:
             rows->addWidget(warn, 0, Qt::AlignHCenter);
             top = warn->sizeHint().height() + rows->spacing();
             setToolTip(QObject::tr("Double-click to change this effect in the Effect Builder (Tools)"));
+        }
+        if (e.type == QLatin1String("a_vst3")) {
+            // The plugin's own window: its controls are there, not here.
+            const auto it = e.params.find(QStringLiteral("plugin"));
+            const bool chosen = it != e.params.end() && !it->second.text.isEmpty();
+            auto* open = new QPushButton(QObject::tr("Open Plugin Window"));
+            open->setObjectName(QStringLiteral("vst3OpenWindow"));
+            open->setEnabled(chosen && e.enabled);
+            open->setToolTip(chosen ? QObject::tr("Show the plugin's own window, with all its controls")
+                                    : QObject::tr("Pick a plugin first with Change Plugin"));
+            theme::style(open, QStringLiteral("QPushButton { font-weight: bold; padding: 4px 14px; }"));
+            auto* change = new QPushButton(chosen ? QObject::tr("Change Plugin") : QObject::tr("Choose Plugin"));
+            change->setObjectName(QStringLiteral("vst3ChangePlugin"));
+            change->setToolTip(QObject::tr("Pick one of the VST3 plugins installed on this computer"));
+            auto* buttons = new QHBoxLayout;
+            buttons->addStretch();
+            buttons->addWidget(open);
+            buttons->addWidget(change);
+            buttons->addStretch();
+            rows->addLayout(buttons);
+            top = open->sizeHint().height() + rows->spacing();
+            const int id = e.id;
+            QObject::connect(open, &QPushButton::clicked, view, [view, id] { Vst3Window::open(view->m_project, id, view->window()); });
+            QObject::connect(change, &QPushButton::clicked, view, [view, path, index, id, change] {
+                QMenu menu;
+                const QStringList installed = vst3InstalledPlugins();
+                if (installed.isEmpty())
+                    menu.addAction(QObject::tr("(no VST3 plugins installed: use Browse...)"))->setEnabled(false);
+                for (const QString& file : installed)
+                    menu.addAction(QFileInfo(file).completeBaseName(), [view, path, index, id, file] {
+                        QString error;
+                        const QStringList classes = vst3EffectClasses(file, &error);
+                        if (classes.isEmpty()) {
+                            QMessageBox::warning(view, QObject::tr("VST3 Plugin"), QObject::tr("No audio effect found: %1").arg(error));
+                            return;
+                        }
+                        QString cls = classes.front();
+                        if (classes.size() > 1) { // a shell of many plugins
+                            bool ok = false;
+                            cls = QInputDialog::getItem(view, QObject::tr("VST3 Plugin"), QObject::tr("Plugin"), classes, 0, false, &ok);
+                            if (!ok)
+                                return;
+                        }
+                        const DeviceChainView::ParamRef ref{path, index, -1};
+                        view->editNow([&](Timeline& tl) {
+                            if (ParamMap* map = view->params(tl, ref)) {
+                                (*map)[QStringLiteral("plugin")].text = file;
+                                (*map)[QStringLiteral("class")].text = cls;
+                                (*map)[QStringLiteral("state")].text.clear(); // its defaults
+                            }
+                        }, QObject::tr("Choose Plugin"));
+                        Vst3Window::open(view->m_project, id, view->window());
+                    });
+                menu.exec(change->mapToGlobal(QPoint(0, change->height())));
+            });
         }
         auto* columns = new QHBoxLayout;
         columns->setSpacing(6);

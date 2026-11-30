@@ -1198,8 +1198,8 @@ std::vector<AudioEffectDef> buildAudioEffects()
     d.id = QStringLiteral("a_vst3");
     d.name = QStringLiteral("VST3 Plugin");
     d.category = QStringLiteral("Plugins");
-    d.description = QStringLiteral("Runs a VST3 audio effect plugin. Pick it with the plug button on the device (installed plugins) "
-                                   "or Browse; the button also opens the plugin's own window. Its settings are saved with the project.");
+    d.description = QStringLiteral("Runs a VST3 audio effect plugin. Pick it with Change Plugin on the device (installed plugins) "
+                                   "or Browse; Open Plugin Window shows the plugin's own controls. Its settings are saved with the project.");
     {
         ParamDef plugin;
         plugin.id = QStringLiteral("plugin");

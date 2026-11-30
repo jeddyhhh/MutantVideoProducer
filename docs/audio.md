@@ -118,10 +118,11 @@ Saving your own presets is described under [Effects](effects.md#presets).
 ## VST3 plugins
 
 1. Drag **VST3 Plugin** (Audio FX > Plugins) onto an event, a track or the master.
-2. Click the **🔌** button on the device. It lists the plugins installed in
+2. Click **Choose Plugin** (later **Change Plugin**) on the device. It lists the plugins installed in
    `C:\Program Files\Common Files\VST3` and your own `Programs\Common\VST3` folder.
    Shell plugins that hold several (such as Waves) ask which one.
-3. The plugin's own window opens. What you change there is saved with the project and can be undone.
+3. The plugin's own window opens; **Open Plugin Window** on the device shows it again. What you change there is saved
+   with the project and can be undone.
 4. **Dry / wet** mixes the plugin with the sound before it.
 
 Every mixer and the render play the plugin the same way.

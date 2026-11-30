@@ -55,7 +55,7 @@ Right-click the narration event > **Normalize**: its peak goes to -0.1 dBFS (a G
 If you have VST3 effects installed:
 
 1. Drag **VST3 Plugin** (Audio FX > Plugins) onto the Music track.
-2. Click **🔌** on the device and choose a plugin. Its own window opens.
+2. Click **Choose Plugin** on the device and pick one. Its own window opens (**Open Plugin Window** shows it again).
 3. Change something in the plugin, then press **Ctrl+Z**: the change is undone.
 
 ## Next

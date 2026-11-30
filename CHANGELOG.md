@@ -18,6 +18,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Changed
 
+- **VST3 devices**: **Open Plugin Window** and **Change Plugin** buttons on the device itself (the small plug button on
+  its title didn't show on some systems). Choosing a plugin opens its window.
 - **The event's right-click menu is shorter**: Split, Cut, Copy, Delete and Ripple Delete stay at the top, and the
   rest is in **Edit**, **Effects**, **Audio**, **Transitions & Fades** (audio: **Fades**) and **Speed** submenus.
 
