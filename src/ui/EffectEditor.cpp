@@ -326,11 +326,16 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
     m_title->setFont(tf);
     layout->addWidget(m_title);
 
-    // What it is on the left (type, description, the pan/crop view), its settings on the right.
+    // What it is under the title; a transition's type or the pan/crop view on the left (only then), its settings on the right.
+    m_description = new QLabel;
+    m_description->setWordWrap(true);
+    theme::style(m_description, QStringLiteral("color: @dim;"));
+    layout->addWidget(m_description);
     auto* body = new QHBoxLayout;
     body->setContentsMargins(0, 0, 0, 0);
     layout->addLayout(body, 1);
     auto* left = new QWidget;
+    m_left = left;
     auto* rl = new QVBoxLayout(left);
     rl->setContentsMargins(0, 0, 0, 0);
     left->setMinimumWidth(260);
@@ -365,10 +370,6 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
             hide();
         }
     });
-    m_description = new QLabel;
-    m_description->setWordWrap(true);
-    theme::style(m_description, QStringLiteral("color: @dim;"));
-    rl->addWidget(m_description);
     m_panCropView = new PanCropView;
     m_panCropView->setMinimumHeight(150);
     rl->addWidget(m_panCropView, 2);
@@ -769,6 +770,7 @@ void EffectEditor::rebuild()
     m_resetButton->setVisible(isPanCrop() && exists);
     m_transitionType->setVisible(trans && exists);
     m_removeTransition->setVisible(trans && exists);
+    m_left->setVisible((isPanCrop() || trans) && exists); // (else the settings take the whole width)
 
     if (trans && exists) {
         const TransitionSpec* t = transition(tl);

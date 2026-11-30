@@ -1162,7 +1162,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     connect(m_engine, &LiveEngine::recordingProgress, this, [this](double secs, qint64 dropped) {
         const int s = int(secs);
         m_recTime->setText(QStringLiteral("REC %1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0')));
-        m_recTime->setToolTip(dropped ? tr("%1 frame(s) dropped: the encoder could not keep up").arg(dropped) : QString());
+        m_recTime->setToolTip(dropped ? tr("%n frame(s) dropped: the encoder could not keep up", nullptr, int(dropped)) : QString());
     });
     connect(m_engine, &LiveEngine::recordingFinished, this, [this](const QString& path, bool ok, const QString& error, double secs) {
         m_recTime->clear();

@@ -22,6 +22,9 @@ struct Timeline;
 // The captions of a timeline: the text events on the track of event
 // `clipId` (when it is text), else on the topmost track with text events.
 std::vector<Caption> timelineCaptions(const Timeline& tl, int clipId = 0);
+// The captions that go with a render or a Publish Pack as subtitles: a Captions (or Subtitles) track's text events (the
+// one Auto Captions, Import Subtitles and narration make), never a title on another track. None without such a track.
+std::vector<Caption> deliveryCaptions(const Timeline& tl);
 
 // Reads SRT or WebVTT (the format is told from the text); tags like <i> are dropped.
 std::vector<Caption> parseSubtitles(const QString& text);

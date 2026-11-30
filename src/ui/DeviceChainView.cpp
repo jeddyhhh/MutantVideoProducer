@@ -227,6 +227,31 @@ QToolButton* smallButton(const QString& text, const QString& tip, bool checkable
     return b;
 }
 
+// An on/off button with a drawn power symbol (the ⏻ character looked like a smiley face at this size): faint when off,
+// dark on the lit button when on.
+QToolButton* powerButton(const QString& tip)
+{
+    auto* b = smallButton(QString(), tip, true);
+    auto symbol = [](const QColor& c) {
+        QPixmap pm(QSize(32, 32));
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(c, 3.4, Qt::SolidLine, Qt::RoundCap));
+        p.drawArc(QRectF(5, 6, 22, 22), 125 * 16, 290 * 16); // (open at the top)
+        p.drawLine(QPointF(16, 2.5), QPointF(16, 15));
+        return pm;
+    };
+    QIcon icon;
+    icon.addPixmap(symbol(theme::c().faint), QIcon::Normal, QIcon::Off);
+    icon.addPixmap(symbol(theme::c().deep), QIcon::Normal, QIcon::On);
+    b->setIcon(icon);
+    b->setIconSize(QSize(14, 14));
+    // (no padding: the app's 3px 6px left the symbol 6 pixels wide)
+    theme::style(b, QStringLiteral("QToolButton { padding: 0px; border-radius: 9px; background: @deep; } QToolButton:checked { background: @key; }"));
+    return b;
+}
+
 // A short choice as a row of buttons, one lit (Peak | RMS); longer ones stay menus.
 bool segmented(const ParamDef& def)
 {
@@ -378,7 +403,9 @@ public:
                 });
             }
             if (!def.fileFilter.isEmpty()) {
-                // A file path: typed, or picked with Browse.
+                // A file: its name, picked with Browse (a long path showed only its tail; the whole path is the tooltip).
+                m_text->setReadOnly(true);
+                m_text->setPlaceholderText(QObject::tr("(none)"));
                 auto* row = new QHBoxLayout;
                 row->setSpacing(2);
                 row->addWidget(m_text, 1);
@@ -388,12 +415,11 @@ public:
                 l->addLayout(row);
                 QObject::connect(browse, &QToolButton::clicked, this, [this, id, filter = def.fileFilter, name = def.name] {
                     QSettings settings;
-                    const QString start = m_text->text().isEmpty() ? settings.value(QStringLiteral("dirs/fxFiles")).toString() : m_text->text();
+                    const QString start = m_text->toolTip().isEmpty() ? settings.value(QStringLiteral("dirs/fxFiles")).toString() : m_text->toolTip();
                     const QString path = QFileDialog::getOpenFileName(this, name, start, filter);
                     if (path.isEmpty())
                         return;
                     settings.setValue(QStringLiteral("dirs/fxFiles"), QFileInfo(path).absolutePath());
-                    m_text->setText(path);
                     m_view->setParamText(m_ref, id, path);
                 });
             } else {
@@ -447,7 +473,11 @@ public:
             m_color->setProperty("rgb", uint32_t(v));
             theme::style(m_color, QStringLiteral("background-color: #%1; border: 1px solid @deep;").arg(uint32_t(v) & 0xffffff, 6, 16, QLatin1Char('0')));
         }
-        if (m_text && !m_text->hasFocus())
+        if (m_text && !m_def.fileFilter.isEmpty()) {
+            m_text->setText(QFileInfo(pv.text).fileName());
+            m_text->setCursorPosition(0); // (a long name shows its start)
+            m_text->setToolTip(QDir::toNativeSeparators(pv.text));
+        } else if (m_text && !m_text->hasFocus())
             m_text->setText(pv.text);
         if (m_key)
             m_key->setState(pv.hasKeyAt(t, tol), animated);
@@ -538,10 +568,8 @@ public:
         auto* l = new QHBoxLayout(this);
         l->setContentsMargins(3, 0, 3, 0);
         l->setSpacing(4);
-        auto* power = smallButton(QStringLiteral("⏻"), QObject::tr("Device on/off"), true);
+        auto* power = powerButton(QObject::tr("Device on/off"));
         power->setChecked(e.enabled);
-        theme::style(power, QStringLiteral("QToolButton { color: @faint; border-radius: 9px; background: @deep; }"
-                                            "QToolButton:checked { color: @deep; background: @key; }"));
         l->addWidget(power);
         QObject::connect(power, &QToolButton::clicked, this, [this](bool on) { m_view->setDeviceEnabled(m_path, m_index, on); });
         auto* label = new QLabel(name);
@@ -765,10 +793,8 @@ public:
             auto* rl = new QHBoxLayout(row);
             rl->setContentsMargins(2, 1, 2, 1);
             rl->setSpacing(3);
-            auto* power = smallButton(QStringLiteral("⏻"), QObject::tr("Chain on/off"), true);
+            auto* power = powerButton(QObject::tr("Chain on/off"));
             power->setChecked(c.enabled);
-            theme::style(power, QStringLiteral("QToolButton { color: @faint; border-radius: 9px; background: @deep; }"
-                                                "QToolButton:checked { color: @deep; background: @key; }"));
             auto* solo = smallButton(QStringLiteral("S"), QObject::tr("Solo this chain"), true);
             solo->setChecked(c.solo);
             theme::style(solo, QStringLiteral("QToolButton { color: @dim; background: @deep; }"

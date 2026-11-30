@@ -26,18 +26,32 @@
 #include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QMenu>
 #include <QSettings>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QTimer>
+#include <QTranslator>
 #include <memory>
 #include <optional>
 #include <QLineEdit>
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
+
+// English plurals: tr("%n file(s)", nullptr, n) reads "1 file" or "2 files" (Qt puts the number in after).
+class EnglishPlurals : public QTranslator {
+public:
+    bool isEmpty() const override { return false; }
+    QString translate(const char*, const char* source, const char*, int n) const override
+    {
+        if (n < 0 || !source || !strstr(source, "(s)"))
+            return {};
+        return QString::fromUtf8(source).replace(QLatin1String("(s)"), n == 1 ? QString() : QStringLiteral("s"));
+    }
+};
 
 int main(int argc, char** argv)
 {
@@ -50,6 +64,8 @@ int main(int argc, char** argv)
     QApplication::setOrganizationName(QStringLiteral("Mutant Video Producer"));
     QApplication::setApplicationVersion(QStringLiteral(MVP_VERSION));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/data/mvp-icon.png")));
+    EnglishPlurals plurals;
+    QApplication::installTranslator(&plurals);
     // Test and screenshot sessions must never import real user settings.
     bool isolated = false;
     for (int i = 1; i < argc; ++i) {
@@ -474,6 +490,11 @@ int main(int argc, char** argv)
                     w->grab().save(QFileInfo(screenshot).dir().filePath(QFileInfo(screenshot).completeBaseName() + QStringLiteral("_mixer.png")));
             if (auto* editor = window.findChild<EffectEditor*>(); editor && editor->isVisible())
                 editor->grab().save(QFileInfo(screenshot).dir().filePath(QFileInfo(screenshot).completeBaseName() + QStringLiteral("_fx.png")));
+            int n = 0; // (and every other window open: the dialog a --trigger opened...)
+            for (QWidget* w : QApplication::topLevelWidgets())
+                if (w != &window && w->isVisible() && !qobject_cast<QMenu*>(w) && w->width() > 40)
+                    w->grab().save(QFileInfo(screenshot).dir().filePath(QFileInfo(screenshot).completeBaseName()
+                                                                         + QStringLiteral("_win%1.png").arg(++n)));
             app.exit(0); // not quit(): that would ask to save the project
         });
     }

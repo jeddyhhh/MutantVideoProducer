@@ -100,7 +100,7 @@ void MainWindow::generateVoice()
     layout->addWidget(tabs);
     auto* speechPage = new QWidget(tabs);
     auto* form = new QFormLayout(speechPage);
-    tabs->addTab(speechPage, tr("Speech & Voices"));
+    tabs->addTab(speechPage, tr("Speech && Voices"));
     auto* source = new QComboBox(&dlg);
     bool hasSelected = false;
     for (int id : m_timeline->selection()) {

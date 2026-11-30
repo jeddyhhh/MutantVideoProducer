@@ -82,6 +82,12 @@ QWidget* MainWindow::createSoundsTab()
         (*player)->setSource(QUrl::fromLocalFile(path));
         (*player)->play();
     };
+    auto enable = [=] { // (a sound chosen, not a folder)
+        play->setEnabled(!selected().isEmpty());
+        add->setEnabled(!selected().isEmpty());
+    };
+    enable();
+    connect(tree->selectionModel(), &QItemSelectionModel::currentChanged, page, enable);
     connect(tree, &QTreeView::activated, page, listen);
     connect(play, &QPushButton::clicked, page, listen);
     connect(add, &QPushButton::clicked, this, [this, selected] {

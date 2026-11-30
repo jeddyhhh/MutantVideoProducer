@@ -378,7 +378,7 @@ void MainWindow::importFiles(const QStringList& paths, std::optional<TimeUs> at,
     }
     batch.reset();
     QApplication::restoreOverrideCursor();
-    statusBar()->showMessage(tr("Imported %1 file(s)").arg(imported.size()), 4000);
+    statusBar()->showMessage(tr("Imported %n file(s)", nullptr, int(imported.size())), 4000);
     if (QSettings().value(QStringLiteral("proxy/auto"), true).toBool()) { // heavy files get a proxy in the background
         QList<int> heavy;
         for (int id : imported)
@@ -445,7 +445,7 @@ void MainWindow::renderAs()
     const QString base = m_project->filePath().isEmpty() ? tr("Untitled") : QFileInfo(m_project->filePath()).completeBaseName();
     ExportDialog dlg(m_project->settings(), duration, m_timeline->hasRegion(), m_timeline->regionStart(),
                      m_timeline->regionEnd(), QDir(dir).filePath(base + QStringLiteral(".mp4")), this);
-    dlg.setCaptions(timelineCaptions(m_project->timeline()));
+    dlg.setCaptions(deliveryCaptions(m_project->timeline()));
     if (dlg.exec() != QDialog::Accepted)
         return;
     const ExportSettings s = dlg.settings();
@@ -527,7 +527,7 @@ void MainWindow::queueProjectFile()
         dir = Profiles::instance().folder(QStringLiteral("Exports"));
     const QString base = QFileInfo(file).completeBaseName();
     ExportDialog dlg(other.settings(), duration, false, 0, 0, QDir(dir).filePath(base + QStringLiteral(".mp4")), renderQueue());
-    dlg.setCaptions(timelineCaptions(other.timeline()));
+    dlg.setCaptions(deliveryCaptions(other.timeline()));
     if (dlg.exec() != QDialog::Accepted)
         return; // (Render and Add to Render Queue both queue it here)
     if (!renderQueue()->add(base, other.snapshot(), dlg.settings(), file, &error))

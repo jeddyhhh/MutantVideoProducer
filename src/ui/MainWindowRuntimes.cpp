@@ -149,7 +149,7 @@ void MainWindow::aiComponents()
                 : tr("RVC: roughly 500 MB for CPU, or 3 GB for CUDA. Allow 5 GB (CPU) or 12 GB (CUDA) of free space during setup."));
         detail->setWordWrap(true);
         layout->addWidget(detail);
-        auto* install = new QPushButton(tr("Download & Install / Repair"));
+        auto* install = new QPushButton(tr("Download && Install / Repair"));
         layout->addWidget(install);
         connect(install, &QPushButton::clicked, &dialog, [&, runtime, refresh, mode, install] {
             install->setEnabled(false);

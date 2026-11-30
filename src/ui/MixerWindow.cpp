@@ -27,7 +27,7 @@ class LevelMeter : public QWidget {
 public:
     LevelMeter(QWidget* parent = nullptr) : QWidget(parent)
     {
-        setFixedWidth(22);
+        setFixedWidth(40); // (the bars, and a dB scale beside them)
         setMinimumHeight(140);
         setToolTip(tr("Peak level, -60 to 0 dB. The top light shows clipping; click to reset it."));
     }
@@ -73,6 +73,17 @@ protected:
             if (hold > 0)
                 p.fillRect(QRect(bar.left(), bar.bottom() - hold, bar.width(), 2), theme::c().bright);
             p.fillRect(QRect(bar.left(), 0, bar.width(), 4), m_clip[ch] ? theme::c().bad : theme::c().field.lighter(130));
+        }
+        // The dB scale.
+        QFont f = font();
+        f.setPointSizeF(f.pointSizeF() * 0.7);
+        p.setFont(f);
+        for (int db : {0, -6, -12, -24, -48}) {
+            const int y = top + h - 1 - int(h * levels::meterPos(float(std::pow(10.0, db / 20.0))));
+            p.setPen(theme::c().faint);
+            p.drawLine(20, y, 21, y);
+            p.setPen(theme::c().dim);
+            p.drawText(QRect(24, y - 6, width() - 24, 12), Qt::AlignLeft | Qt::AlignVCenter, QString::number(db));
         }
     }
 
@@ -299,8 +310,37 @@ MixerWindow::MixerWindow(Project* project, QWidget* parent) : QWidget(parent, Qt
     connect(finish, &QToolButton::clicked, this, [this] { showAudioFinishing(this, m_project); });
     ml->addWidget(finish, 0, Qt::AlignHCenter);
     m_master = new LevelMeter;
-    ml->addWidget(m_master, 1, Qt::AlignHCenter);
+    m_masterFader = new QSlider(Qt::Vertical);
+    m_masterFader->setObjectName(QStringLiteral("mixerMasterFader"));
+    m_masterFader->setRange(0, int(1000 * levels::posFromVolume(1.0f))); // -inf to 0 dB, as on the transport bar
+    m_masterFader->setToolTip(tr("Master volume (-inf to 0 dB); double-click the value below for 0 dB"));
+    auto* masterRow = new QHBoxLayout;
+    masterRow->addWidget(m_masterFader);
+    masterRow->addWidget(m_master);
+    ml->addLayout(masterRow, 1);
+    m_masterText = new QLabel;
+    m_masterText->setAlignment(Qt::AlignCenter);
+    m_masterText->installEventFilter(this);
+    ml->addWidget(m_masterText);
     outer->addWidget(master);
+    connect(m_masterFader, &QSlider::valueChanged, this, [this, before = std::make_shared<std::optional<Timeline>>()](int v) {
+        if (m_updatingMaster)
+            return;
+        const float g = std::min(1.0f, levels::volumeFromPos(v / 1000.0));
+        m_masterText->setText(levels::volumeText(g));
+        Timeline tl = m_project->timeline();
+        if (!*before)
+            *before = tl;
+        tl.audioMasterLevel = g;
+        m_project->setTimelineLive(tl);
+        if (!m_masterFader->isSliderDown()) { // (a click or a key: one step; a drag: when it's let go)
+            const Timeline from = std::move(**before);
+            before->reset();
+            if (!(from == m_project->timeline()))
+                m_project->commitEdit(from, tr("Master Volume"));
+        }
+    });
+    connect(m_masterFader, &QSlider::sliderReleased, this, [this] { emit m_masterFader->valueChanged(m_masterFader->value()); });
 
     connect(m_project, &Project::changed, this, [this] {
         if (structureKey() != m_key)
@@ -340,12 +380,26 @@ void MixerWindow::rebuild()
         m_row->addWidget(none);
     }
     m_row->addStretch();
+    refresh(); // (the master fader too)
 }
 
 void MixerWindow::refresh()
 {
     for (ChannelStrip* s : m_strips)
         s->refresh();
+    m_updatingMaster = true;
+    m_masterFader->setValue(int(std::lround(1000 * levels::posFromVolume(m_project->timeline().audioMasterLevel))));
+    m_masterText->setText(levels::volumeText(m_project->timeline().audioMasterLevel));
+    m_updatingMaster = false;
+}
+
+bool MixerWindow::eventFilter(QObject* watched, QEvent* e)
+{
+    if (watched == m_masterText && e->type() == QEvent::MouseButtonDblClick) { // 0 dB
+        m_masterFader->setValue(m_masterFader->maximum());
+        return true;
+    }
+    return QWidget::eventFilter(watched, e);
 }
 
 void MixerWindow::setPeaks(const std::map<int, std::pair<float, float>>& tracks, std::pair<float, float> master)

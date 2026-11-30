@@ -126,7 +126,9 @@ character's track in Compose Graphics (see [Tutorial 17](tutorials/17-animated-s
 ## Subtitle tracks in renders
 
 Burned-in captions are part of the picture. To let viewers turn them on and off instead, tick
-**Add the captions as a subtitle track** in [Render As](rendering.md). The captions are written as:
+**Add the captions as a subtitle track** in [Render As](rendering.md). The captions are the text events on a track
+whose name starts with **Captions** or **Subtitles** (the ones Auto Captions and Import Subtitles make); titles on
+other tracks are never added. They are written as:
 
 - timed text in MP4 and MOV,
 - SRT in MKV,

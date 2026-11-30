@@ -34,7 +34,7 @@ const std::vector<Colors> kThemes = {
      QColor(0x0e6f8a), QColor(0x8f1a78), QColor(0xf9f871), QColor(0xffffff), QColor(0x00f0ff), QColor(0xff2bd6), QColor(0x7a2bff), QColor(0xff9ef0),   QColor(0x39ff9c), QColor(0xf9f871), QColor(0xff3b6b), QColor(0x00f0ff), QColor(0xc77dff), QColor(0xf9f871),   QColor(0xffffff)},
     {"nightcity", "Night City", true,
      QColor(0x101114), QColor(0x08090b), QColor(0x0b0c0f), QColor(0x1c1e23), QColor(0x2a2d33), QColor(0x4a4510), QColor(0x040405), QColor(0x23262d),   QColor(0xe9e7d8), QColor(0xffffff), QColor(0x8a8d94), QColor(0x666970),   QColor(0xfcee0a), QColor(Qt::black),
-     QColor(0x08090b), QColor(0x15171b), QColor(0x121418), QColor(0x2a2810), QColor(0x101216), QColor(0x2a2810),   QColor(0x050506), QColor(0x0e0f12), QColor(Qt::black), QColor(0xfcee0a), QColor(0x060708),
+     QColor(0x08090b), QColor(0x15171b), QColor(0x121418), QColor(0x1f1e16), QColor(0x101216), QColor(0x24231a),   QColor(0x050506), QColor(0x0e0f12), QColor(Qt::black), QColor(0xfcee0a), QColor(0x060708),
      QColor(0x087e8b), QColor(0xa3002a), QColor(0xfcee0a), QColor(0xffffff), QColor(0x02d7f2), QColor(0xff003c), QColor(0x02a8bd), QColor(0xffb3c1),   QColor(0x00ff9f), QColor(0xfcee0a), QColor(0xff003c), QColor(0x02d7f2), QColor(0xff4ff0), QColor(0xfcee0a),   QColor(0xffffff)},
     {"synthwave", "Synthwave Sunset", true,
      QColor(0x1f1238), QColor(0x170d2e), QColor(0x1a1033), QColor(0x2c1a52), QColor(0x3a2466), QColor(0x5a2a6a), QColor(0x0f0820), QColor(0x3a2566),   QColor(0xf5e9ff), QColor(0xffffff), QColor(0xa48cc9), QColor(0x7d68a3),   QColor(0xff8a3d), QColor(0x170d2e),

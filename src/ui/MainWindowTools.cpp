@@ -792,7 +792,7 @@ void MainWindow::beatMontage()
     form->addRow(tr("Clips"), order);
     auto* note = new QLabel(tr("Makes a new video track on top with a clip from %1 between the cuts, each from a random part of "
                                "its file; %2 markers in %3.")
-                                .arg(selected ? tr("the %1 selected file(s)").arg(media.size()) : tr("all %1 video files").arg(media.size()))
+                                .arg(selected ? tr("the %n selected file(s)", nullptr, int(media.size())) : tr("all %1 video files").arg(media.size()))
                                 .arg(markers.size())
                                 .arg(m_timeline->hasRegion() ? tr("the time selection") : tr("the timeline")));
     note->setWordWrap(true);

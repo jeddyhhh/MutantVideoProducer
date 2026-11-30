@@ -168,14 +168,14 @@ void AudioMeter::paintEvent(QPaintEvent*)
     p.setPen(QColor(0, 0, 0, 120));
     for (double db : {-48.0, -36.0, -24.0, -12.0, -6.0, -3.0})
         p.drawLine(QPointF(xFor(db), track.top()), QPointF(xFor(db), track.bottom()));
-    // The master volume line, with a notch at each end to grab.
+    // The master volume: a slider knob to grab (an I-beam line looked like a text cursor).
     if (m_volume >= 0) {
         const double x = volumeX();
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(QRectF(x - 1, 0, 2, height()), theme::c().bright);
-        p.setPen(Qt::NoPen);
-        p.setBrush(theme::c().bright);
-        p.drawPolygon(QPolygonF({QPointF(x - 4, 0), QPointF(x + 4, 0), QPointF(x, 4)}));
-        p.drawPolygon(QPolygonF({QPointF(x - 4, height()), QPointF(x + 4, height()), QPointF(x, height() - 4)}));
+        p.setPen(QPen(theme::c().deep, 1));
+        p.setBrush(theme::c().accent);
+        p.drawRoundedRect(QRectF(x - 3.5, 0.5, 7, height() - 1), 2.5, 2.5);
+        p.setPen(QPen(theme::c().onAccent, 1));
+        p.drawLine(QPointF(x, 4), QPointF(x, height() - 4));
     }
 }

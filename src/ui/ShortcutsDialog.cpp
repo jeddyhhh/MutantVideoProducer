@@ -22,7 +22,7 @@ namespace {
 // A command's name in the settings: its menu text without '&' and "...".
 QString commandName(const QAction* a)
 {
-    return a->text().remove(QLatin1Char('&')).remove(QStringLiteral("...")).trimmed();
+    return ShortcutsDialog::plainText(a->text()).remove(QStringLiteral("...")).trimmed();
 }
 
 QKeySequence defaultShortcut(const QAction* a)
@@ -39,7 +39,8 @@ QList<QAction*> ShortcutsDialog::commands(QMainWindow* window)
         for (QAction* a : actions) {
             if (a->menu())
                 walk(a->menu()->actions());
-            else if (!a->isSeparator() && !a->text().isEmpty() && !list.contains(a))
+            // (not a menu's placeholder: Open Recent's "(none yet)")
+            else if (!a->isSeparator() && !a->text().isEmpty() && !a->text().startsWith(QLatin1Char('(')) && !list.contains(a))
                 list << a;
         }
     };
@@ -65,11 +66,13 @@ ShortcutsDialog::ShortcutsDialog(const QList<QAction*>& actions, QWidget* parent
     resize(560, 640);
     auto* v = new QVBoxLayout(this);
     auto* search = new QLineEdit;
-    search->setPlaceholderText(tr("Search commands or keys"));
+    search->setPlaceholderText(tr("Search commands or keys (double-click a row to change its key)"));
     search->setClearButtonEnabled(true);
     m_table = new QTableWidget(int(actions.size()), 2);
-    m_table->setHorizontalHeaderLabels({tr("Command"), tr("Shortcut (double-click to change)")});
+    m_table->setHorizontalHeaderLabels({tr("Command"), tr("Shortcut")});
+    m_table->horizontalHeaderItem(1)->setToolTip(tr("Double-click a row to change its key"));
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_table->verticalHeader()->hide();
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);

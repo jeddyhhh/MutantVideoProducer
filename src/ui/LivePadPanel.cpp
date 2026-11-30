@@ -619,7 +619,9 @@ void LivePadPanel::refresh()
         b->locked = pad.locked;
         const QString summary = padSummary(pad);
         const QString elided = summary.size() > 22 ? summary.left(20) + QStringLiteral("...") : summary;
-        b->setText(QStringLiteral("%1%2\n%3").arg(i + 1).arg((pad.locked ? QStringLiteral(" ") + kLock : QString()) + (pad.momentary ? tr(" (hold)") : QString()))
+        // (" (hold)" once: not when its name already says so)
+        const bool sayHold = pad.momentary && !summary.contains(QLatin1String("(hold)"), Qt::CaseInsensitive);
+        b->setText(QStringLiteral("%1%2\n%3").arg(i + 1).arg((pad.locked ? QStringLiteral(" ") + kLock : QString()) + (sayHold ? tr(" (hold)") : QString()))
                        .arg(elided.isEmpty() ? tr("empty") : elided));
         QString tip = summary.isEmpty() ? tr("Pad %1: no effects yet (drop effects or presets here)").arg(i + 1)
                                         : tr("Pad %1: %2").arg(i + 1).arg(summary);
@@ -900,10 +902,10 @@ int LivePadPanel::randomizeEmptyPads(int tier, bool all)
     if (filled)
         m_project->applyEdit(tl, tr("Random Effects Chains"));
     if (all)
-        emit message(filled ? tr("Replaced %1 pad(s) with %2 random chains").arg(filled).arg(randomTierName(RandomTier(tier)))
+        emit message(filled ? tr("Replaced %n pad(s) with %1 random chains", nullptr, filled).arg(randomTierName(RandomTier(tier)))
                             : tr("Every pad is locked"));
     else
-        emit message(filled ? tr("Filled %1 empty pad(s) with %2 random chains").arg(filled).arg(randomTierName(RandomTier(tier)))
+        emit message(filled ? tr("Filled %n empty pad(s) with %1 random chains", nullptr, filled).arg(randomTierName(RandomTier(tier)))
                             : tr("There are no empty pads to fill"));
     return filled;
 }
@@ -920,9 +922,9 @@ int LivePadPanel::makeAllMomentary(bool momentary)
     if (changed)
         m_project->applyEdit(tl, momentary ? tr("Make All Pads Momentary") : tr("Make All Pads Normal"));
     if (momentary)
-        emit message(changed ? tr("%1 pad(s) made momentary: each plays only while held").arg(changed) : tr("Every pad is momentary already"));
+        emit message(changed ? tr("%n pad(s) made momentary: each plays only while held", nullptr, changed) : tr("Every pad is momentary already"));
     else
-        emit message(changed ? tr("%1 pad(s) made normal: each switches on and off when pressed").arg(changed) : tr("No pad is momentary"));
+        emit message(changed ? tr("%n pad(s) made normal: each switches on and off when pressed", nullptr, changed) : tr("No pad is momentary"));
     return changed;
 }
 

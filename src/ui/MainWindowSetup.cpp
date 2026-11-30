@@ -161,7 +161,7 @@ void MainWindow::createLayout()
     {
         auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0);
         auto* shared = new MediaBin(m_project, m_cache); shared->setObjectName(QStringLiteral("profileMedia")); shared->setSharedProfile(true);
-        auto* manage = new QPushButton(tr("Profiles & Home Folders..."));
+        auto* manage = new QPushButton(tr("Profiles && Home Folders..."));
         connect(manage, &QPushButton::clicked, this, &MainWindow::profilesDialog);
         layout->addWidget(manage); layout->addWidget(shared->createFilterBar()); layout->addWidget(shared, 1);
         tabs->addTab(page, tr("Profile Media"));
@@ -520,7 +520,7 @@ void MainWindow::createActions()
         renderQueue()->raise();
     }));
     heading(file, tr("Program"));
-    auto* profilesAction = act(tr("Profiles & Home Folders..."), QKeySequence(), [this] { profilesDialog(); });
+    auto* profilesAction = act(tr("Profiles && Home Folders..."), QKeySequence(), [this] { profilesDialog(); });
     profilesAction->setObjectName(QStringLiteral("profiles")); file->addAction(profilesAction);
     file->addAction(act(tr("E&xit"), QKeySequence(QStringLiteral("Alt+F4")), [this] { close(); }));
     // Edit

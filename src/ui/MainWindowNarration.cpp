@@ -208,6 +208,10 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
             }
             take->setCurrentIndex(c->narration["active_take"].toInt(values.size() - 1));
         }
+        // (no takes yet: nothing to hear or use)
+        take->setEnabled(take->count() > 0);
+        play->setEnabled(take->count() > 0);
+        use->setEnabled(take->count() > 0);
     };
     reloadTakes();
 

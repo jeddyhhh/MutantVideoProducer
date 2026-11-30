@@ -18,6 +18,11 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Changed
 
+- **Project Media** shows an audio file's waveform on its tile.
+- **Track numbers** say what they are: V1, V2 for video tracks, A1, A2 for audio, I1 for image tracks.
+- **The master volume** on the transport bar's meter is a knob to grab (it looked like a text cursor), and the Audio
+  Mixer's Master strip has a fader for it. The Mixer's meters have a dB scale.
+- **Properties**: what the event is goes under its name, and its settings take the panel's whole width.
 - **VST3 devices**: **Open Plugin Window** and **Change Plugin** buttons on the device itself (the small plug button on
   its title didn't show on some systems). Choosing a plugin opens its window.
 - **The event's right-click menu is shorter**: Split, Cut, Copy, Delete and Ripple Delete stay at the top, and the
@@ -25,6 +30,14 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Fixed
 
+- **Deliver and Render As took a title for a caption**: only a Captions (or Subtitles) track's text goes into the pack
+  and the subtitle tracks now.
+- **Interface tidying**: devices' on/off buttons are a drawn power symbol (the old one looked like a smiley face);
+  file settings (a VST3 plugin, a LUT) show the file's name, with the whole path as the tooltip; counts read "1 file" and
+  "2 files", not "file(s)"; labels with "&" in them ("Download & Install / Repair", "Profiles & Home Folders...")
+  show it; Find a Command sorts numbers as numbers and leaves out "(none yet)"; the Keyboard Shortcuts heading and System
+  Check's columns fit; Narration Studio's take buttons and the Sounds tab's Play and Add at Cursor wait for something
+  to use; Live pads say "(hold)" once; Night City's selected track is less yellow.
 - **VST3 plugins that talk between their editor and their sound** (such as DPF ones like Dragonfly Reverb): MVP now
   gives them the messages and output values they ask for, so their editor's changes reach the sound.
 - **Live**: a source that stops while streaming (a camera unplugged) no longer ends the stream. A *No sources

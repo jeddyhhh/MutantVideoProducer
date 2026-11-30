@@ -50,7 +50,7 @@ void MainWindow::profilesDialog()
     });
     auto* note = new QLabel(tr("Changing profiles closes the current project after resolving unsaved changes. Changing a home folder leaves existing files in their current location; choose the old home again to access them."));
     note->setWordWrap(true); layout->addWidget(note);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText(tr("Save & Use Profile")); layout->addWidget(buttons);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText(tr("Save && Use Profile")); layout->addWidget(buttons);
     help::addButton(buttons, QStringLiteral("profiles.md"));
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {

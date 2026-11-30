@@ -8,6 +8,8 @@ class Project;
 class QHBoxLayout;
 class ChannelStrip;
 class LevelMeter;
+class QLabel;
+class QSlider;
 
 // Audio Mixer (View > Audio Mixer): a channel strip per audio track with a
 // stereo meter, volume fader, pan, mute / solo, its FX and auto ducking,
@@ -27,6 +29,9 @@ signals:
     void trackEffectsRequested(int trackId);
     void masterEffectsRequested();
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* e) override;
+
 private:
     void rebuild();
     void refresh();
@@ -36,5 +41,8 @@ private:
     QHBoxLayout* m_row;
     std::vector<ChannelStrip*> m_strips;
     LevelMeter* m_master;
+    QSlider* m_masterFader; // the master volume (also on the transport bar's meter)
+    QLabel* m_masterText;
+    bool m_updatingMaster = false;
     QString m_key;
 };

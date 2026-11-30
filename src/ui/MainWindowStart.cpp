@@ -1,5 +1,6 @@
 #include "core/FileNames.h"
 #include "core/Profiles.h"
+#include <QCollator>
 #include <QRegularExpression>
 // Starting out: the welcome window, File > New's shapes and frame rates,
 // Help > System Check (what this computer can do, and how to fix what it
@@ -274,7 +275,7 @@ void MainWindow::showSystemCheck()
     QDialog dlg(this);
     dlg.setAttribute(Qt::WA_DontShowOnScreen, testAttribute(Qt::WA_DontShowOnScreen));
     dlg.setWindowTitle(tr("System Check"));
-    dlg.resize(900, 420);
+    dlg.resize(1100, 420);
     auto* layout = new QVBoxLayout(&dlg);
     auto* tree = new QTreeWidget;
     tree->setObjectName(QStringLiteral("systemCheck"));
@@ -289,7 +290,11 @@ void MainWindow::showSystemCheck()
     }
     tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    tree->setColumnWidth(2, 300);
+    // (nothing to fix: no empty To fix column, and what's here gets its room)
+    const bool fixes = std::any_of(items.begin(), items.end(), [](const CheckItem& c) { return !c.fix.isEmpty(); });
+    tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents); // (its whole text; To fix gets the rest)
+    if (!fixes)
+        tree->hideColumn(3);
     layout->addWidget(tree);
     auto* version = new QLabel(tr("Mutant Video Producer %1").arg(QApplication::applicationVersion()));
     theme::style(version, QStringLiteral("color: @dim;"));
@@ -312,13 +317,13 @@ void MainWindow::findCommand()
     std::function<void(QMenu*, const QString&)> walk = [&](QMenu* menu, const QString& path) {
         for (QAction* a : menu->actions())
             if (a->menu())
-                walk(a->menu(), path + QStringLiteral(" > ") + QString(a->text()).remove(QLatin1Char('&')));
+                walk(a->menu(), path + QStringLiteral(" > ") + ShortcutsDialog::plainText(a->text()));
             else if (!a->isSeparator())
                 where.emplace(a, path);
     };
     for (QAction* top : menuBar()->actions())
         if (top->menu())
-            walk(top->menu(), QString(top->text()).remove(QLatin1Char('&')));
+            walk(top->menu(), ShortcutsDialog::plainText(top->text()));
 
     QDialog dlg(this);
     dlg.setAttribute(Qt::WA_DontShowOnScreen, testAttribute(Qt::WA_DontShowOnScreen));
@@ -335,15 +340,22 @@ void MainWindow::findCommand()
     search->list = list;
     layout->addWidget(search);
     layout->addWidget(list);
-    for (QAction* a : ShortcutsDialog::commands(this)) {
-        QString name = a->text().section(QLatin1Char('\t'), 0, 0).remove(QLatin1Char('&'));
+    // In name order, numbers as numbers ("2. Titles" before "10. Speed").
+    QList<QAction*> commands = ShortcutsDialog::commands(this);
+    QCollator byName;
+    byName.setNumericMode(true);
+    byName.setCaseSensitivity(Qt::CaseInsensitive);
+    std::stable_sort(commands.begin(), commands.end(), [&](QAction* a, QAction* b) {
+        return byName.compare(ShortcutsDialog::plainText(a->text()), ShortcutsDialog::plainText(b->text())) < 0;
+    });
+    for (QAction* a : commands) {
+        QString name = ShortcutsDialog::plainText(a->text().section(QLatin1Char('\t'), 0, 0));
         if (name.isEmpty() || !a->isVisible())
             continue;
         auto* it = new QTreeWidgetItem(list, {name, where.count(a) ? where[a] : tr("Window"), a->shortcut().toString(QKeySequence::NativeText)});
         it->setData(0, Qt::UserRole, QVariant::fromValue(static_cast<QObject*>(a)));
         it->setDisabled(!a->isEnabled());
     }
-    list->sortItems(0, Qt::AscendingOrder);
     list->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     list->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     list->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);

@@ -32,7 +32,8 @@ a note.
   there are three or more and each is at least 10 seconds; the check names the ones that break that.
 - **Length limits.** A ticked output whose platform takes less than the whole edit (YouTube Shorts:
   3 minutes). **Trim** renders that output from the start up to the limit; **Whole Edit** undoes it.
-- **Captions.** How many caption events go into the pack and into subtitle tracks.
+- **Captions.** How many caption events go into the pack and into subtitle tracks: the text events on a track named
+  **Captions** (or **Subtitles**), not titles on other tracks.
 
 ## Outputs
 

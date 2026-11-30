@@ -80,6 +80,16 @@ std::vector<Caption> timelineCaptions(const Timeline& tl, int clipId)
     return captions;
 }
 
+std::vector<Caption> deliveryCaptions(const Timeline& tl)
+{
+    for (const Track& t : tl.tracks)
+        if (t.name.startsWith(QLatin1String("Captions"), Qt::CaseInsensitive) || t.name.startsWith(QLatin1String("Subtitles"), Qt::CaseInsensitive))
+            for (const Clip& c : t.clips)
+                if (c.generator.type == QLatin1String("text") || c.generator.type == QLatin1String("kinetic_text"))
+                    return timelineCaptions(tl, c.id);
+    return {};
+}
+
 std::vector<Caption> parseSubtitles(const QString& text)
 {
     static const QRegularExpression tags(QStringLiteral("<[^>]*>|\\{\\\\[^}]*\\}"));

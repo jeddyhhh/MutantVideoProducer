@@ -739,7 +739,7 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
         ExportSettings s = withGpuEncoder(settingsFromPreset(*p, snap->settings));
         s.path = item->data(1, Qt::UserRole).toString();
         s.rangeEnd = limitFor(*p) > 0 ? std::min(snap->timeline.duration(), limitFor(*p)) : snap->timeline.duration();
-        s.captions = timelineCaptions(snap->timeline);
+        s.captions = deliveryCaptions(snap->timeline);
         QString why;
         if (s.rangeEnd > 0 && queue->add(baseName(), snap, s, m_project->filePath(), &why)) {
             m_pending[QDir::cleanPath(s.path)] = {p->name, double(s.rangeEnd) / kUsPerSecond};
@@ -1225,7 +1225,7 @@ void DeliverView::runChecks()
     }
 
     // Captions for the pack.
-    const int captions = int(timelineCaptions(tl).size());
+    const int captions = int(deliveryCaptions(tl).size());
     row(captions ? Good : Note, captions ? tr("%n caption(s) go into the pack and subtitle tracks.", nullptr, captions) : tr("No captions."));
     updateHeader();
 }
@@ -1276,7 +1276,7 @@ int DeliverView::renderOutputs(QString* error)
         return 0;
     }
     QDir().mkpath(QDir::fromNativeSeparators(m_folder->text()));
-    const auto captions = timelineCaptions(snap->timeline);
+    const auto captions = deliveryCaptions(snap->timeline);
     int added = 0;
     for (const auto& row : m_rows) {
         const ExportPreset* p = presetNamed(row->templateName);
@@ -1438,7 +1438,7 @@ bool DeliverView::savePack(QString* error)
         text += tr("\n\nTags: %1").arg(m_tags->text().trimmed());
     if (!write(base + tr(" - description.txt"), (text + QLatin1Char('\n')).toUtf8()))
         return false;
-    const auto captions = timelineCaptions(m_project->timeline());
+    const auto captions = deliveryCaptions(m_project->timeline());
     if (!captions.empty() && !write(base + QStringLiteral(".srt"), writeSrt(captions).toUtf8()))
         return false;
     if (!m_thumb.isNull()) {

@@ -912,12 +912,14 @@ void TimelineWidget::paintHeaders(QPainter& p)
         p.setPen(theme::c().deep);
         p.drawLine(hr.left(), hr.bottom(), hr.right(), hr.bottom());
 
-        // Number badge + name.
-        const QRect badge(hr.left() + 8, hr.top() + 4, 18, 18);
+        // Number badge (V1, A1, I1: each kind counts on its own) + name.
+        const QRect badge(hr.left() + 6, hr.top() + 4, 22, 18);
         p.fillRect(badge, color);
         p.setPen(theme::c().clipText);
         p.setFont(small);
-        p.drawText(badge, Qt::AlignCenter, QString::number(number));
+        p.drawText(badge, Qt::AlignCenter,
+                   (t.type == TrackType::Image ? QStringLiteral("I") : t.type == TrackType::Video ? QStringLiteral("V") : QStringLiteral("A"))
+                       + QString::number(number));
         p.setFont(font());
         p.setPen(theme::c().text);
         const int lockW = t.locked ? 14 : 0;

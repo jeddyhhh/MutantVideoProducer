@@ -16,6 +16,11 @@ public:
     static void applySaved(const QList<QAction*>& actions);
     // The commands of a window: its menus' actions (submenus too) and its own.
     static QList<QAction*> commands(class QMainWindow* window);
+    // A menu text as it reads: "&Save" is "Save", "Profiles && Home Folders" is "Profiles & Home Folders".
+    static QString plainText(QString menuText)
+    {
+        return menuText.replace(QStringLiteral("&&"), QChar(1)).remove(QLatin1Char('&')).replace(QChar(1), QLatin1Char('&'));
+    }
 
 private:
     void save();

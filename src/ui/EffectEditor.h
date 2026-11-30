@@ -125,6 +125,7 @@ private:
     QLabel* m_title;
     QComboBox* m_transitionType;
     QLabel* m_description;
+    QWidget* m_left = nullptr; // the transition's type, or the pan/crop view
     QScrollArea* m_scroll;
     QWidget* m_form = nullptr;
     std::vector<Row> m_rows;

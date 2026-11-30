@@ -77,6 +77,29 @@ QIcon thumbIcon(const QImage& img, bool proxyBadge)
     return QIcon(pm);
 }
 
+// An audio file's tile: its whole waveform (the track's colour), its length still filling in while it's read.
+QIcon waveIcon(const Waveform& wave)
+{
+    QPixmap pm(kIconW, kIconH);
+    pm.fill(theme::c().field);
+    QPainter p(&pm);
+    const double cy = kIconH / 2.0, half = kIconH / 2.0 - 4;
+    p.setPen(QColor(0, 0, 0, 60));
+    p.drawLine(QPointF(0, cy), QPointF(kIconW, cy));
+    p.setPen(theme::c().waveform);
+    const size_t n = wave.buckets();
+    for (int x = 0; x < kIconW; ++x) {
+        const size_t b0 = n * size_t(x) / kIconW, b1 = std::max(b0 + 1, n * size_t(x + 1) / kIconW);
+        int lo = 0, hi = 0;
+        for (size_t b = b0; b < b1 && b < n; ++b) {
+            lo = std::min<int>(lo, wave.peaks[2 * b]);
+            hi = std::max<int>(hi, wave.peaks[2 * b + 1]);
+        }
+        p.drawLine(QPointF(x + 0.5, cy - half * hi / 127.0), QPointF(x + 0.5, cy - half * lo / 127.0));
+    }
+    return QIcon(pm);
+}
+
 QString stars(int n)
 {
     return n > 0 ? QString(n, QChar(0x2605)) : QString();
@@ -399,7 +422,8 @@ void MediaBin::refreshIcons()
                                                                      : QString()));
             it->setIcon(img.isNull() ? placeholderIcon(false) : thumbIcon(img, hasProxy));
         } else {
-            it->setIcon(placeholderIcon(true));
+            const auto wave = media->info.audio.empty() ? nullptr : m_cache->waveform(media, media->info.audio.front().index);
+            it->setIcon(wave && wave->buckets() ? waveIcon(*wave) : placeholderIcon(true));
         }
     }
 }
