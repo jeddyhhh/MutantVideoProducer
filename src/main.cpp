@@ -129,9 +129,10 @@ int main(int argc, char** argv)
     if (const int i = args.indexOf(QStringLiteral("--editor-test")); i >= 0 && i + 1 < args.size()) {
         editorTest = args[i + 1];
         args.remove(i, 2);
-        // Its own settings, autosaves and recent list, not the user's.
-        QApplication::setApplicationName(QStringLiteral("MvpEditorTest"));
-        const QString dir = QDir(QFileInfo(editorTest).absolutePath()).filePath(QStringLiteral("editor-test"));
+        // Its own settings, autosaves and recent list, not the user's (a part of it: its own, as parts run side by side).
+        const QString part = qEnvironmentVariable("MVP_EDITOR_PART");
+        QApplication::setApplicationName(part.isEmpty() ? QStringLiteral("MvpEditorTest") : QStringLiteral("MvpEditorTest-") + part);
+        const QString dir = QDir(QFileInfo(editorTest).absolutePath()).filePath(part.isEmpty() ? QStringLiteral("editor-test") : QStringLiteral("editor-test-") + part);
         QDir(dir).removeRecursively();
         qputenv("MVP_AUTOSAVE_DIR", QDir(dir).filePath(QStringLiteral("autosave")).toUtf8());
     }
@@ -151,8 +152,9 @@ int main(int argc, char** argv)
             args.remove(k, 2);
         }
         monkeyLive = args.contains(QStringLiteral("--live")); // the Live tab (the option is taken below)
-        // Its own settings and autosaves; Qt's own file dialogs (they can be closed from here).
-        QApplication::setApplicationName(QStringLiteral("MvpMonkeyTest"));
+        // Its own settings, profile folder and autosaves (each seed its own: seeds run side by side); Qt's own file
+        // dialogs (they can be closed from here).
+        QApplication::setApplicationName(QStringLiteral("MvpMonkeyTest-%1").arg(monkeySeed));
         QSettings().clear();
         // Never the computer's cameras, microphones, screens or windows: on the Live
         // tab, the project's videos (in its media folder) and a test beat.

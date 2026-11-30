@@ -175,9 +175,11 @@ int MainWindow::runEditorTest(QStringList& log)
         }
     }).detach();
 #endif
+    QElapsedTimer started; // (each line's seconds since the start, to see which checks take the time)
+    started.start();
     auto note = [&, lastNote](const QString& line) {
         *lastNote = QDateTime::currentMSecsSinceEpoch();
-        progress.write(line.toUtf8() + '\n');
+        progress.write(QStringLiteral("%1  ").arg(started.elapsed() / 1000.0, 6, 'f', 1).toUtf8() + line.toUtf8() + '\n');
         progress.flush();
     };
     auto check = [&](bool ok, const QString& what) {
@@ -204,6 +206,10 @@ int MainWindow::runEditorTest(QStringList& log)
     const QString mediaPath = m_project->media().begin()->second->path;
     const QDir work(QFileInfo(autosaveDir()).absolutePath()); // the test's own folder
     QSettings().clear();
+    // MVP_EDITOR_PART: one part of it (early: the fixture and playback timing; main: proxies, AI control, panels, help,
+    // themes...; plugins: the plugins and collection), so the parts can run side by side (ctest editor-early...). None: all.
+    const QString part = qEnvironmentVariable("MVP_EDITOR_PART");
+    if (part.isEmpty() || part == QLatin1String("early")) {
 
     {
         const Timeline initial = m_project->timeline();
@@ -1050,6 +1056,8 @@ int MainWindow::runEditorTest(QStringList& log)
                   .arg(double(after) / kUsPerSecond, 0, 'f', 2));
     }
 
+    } // (early)
+    if (part.isEmpty() || part == QLatin1String("main")) {
     // ---- Proxies: made in the background, played by the preview, marked in Project Media, deleted ----
     if (auto media = m_project->media().begin()->second; media->info.hasVideo() && !media->info.isStill) {
         qputenv("MVP_PROXY_DIR", work.filePath(QStringLiteral("proxies")).toLocal8Bit());
@@ -1880,7 +1888,10 @@ int MainWindow::runEditorTest(QStringList& log)
                 if (skip.match(name).hasMatch() || props.contains(QStringLiteral("path")) || props.contains(QStringLiteral("url")))
                     continue;
                 ++fuzzed;
-                for (int k = 0; k < 25 && broken.isEmpty(); ++k) {
+                // (25 calls, or 10 s of them: a slow tool such as detect_beats, analysing the whole mix, gets a few)
+                QElapsedTimer toolTime;
+                toolTime.start();
+                for (int k = 0; k < 25 && broken.isEmpty() && toolTime.elapsed() < 10000; ++k) {
                     QJsonObject args;
                     for (auto it = props.begin(); it != props.end(); ++it)
                         if (rng() % 3)
@@ -2895,7 +2906,10 @@ int MainWindow::runEditorTest(QStringList& log)
         check(script && script->toPlainText().isEmpty(), "new project clears displayed Story draft");
         m_project->load(fixture, &error);
     }
-    runPluginsTest(check, work, mediaPath);
-    failures += runCollectionUiTests(this, log);
+    } // (main)
+    if (part.isEmpty() || part == QLatin1String("plugins")) {
+        runPluginsTest(check, work, mediaPath);
+        failures += runCollectionUiTests(this, log);
+    }
     return failures;
 }

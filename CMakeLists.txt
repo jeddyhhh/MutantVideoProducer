@@ -495,16 +495,21 @@ endif()
 if(MVP_BUILD_GUI)
     mvp_test(graphics ci $<TARGET_FILE:mvp_graphics_test>)
     mvp_test(motion ci $<TARGET_FILE:mvp_motion_test>)
-    mvp_test(editor gui $<TARGET_FILE:mvp> --editor-test "${MVP_TEST_OUT}/editor.txt" ${_clip})
-    # (alone: it checks that the sound never runs short and that background work finishes in time)
-    set_tests_properties(editor PROPERTIES RUN_SERIAL TRUE)
+    # The editor test in three parts that run side by side, each with its own settings and folder (MVP_EDITOR_PART;
+    # by hand, without it, all of it runs in one go).
+    foreach(_part early main plugins)
+        mvp_test(editor-${_part} gui $<TARGET_FILE:mvp> --editor-test "${MVP_TEST_OUT}/editor-${_part}.txt" ${_clip})
+        set_tests_properties(editor-${_part} PROPERTIES ENVIRONMENT "MVP_EDITOR_PART=${_part}")
+    endforeach()
+    # (early alone: it checks that the sound never runs short while playing)
+    set_tests_properties(editor-early PROPERTIES RUN_SERIAL TRUE)
     mvp_test(devices gui $<TARGET_FILE:mvp> --devices-test "${MVP_TEST_OUT}/devices.txt" ${_clip})
     # Random use, dialogs included, on three seeds (a failing seed replays exactly; see tests/monkey.cmake).
     foreach(_seed 1 2 3)
         mvp_test(monkey-${_seed} "gui;local" ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:mvp> -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${MVP_TEST_OUT}
                  -DSEED=${_seed} -DSTEPS=1500 -P ${CMAKE_SOURCE_DIR}/tests/monkey.cmake)
-        # (alone: with ctest -j, several GPU-heavy tests starting at once crashed the OpenGL driver making a context)
-        set_tests_properties(monkey-${_seed} PROPERTIES RUN_SERIAL TRUE)
+        # (side by side: each seed has its own settings and profile folder, and OpenGL contexts are made one at a time
+        # across programs, as several made at once crashed the driver)
     endforeach()
 endif()
 find_package(Python3 COMPONENTS Interpreter QUIET)

@@ -116,7 +116,7 @@ class App:
         self.started = 0.0
         self.build_progress = (0, 0)
         self.view = None  # test whose output the log shows (None: everything)
-        self.editor_seen = 0.0
+        self.editor_seen = {}
         self.paused_at = None  # when Pause suspended the tests
 
         bar = ttk.Frame(root, padding=6)
@@ -227,7 +227,7 @@ class App:
         self.view = None
         self.started = time.time()
         self.build_progress = (0, 0)
-        self.editor_seen = 0.0
+        self.editor_seen = {}
         for b in (self.run_button, self.rerun_button):
             b.configure(state="disabled")
         self.stop_button.configure(state="normal")
@@ -452,24 +452,26 @@ class App:
             self.log.see("end")
 
     def editor_progress(self):
-        # The editor test writes its checks to a file, not to ctest's output.
-        t = self.tests.get("editor")
-        if not t or t["status"] != "running":
-            return
-        f = self.build_dir() / "test-output/editor-test/progress.txt"
-        try:
-            stamp = f.stat().st_mtime
-            if stamp <= max(self.editor_seen, t["start"]):
-                return
-            self.editor_seen = stamp
-            lines = [l for l in f.read_text(errors="replace").splitlines() if l.strip()]
-        except OSError:
-            return
-        t["passes"] = sum(l.startswith("PASS") for l in lines)
-        t["fails"] = sum(l.startswith("FAIL") for l in lines)
-        if lines:
-            t["activity"] = lines[-1][:200]
-        self.dirty.add("editor")
+        # The editor test (editor-early, editor-main, editor-plugins: its parts side by side) writes its checks to a
+        # file, not to ctest's output: "<seconds>  PASS ..." lines in test-output/editor-test-<part>/progress.txt.
+        for name, t in self.tests.items():
+            if not name.startswith("editor") or t["status"] != "running":
+                continue
+            part = name[len("editor-"):] if name.startswith("editor-") else ""
+            f = self.build_dir() / f"test-output/editor-test{'-' + part if part else ''}/progress.txt"
+            try:
+                stamp = f.stat().st_mtime
+                if stamp <= max(self.editor_seen.get(name, 0.0), t["start"]):
+                    continue
+                self.editor_seen[name] = stamp
+                lines = [re.sub(r"^\s*\d+\.\d+\s+", "", l) for l in f.read_text(errors="replace").splitlines() if l.strip()]
+            except OSError:
+                continue
+            t["passes"] = sum(l.startswith("PASS") for l in lines)
+            t["fails"] = sum(l.startswith("FAIL") for l in lines)
+            if lines:
+                t["activity"] = lines[-1][:200]
+            self.dirty.add(name)
 
     def monkey_progress(self):
         # A monkey run logs each step as "<n> <what>" (details indented under it).

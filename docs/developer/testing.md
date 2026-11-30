@@ -26,7 +26,12 @@ ctest --test-dir build/Release -R harden                      # one suite by nam
 Labels: `ci` runs on the Linux runner, `smoke` is its quick part, `local` needs a real GPU or takes
 minutes, `gui` drives the Editor and plays sound. Results go to `build/Release/test-output`. A new
 suite is one `mvp_test(...)` line in `CMakeLists.txt`. The monkey test runs as `monkey-1` to `monkey-3` (three
-seeds, 1500 steps each, labelled `gui;local`). Suites needing your own files (captions, VST3, YouTube, voice, the Live
+seeds, 1500 steps each, labelled `gui;local`). The editor test runs in three parts, `editor-early` (the fixture and
+playback timing: alone), `editor-main` and `editor-plugins` (`MVP_EDITOR_PART=early|main|plugins`; unset, by hand,
+it runs whole). The monkeys and the editor's main and plugins parts run side by side with `ctest -j`: each has its
+own settings and profile folder (`MvpMonkeyTest-<seed>`, `MvpEditorTest-<part>`), and OpenGL contexts are made one
+at a time across programs (a named mutex in `GpuCompositor`), as several made at once crashed the driver. The
+editor's progress file (`test-output/editor-test-<part>/progress.txt`) gives each check's seconds since the start. Suites needing your own files (captions, VST3, YouTube, voice, the Live
 tab) are run by hand as below.
 
 ### The checked build

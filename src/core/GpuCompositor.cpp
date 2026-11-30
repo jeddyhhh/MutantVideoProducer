@@ -38,6 +38,9 @@
 #include <QOpenGLPaintDevice>
 #include <QPainter>
 #include <QSurfaceFormat>
+#ifdef Q_OS_WIN
+#include <QtCore/qt_windows.h>
+#endif
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -50,6 +53,25 @@
 #include <vector>
 
 namespace {
+
+// OpenGL contexts made by several programs at the same moment (tests side by side) crashed the driver: one at a time,
+// across processes. A named mutex: Windows lets it go when a process holding it dies; 10 s at most, then on anyway.
+struct GlCreateLock {
+#ifdef Q_OS_WIN
+    HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\MutantVideoProducerGlContext");
+    bool held = mutex && WaitForSingleObject(mutex, 10000) != WAIT_TIMEOUT;
+    GlCreateLock() = default;
+    GlCreateLock(const GlCreateLock&) = delete;
+    ~GlCreateLock()
+    {
+        if (held)
+            ReleaseMutex(mutex);
+        if (mutex)
+            CloseHandle(mutex);
+    }
+#endif
+};
+
 
 constexpr uint64_t kEvictAfterFrames = 90;
 constexpr size_t kMaxDecoders = 24;
@@ -1153,7 +1175,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     {
         context = std::make_unique<QOpenGLContext>();
         context->setFormat(glFormat());
-        if (!context->create() || !context->makeCurrent(surface)) {
+        bool made;
+        {
+            const GlCreateLock oneAtATime;
+            made = context->create() && context->makeCurrent(surface);
+        }
+        if (!made) {
             if (error)
                 *error = QStringLiteral("could not create an OpenGL 3.3 context");
             return false;
