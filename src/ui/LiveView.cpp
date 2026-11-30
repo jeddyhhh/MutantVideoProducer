@@ -2080,7 +2080,7 @@ void LiveView::editLayerGraphics(bool fresh)
     for (const auto& [n, g] : all)
         if (n != old)
             taken << n;
-    if (!editLiveGraphics(this, &name, &spec, taken)) {
+    if (!editLiveGraphics(this, &name, &spec, taken, m_project)) {
         showLayer(); // (the list back on the layer's source)
         return;
     }

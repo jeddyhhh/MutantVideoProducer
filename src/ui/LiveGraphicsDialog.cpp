@@ -1,6 +1,7 @@
 #include "ui/LiveGraphicsDialog.h"
 
 #include "core/Graphics.h"
+#include "ui/GraphicsEditor.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -10,12 +11,14 @@
 #include <QDoubleSpinBox>
 #include <QFontComboBox>
 #include <QFormLayout>
+#include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <functional>
@@ -38,9 +41,64 @@ QPixmap preview(const GeneratorSpec& spec)
     return QPixmap::fromImage(out);
 }
 
+// A scene's quick fields: each text layer's words and each layer's plain fill colour (groups' children too), and the
+// scene's variables; where each is in the scene's JSON.
+struct SceneField {
+    QString label;
+    QStringList path; // keys, and array indexes as numbers
+    bool colour = false;
+    QString value;
+};
+
+void sceneFields(const QJsonArray& layers, const QStringList& at, std::vector<SceneField>& out)
+{
+    for (int i = 0; i < layers.size(); ++i) {
+        const QJsonObject l = layers[i].toObject();
+        const QStringList here = at + QStringList{QString::number(i)};
+        const QString id = l[QStringLiteral("id")].toString(), type = l[QStringLiteral("type")].toString();
+        // (words that come from a variable or {"subtitle": ...} are set elsewhere)
+        if (type == QLatin1String("text") && l[QStringLiteral("text")].isString() && !l[QStringLiteral("text")].toString().contains(QLatin1String("{{")))
+            out.push_back({QObject::tr("Text (%1)").arg(id), here + QStringList{QStringLiteral("text")}, false, l[QStringLiteral("text")].toString()});
+        if (l[QStringLiteral("fill")].isString() && QColor(l[QStringLiteral("fill")].toString()).isValid()
+            && QColor(l[QStringLiteral("fill")].toString()).alpha() > 0)
+            out.push_back({QObject::tr("Colour (%1)").arg(id), here + QStringList{QStringLiteral("fill")}, true, l[QStringLiteral("fill")].toString()});
+        if (l[QStringLiteral("children")].isArray())
+            sceneFields(l[QStringLiteral("children")].toArray(), here + QStringList{QStringLiteral("children")}, out);
+    }
+}
+
+std::vector<SceneField> sceneFields(const QJsonObject& scene)
+{
+    std::vector<SceneField> out;
+    const QJsonObject variables = scene[QStringLiteral("variables")].toObject();
+    for (auto it = variables.begin(); it != variables.end(); ++it)
+        if (it->isString())
+            out.push_back({it.key(), {QStringLiteral("variables"), it.key()},
+                           it->toString().startsWith(QLatin1Char('#')) && QColor(it->toString()).isValid(), it->toString()});
+    sceneFields(scene[QStringLiteral("layers")].toArray(), {QStringLiteral("layers")}, out);
+    return out;
+}
+
+// `root` with the value at `path` replaced.
+QJsonValue setAt(const QJsonValue& root, const QStringList& path, int i, const QJsonValue& value)
+{
+    if (i == path.size())
+        return value;
+    if (root.isArray()) {
+        QJsonArray a = root.toArray();
+        const int k = path[i].toInt();
+        if (k >= 0 && k < a.size())
+            a[k] = setAt(a[k], path, i + 1, value);
+        return a;
+    }
+    QJsonObject o = root.toObject();
+    o[path[i]] = setAt(o[path[i]], path, i + 1, value);
+    return o;
+}
+
 } // namespace
 
-bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const QStringList& taken)
+bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const QStringList& taken, Project* project)
 {
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("liveGraphics"));
@@ -80,10 +138,8 @@ bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const
         auto* form = new QFormLayout(settingsHost);
         form->setContentsMargins(0, 0, 0, 0);
         const GeneratorDef* def = findGenerator(now.type);
-        note->setText(def && graphics::isScene(now.type)
-                          ? QObject::tr("Its words and layout are the preset's own (the Compose Graphics editor works on timeline events)")
-                          : QString());
-        note->setVisible(!note->text().isEmpty());
+        note->clear();
+        note->setVisible(false);
         if (!def)
             return;
         for (const ParamDef& pd : def->params) {
@@ -183,6 +239,60 @@ bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const
                 form->addRow(pd.name, field);
             }
         }
+        if (!graphics::isScene(now.type))
+            return;
+        // Graphics and animations: their words, colours and variables, and the composer for the rest.
+        const bool animation = now.type == QLatin1String("animation") || graphics::sceneType(now.data) == QLatin1String("animation");
+        auto* compose = new QPushButton(animation ? QObject::tr("Compose Animation...") : QObject::tr("Compose Graphics..."));
+        compose->setObjectName(QStringLiteral("liveGraphicsCompose"));
+        compose->setToolTip(QObject::tr("Open it in the graphics composer: layers, layout, keyframes and moves"));
+        form->addRow(compose);
+        QObject::connect(compose, &QPushButton::clicked, &dlg, [&, animation] {
+            QJsonObject data = now.data;
+            if (!composeGraphicsData(&dlg, project, &data, animation))
+                return;
+            now.data = data;
+            now.type = graphics::sceneType(data);
+            QTimer::singleShot(0, &dlg, [&] { // (not from inside the button it deletes)
+                buildSettings();
+                showPreview();
+            });
+        });
+        const std::vector<SceneField> fields = sceneFields(now.data);
+        constexpr int kMostFields = 24;
+        for (size_t i = 0; i < fields.size() && i < size_t(kMostFields); ++i) {
+            const SceneField f = fields[i];
+            auto put = [&, path = f.path](const QJsonValue& v) {
+                now.data = setAt(now.data, path, 0, v).toObject();
+                showPreview();
+            };
+            if (f.colour) {
+                auto* button = new QPushButton;
+                button->setObjectName(QStringLiteral("sceneColour"));
+                auto paint = [button](const QColor& c) {
+                    button->setText(c.name());
+                    button->setStyleSheet(QStringLiteral("QPushButton { background: %1; color: %2; }")
+                                              .arg(c.name(), c.lightnessF() > 0.55 ? QStringLiteral("#000") : QStringLiteral("#fff")));
+                };
+                paint(QColor(f.value));
+                QObject::connect(button, &QPushButton::clicked, &dlg, [&dlg, button, paint, put, start = QColor(f.value)]() mutable {
+                    const QColor c = QColorDialog::getColor(start, &dlg, QObject::tr("Choose Colour"), QColorDialog::ShowAlphaChannel);
+                    if (!c.isValid())
+                        return;
+                    start = c;
+                    paint(c);
+                    put(c.alpha() < 255 ? c.name(QColor::HexArgb) : c.name());
+                });
+                form->addRow(f.label, button);
+            } else {
+                auto* edit = new QLineEdit(f.value);
+                edit->setObjectName(QStringLiteral("sceneText"));
+                QObject::connect(edit, &QLineEdit::textChanged, &dlg, [put](const QString& t) { put(t); });
+                form->addRow(f.label, edit);
+            }
+        }
+        if (fields.size() > size_t(kMostFields))
+            form->addRow(new QLabel(QObject::tr("(%1 more in the composer)").arg(fields.size() - kMostFields)));
     };
     QObject::connect(kind, qOverload<int>(&QComboBox::currentIndexChanged), &dlg, [&](int i) {
         const GeneratorPreset& preset = presets[size_t(kind->itemData(i).toInt())];

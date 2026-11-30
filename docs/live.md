@@ -120,7 +120,9 @@ name, choose its **Kind**, and fill in its settings (the words, font, colours, s
 It joins the Layer list under that name, is saved with the project, and can go on any layer; **Edit...**
 beside the list changes it, live. Around the words it is see-through, so **full frame** puts the text over
 the picture where its settings place it. Animated ones play from when the layer is opened (an intro plays
-once).
+once). **Graphics** and **Animation** kinds list their words and colours (and the scene's variables) as fields to
+change, and **Compose Graphics...** / **Compose Animation...** opens the full composer on them (layers, layout,
+keyframes, moves).
 
 - **Picture in picture** in a corner or the centre, its **Size** from 5% to 100% of the width, or
   over the **full frame**. Or drag it on the big Live picture to put it anywhere (the pointer becomes

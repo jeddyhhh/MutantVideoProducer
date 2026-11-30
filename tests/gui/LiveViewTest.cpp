@@ -1,5 +1,9 @@
 // LiveView's scripted GUI test, kept out of the editor's own source.
 #include "ui/LiveView.h"
+#include <QJsonDocument>
+#include <QDialogButtonBox>
+#include "ui/LiveGraphicsDialog.h"
+#include "core/Graphics.h"
 #include "ui/Theme.h"
 #include "core/BeatTracker.h"
 #include "core/AudioDecoder.h"
@@ -1818,5 +1822,46 @@ int LiveView::runSelfTest(QStringList& log)
     m_engine->stop();
     check(!m_engine->isRunning(), QStringLiteral("capture stops"));
     m_project->undoStack()->undo();
+    {
+        // A graphics scene as a Live layer: its words are a field of the form, and Compose opens the composer on it.
+        GeneratorSpec spec;
+        for (const GeneratorPreset& p : generatorPresets())
+            if (graphics::isScene(p.generator) && !makeGenerator(p).data[QStringLiteral("layers")].toArray().isEmpty()) {
+                spec = makeGenerator(p); // (one with layers: not a blank one)
+                break;
+            }
+        QString name = QStringLiteral("Scene test");
+        int texts = 0, colours = 0;
+        bool composer = false;
+        QTimer::singleShot(400, this, [&] {
+            auto* dlg = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dlg || dlg->objectName() != QLatin1String("liveGraphics"))
+                return;
+            const QList<QLineEdit*> fields = dlg->findChildren<QLineEdit*>(QStringLiteral("sceneText"));
+            texts = int(fields.size());
+            colours = int(dlg->findChildren<QPushButton*>(QStringLiteral("sceneColour")).size());
+            if (!fields.isEmpty())
+                fields.front()->setText(QStringLiteral("CHANGED ON THE LIVE TAB"));
+            if (auto* compose = dlg->findChild<QPushButton*>(QStringLiteral("liveGraphicsCompose"))) {
+                QTimer::singleShot(600, this, [&, dlg] {
+                    auto* designer = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                    composer = designer && designer != dlg;
+                    if (composer)
+                        designer->accept();
+                });
+                compose->click();
+            }
+            QTimer::singleShot(300, this, [dlg] {
+                if (auto* box = dlg->findChild<QDialogButtonBox*>())
+                    box->button(QDialogButtonBox::Ok)->click();
+            });
+        });
+        const bool ok = editLiveGraphics(this, &name, &spec, {}, m_project);
+        const bool changed = QJsonDocument(spec.data).toJson().contains("CHANGED ON THE LIVE TAB");
+        check(ok && texts > 0 && colours > 0 && composer && changed && graphics::isScene(spec.type),
+              QStringLiteral("graphics as a Live layer: %1 words and %2 colours to change in the form (a change kept: %3), and "
+                             "Compose opens the composer on it (%4)")
+                  .arg(texts).arg(colours).arg(changed ? QStringLiteral("yes") : QStringLiteral("no"), composer ? QStringLiteral("yes") : QStringLiteral("no")));
+    }
     return failures;
 }

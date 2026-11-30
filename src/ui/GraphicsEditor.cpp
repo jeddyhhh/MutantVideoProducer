@@ -2567,6 +2567,18 @@ void composeGraphics(QWidget* parent, Project* project, int eventId)
         project->applyEdit(tl, animation ? "Compose Animation" : "Compose Graphics Overlay");
     }
 }
+bool composeGraphicsData(QWidget* parent, Project* project, QJsonObject* data, bool animation, double seconds)
+{
+    Designer dialog(parent, data->isEmpty() ? graphics::scene(animation ? "motion_blank" : "broadcast") : *data, project, seconds, -1, animation);
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    if (const QString error = graphics::validateScene(dialog.data); !error.isEmpty()) {
+        QMessageBox::warning(parent, "Graphics", error);
+        return false;
+    }
+    *data = dialog.data;
+    return true;
+}
 void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
 {
     const auto* clip = project->timeline().findClip(eventId);

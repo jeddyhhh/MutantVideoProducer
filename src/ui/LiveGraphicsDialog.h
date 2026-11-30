@@ -7,8 +7,10 @@
 #include <QString>
 #include <QStringList>
 
+class Project;
 class QWidget;
 
 // False: cancelled. `name` and `spec` come in as they are (an empty spec: a new one) and go out as chosen; `taken` are the
-// names already used by other graphics and sources (the name must be new).
-bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const QStringList& taken);
+// names already used by other graphics and sources (the name must be new). Graphics and animations (scenes) get their
+// words, colours and variables as fields, and Compose... opens the full composer on them (`project`: for its audio).
+bool editLiveGraphics(QWidget* parent, QString* name, GeneratorSpec* spec, const QStringList& taken, Project* project);
