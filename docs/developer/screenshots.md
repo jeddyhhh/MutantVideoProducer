@@ -3,17 +3,19 @@
 Run from the repository root after building the Windows application:
 
 ```powershell
-./scripts/update-readme-screenshots.ps1 -Episodes "<folder of the Snowbank episodes>"
+./scripts/update-readme-screenshots.ps1 -Episodes "<folder of the films made in MVP>"
 ```
 
 It writes the README's pictures to `docs/screenshots/readme`, working in the ignored
-`creative-test/readme-screenshots` folder. The Editor, Animation, Mixer, Deliver, Render As and theme pictures,
-and the six preview frames, come from the Snowbank episodes (*Four Score*, *Whiteout Part 1* and *Get Dry*), a
-cartoon series made in Mutant Video Producer; the effects and keyframes pictures use the bundled
-`data/examples/effects-and-keyframes.mvp`. The Live pictures play a clip made from the six frames through
-`data/examples/live-set.mvp` with its sequence playing (and the sequencer popped out). The Effect Builder pictures
-open two of the example effects on *Four Score*'s video, and the effects gallery at the top is
-`mvp_selftest fxshowcase <out.png> <columns> "<effect id or node:Name>|<picture>|<label>"...` on the six frames.
+`creative-test/readme-screenshots` folder. The Editor, effects, animation, Mixer, Deliver, plugin, Effect Builder and
+theme pictures, and the six frames of the "made in MVP" strip, come from *Below the Tideline*, a ten-minute
+documentary made in Mutant Video Producer. The Live picture plays a clip made from the six frames through
+`data/examples/live-set.mvp` with its sequence playing. The VST3 picture puts two of the VST3 plugins installed on
+the computer on the bundled `data/examples/audio-mixing.mvp` (it is skipped with fewer than two).
+
+The effects gallery at the top (`effects-gallery.jpg`) is older and made separately:
+`mvp_selftest fxshowcase <out.png> <columns> "<effect id or node:Name>|<picture>|<label>"...` on frames from the
+Snowbank episodes.
 
 Screenshots come from the real application's isolated `--screenshot` mode: fresh settings instead of the user's,
 the window kept off the screen, and with `--live-video` only that video as a source (never the computer's screens or

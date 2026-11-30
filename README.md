@@ -15,160 +15,112 @@
 
 ![Nine of MVP's effects on frames from Snowbank, a cartoon series made in MVP](docs/screenshots/readme/effects-gallery.jpg)
 
-Mutant Video Producer (MVP) edits video, plays it live and ships it. Cut a vlog, a music video or a documentary in
-the **Editor**. Throw cameras, screens and clips through effect pads in time with the music in **Live**. Check,
-render and publish the result from **Deliver**. Build your own effects from nodes in the **Effect Builder**, down to
-an emulated analogue TV signal, and use them in all three.
-
-It runs on Windows and Linux, and it is free software (GPL v3), with no accounts, no watermarks and no
-subscriptions.
-
-| Workspace | What it's for |
-|---|---|
-| [**Editor**](#the-editor) | A multitrack timeline: cutting, effects and keyframes, sound and voices, captions, titles and animation. |
-| [**Live**](#live) | Cameras, capture cards, screens, windows and video files through 16 effect pads in real time, with a beat-synced pad sequencer, layers, a switcher, recording and streaming. |
-| [**Deliver**](#deliver) | Checks a finished edit, renders every output at once and writes the publish pack. |
-
----
-
-## The Editor
-
-![The Editor: a Snowbank episode with its chapters, captions, titles and animation shots](docs/screenshots/readme/editor.png)
-
-The Editor is where a project is put together, from the first cut to the final mix.
-
-- **Timeline editing**: video, audio and image tracks; trim, split, slip, slide and roll; ripple edits, groups,
-  fades, envelopes, markers and regions; undo history and autosave with crash recovery.
-- **Media**: Project Media with folders, ratings, search and in/out marks; proxies for heavy 4K, HEVC and 10-bit
-  footage; **Create Clip from YouTube**; media libraries shared between projects through profiles.
-- **Speed and time**: speed changes and ramps, reverse, frame blending and freeze frames.
-- **Story tools**: chapters, compound sequences (an edit inside an edit) and **Director's Dice**, which rolls a fresh
-  cut of the events you choose.
-- **Smart tools**: **Edit by Transcript** (cut by deleting words), **Remove Silences**, split at scene changes or
-  markers, **Auto Reframe for Vertical**, **Detect Beats** and **Make Beat Montage**.
-- **Effects on every event, track and the whole output** (see [Effects](#effects) below), with masks, motion
-  tracking, Pan/Crop, stabilisation and 27 transitions.
-
-![The Keyframes tab's graph of a blur fading out](docs/screenshots/readme/keyframes.png)
-
-Every setting can be keyframed. The **Keyframes** tab shows a dope sheet of everything animated on an event, and a
-graph where you drag the curves (linear, smooth, bezier, bounce, elastic and more).
-
-### Sound, voices and captions
+**Mutant Video Producer** (MVP) is one program for the whole job: cut the film, mix the sound, play it live through
+effects, and send it out the door. It runs on **Windows and Linux**, it's **free software** (GPL v3), and there are
+no accounts, watermarks or subscriptions. AI tools are optional, and they run on your own computer.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/readme/mixer.png" alt="The Audio Mixer" width="420"></td>
-    <td><img src="docs/screenshots/readme/animation-composer.png" alt="Compose Animation: a Snowbank shot with its set and characters" width="420"></td>
+    <td align="center"><b><a href="#edit">Editor</a></b><br>Cut, grade, animate, caption and mix</td>
+    <td align="center"><b><a href="#live">Live</a></b><br>Cameras, screens and clips through effect pads, on the beat</td>
+    <td align="center"><b><a href="#deliver">Deliver</a></b><br>Check it, render every version, publish</td>
   </tr>
 </table>
 
-- **Mixing**: the Audio Mixer with faders, pan, solo, mute and meters; **auto ducking** under voices; a master
-  volume line on the Editor's meter.
-- **Audio effects**: EQ, compressor, true-peak limiter, reverb, delay, pitch shift, noise reduction, de-reverb and
-  VST3 plugins, with presets; **Separate Stems** splits voice from music.
-- **A sound effects library** (all CC0): whooshes, booms, air horns, rimshots, footsteps, doors and more.
-- **Audio Finishing** measures loudness and true peaks and sets a safe master gain for YouTube, podcasts or broadcast.
-- **Voices**: **Record Voice-Over** from your microphone, local text-to-speech, **RVC** voice conversion and the
-  **Narration Studio** for scripts and alternate takes.
-- **Captions**: **Auto Captions** with Whisper on your own computer, translation, speakers, SRT and WebVTT in and
-  out, and subtitle tracks in renders.
+![Six frames from Below the Tideline, a ten-minute documentary made in MVP](docs/screenshots/readme/made-in-mvp.jpg)
 
-Titles, lower thirds, charts and **Insert > Animation** scenes (2D layers, keyframes, characters with lip sync,
-sets and a camera that follows whoever is talking) are built in as well: see
-[Animation Scenes](docs/animation-scenes.md). The AI engines are optional downloads (**Tools > AI Components**) and
-run offline once installed.
+<p align="center"><sub>Frames from <i>Below the Tideline</i>, a ten-minute ocean documentary edited, animated,
+narrated, captioned, mixed and delivered in MVP. Every picture below comes from the same project.</sub></p>
+
+---
+
+## Edit
+
+![The Editor: Below the Tideline's chapters, captions, cameras and montage on the timeline](docs/screenshots/readme/editor.png)
+
+A multitrack timeline that keeps up with you, from the first rough cut to the last frame-accurate trim.
+
+- **Cut fast**: trim, split, slip, slide, roll and ripple; groups, markers, regions and chapters; undo for
+  everything and autosave with crash recovery.
+- **Cut smart**: **Edit by Transcript** (delete words, the video follows), **Remove Silences**, split at scene
+  changes, **Detect Beats** and **Make Beat Montage**, **Auto Reframe for Vertical** and **Director's Dice** for a
+  fresh take on a sequence.
+- **Any footage**: proxies for heavy 4K, HEVC and 10-bit files, **Create Clip from YouTube**, multicam, speed ramps,
+  freeze frames and reverse. **Open in Explorer** is a right-click away.
+- **Keyframe anything**: every setting animates, with a dope sheet and a curve graph (bezier, bounce, elastic...).
+
+### Titles and animation
+
+![Compose Animation: a scene with a character, a porthole and a depth gauge](docs/screenshots/readme/animation.png)
+
+Titles, lower thirds, kinetic captions, charts, and whole **animation scenes**: 2D layers with keyframed motion,
+characters that lip-sync to the voices, sets, props and a camera that cuts to whoever is talking. See
+[Animation Scenes](docs/animation-scenes.md).
+
+### Sound
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/readme/mixer.png" alt="The Audio Mixer: four tracks and the master fader" width="420"></td>
+    <td><img src="docs/screenshots/readme/vst3.png" alt="Two VST3 plugins on an event, each with Open Plugin Window" width="420"></td>
+  </tr>
+</table>
+
+- **The Mixer**: faders, pan, mute, solo and meters for every track, a master fader, and **auto ducking** that turns
+  the music down under the voices.
+- **Effects**: EQ, compressor, true-peak limiter, reverb, delay, pitch, noise reduction and de-reverb, and your own
+  **VST3 plugins**, each with an **Open Plugin Window** button. **Separate Stems** pulls a voice out of a song.
+- **Voices**: record a voice-over, generate speech on your own computer, convert it with **RVC**, and direct whole
+  scripts in the **Narration Studio** with alternate takes.
+- **Captions**: **Auto Captions** with Whisper, translation, speakers, SRT and WebVTT in and out, and subtitle tracks
+  in the render.
+- **Audio Finishing** measures loudness and true peak, then sets a safe level for YouTube, podcasts or broadcast.
+- A built-in library of free (CC0) sound effects: whooshes, hits, booms, footsteps and more.
 
 ---
 
 ## Effects
 
-![The device chain with a blur and an effect rack, the waveform scope and the preview](docs/screenshots/readme/effects-scopes.png)
+![An event's effects (a LUT, brightness and contrast, and a glow) with the waveform scope](docs/screenshots/readme/effects.png)
 
-Effects go on an event, a whole track, the project's output or the Live picture, in a **device chain** you can
-reorder, bypass, save and share. **Racks** run chains side by side and mix them back together, and any effect can
-be limited to part of the picture with shapes, freehand masks or rotoscoping.
+Effects stack in a **device chain** on an event, a track, the whole output or the Live picture: reorder them, switch
+them off, save them as presets, and run chains side by side in **racks**. Masks, motion tracking and rotoscoping keep
+an effect where you want it, and the scopes (waveform, vectorscope, histogram, parade) tell you the truth.
 
-- **The everyday kit**: colour curves and wheels, LUTs, colour match, keying and **AI Remove Background**, blur and
-  sharpen, stylise, and the waveform, vectorscope, histogram and RGB parade scopes.
-- **Analog and retro**: VHS, CRT, film, dithering and palettes, plus libretro **screen shaders**.
-- **Glitch and psychedelic**: pixel sorting, datamosh, slice and block glitches, feedback, kaleidoscopes, melts and
-  warps.
-- **Broken VGS**: 125 ways for 34 game consoles and computers to fail: NES lockout blinking, Game Boy line death,
-  PlayStation wobble, Amiga Guru Meditation and more.
-- **Analogue Circuit Emu**: 37 effects that turn the picture into a real composite video signal, push it through
-  emulated circuits (ghosting delay lines, overdriven amplifiers, broken sync) and show it on an emulated TV that
-  locks, rolls and tears like a real one.
-- **Node Editor**: 11 example effects made in the Effect Builder, from a hologram to a fractal tunnel.
-- **Your own**: anything you build in the Effect Builder appears under **User Created**.
+- **Grade and fix**: curves, wheels, LUTs, colour match, keying, **AI Remove Background**, blur, sharpen,
+  stabilisation and 27 transitions.
+- **Analog and retro**: VHS, CRT, film, dithering, palettes and libretro screen shaders.
+- **Glitch and psychedelic**: pixel sorting, datamosh, feedback, kaleidoscopes, melts and warps.
+- **Broken VGS**: 125 ways for 34 games consoles and computers to fail on screen.
+- **Analogue Circuit Emu**: 37 effects that turn the picture into a real composite video signal and push it through
+  emulated circuits onto an emulated TV that rolls, tears and ghosts like the real thing.
 
-See [Effects](docs/effects.md) and the [Video Effects reference](docs/video-effects.md).
+### Build your own
 
----
+![The Effect Builder: Kaleido Transmission's nodes, the example clip and the live result](docs/screenshots/readme/effect-builder.png)
 
-## The Effect Builder (Node Editor)
-
-![The Effect Builder: Plasma Possession's node graph, its example picture and the live result](docs/screenshots/readme/node-editor.png)
-
-**Tools > Effect Builder** makes new video effects by wiring nodes together, with the result playing live as you
-build it. Each node shows its own picture, so you can see what every step does.
-
-- **266 nodes**: blends, maths and masks; luma and difference keys; channels; displacement; delays and **Feedback**
-  (the effect's own last frame); a **Switch** between inputs; generators; and every video effect in the program as a
-  node of its own.
-- **Composite Signal nodes**: encode the picture as an NTSC or PAL composite signal (sync pulses, colour burst,
-  subcarrier), then run it through a **Sync Separator**, **Sync Mixer**, **RC Low** and **High Pass** filters,
-  **Delay Lines**, a **Clipper**, **RF Noise** and a one-transistor **Enhancer** solved as a circuit, onto a
-  **Composite Decode** TV. Damage the sync and the picture rolls and tears as it would on real hardware.
-- **Settings on the outside**: tick **Show on effect** next to any node setting and it becomes a setting of the saved
-  effect, ready to change and keyframe on each event.
-- **Save as User Created Effect** and it's in every effect menu, on the Editor's events and the Live pads alike, and
-  travels inside the projects that use it.
-
-![A close-up of a Composite Circuit graph: green GPU and blue CPU labels on the nodes](docs/screenshots/readme/node-graph.png)
-
-The graph runs on the graphics card. Each node's label says where it ran in the preview: a green **GPU** or a blue
-**CPU** (the Enhancer's circuit is solved sample by sample on the processor). Four Analogue Circuit Emu effects
-stacked on the Live picture render in about 26 ms a frame on the GPU, against 83 ms on the CPU. See
-[Effect Builder](docs/effects.md#effect-builder) and [GPU acceleration](docs/gpu-acceleration.md).
+The **Effect Builder** wires effects together from **266 nodes** (blends, keys, masks, channels, displacement,
+feedback, generators, every effect in the program and a full composite-signal toolkit) while the result plays live.
+Tick **Show on effect** on any setting to expose it, save it, and it's in every effect menu, on the timeline and on
+the Live pads. It all runs on the graphics card. See [Effect Builder](docs/effects.md#effect-builder).
 
 ---
 
 ## Live
 
-![The Live workspace: a Snowbank clip through the Trails pad, with the pad sequencer playing under the pads](docs/screenshots/readme/live.jpg)
+![The Live tab: the isopod clip through the pads, with the pad sequencer playing](docs/screenshots/readme/live.jpg)
 
-**Live** plays cameras, capture cards, screens, windows and video files through effects in real time, for a gig, a
-stream or a recording.
+**Live** turns MVP into a visuals rig for a gig, a stream or a recording.
 
-- **16 effect pads** (keys `1 2 3 4 / Q W E R / A S D F / Z X C V`, or MIDI) switch whole effect chains with a
-  crossfade or another transition; **momentary pads** stay on only while held; **Launch** waits for the next beat or
-  bar. Pad sets save whole grids, and **Create Random Effects Chain** fills a pad with a chain that suits a chosen
-  intensity, sometimes starting with a node effect.
-- **Inputs**: a switcher with preview and program for up to five sources, and four **layers** (picture in picture or
-  full frame, with blend modes, opacity and their own effects).
-- **Scenes and setlists** recall a whole look, or a song's tempo and scene, in one press.
-- **Tempo**: tap it, type it, take it from **MIDI clock**, or let **Beat Detection** find it in the music. Auto
-  switch and modulation follow the beat.
-- **Overlays**: text, logos, the tempo, a clock and audio visualisers (spectrum bars, a waveform, a ring), with an
-  optional pulse on each beat.
-- **Out**: record with a replay buffer, stream to Twitch, YouTube or any RTMP server with **Go Live**, show it full
-  screen on another display, or send it to OBS through **Spout** or the virtual camera.
-
-### The pad sequencer
-
-![The pad sequencer in its own window: four bars of blocks across the 16 pads, the playhead in bar 3](docs/screenshots/readme/sequencer.png)
-
-Under the pads is a looping piano roll, one row for each pad. Click or drag to place blocks, and with **Loop** on
-each block switches its pad on for its length, in time with the beat clock: the tapped tempo, the beats heard in the
-music or MIDI clock.
-
-- **Bars** from 1 to 64, any **time signature** (4/4, 3/4, 7/8...) and a **snap** from whole bars to 1/32 notes and
-  triplets.
-- **Ctrl+drag** to select blocks, then drag them along the bars or up and down onto other pads; **Ctrl+C**,
-  **Ctrl+V**, **Ctrl+D** (duplicate) and **Delete**.
-- **● Record** writes the pads you play into the loop as it goes round: jam the first pass, then let it play back.
-- **⧉** pops the sequencer out into a window of its own, and **≡** saves and loads sequences by name.
+- **16 effect pads** on the keyboard or MIDI, with crossfades, momentary pads, launch on the beat, pad sets, scenes
+  and setlists.
+- **A pad sequencer**: a looping piano roll that plays the pads in time with a tapped tempo, the music's beats,
+  MIDI clock or Ableton Link.
+- **Sources**: cameras, capture cards, screens, windows and video files, a five-input **switcher**, and four
+  **layers** for picture-in-picture, text, titles and graphics, with their own **Cut** and **Auto** buttons.
+- **Out**: record with a replay buffer, **Go Live** to Twitch, YouTube or any RTMP server (a lost source shows a test
+  pattern while the stream stays up), go full screen on another display, or send it to OBS with Spout or the
+  virtual camera.
 
 See [Live](docs/live.md).
 
@@ -176,71 +128,68 @@ See [Live](docs/live.md).
 
 ## Deliver
 
-![The Deliver tab: the episode's chapter strip, checks, outputs and publish pack](docs/screenshots/readme/deliver.png)
+![The Deliver tab: chapters, checks, two YouTube outputs and the publish pack](docs/screenshots/readme/deliver.png)
 
-**Deliver** finishes a project. It checks the edit (offline media, gaps, loudness, YouTube chapters, length limits,
-captions), renders it to several outputs at once from ready-made packs (YouTube, social, audio, masters), and
-writes the publish pack: title, a description with chapters and tracklist, tags, thumbnail and captions. Every
-render is kept in its History. See [Deliver](docs/deliver.md).
-
-![Render As with the YouTube templates](docs/screenshots/readme/render-as.png)
-
-**Render As** has templates for YouTube, social video, editing formats, GIFs, image sequences and audio, with GPU
-encoding (NVENC, AMF, Quick Sync), smart rendering of untouched cuts, framing for other shapes and size limits. See
-[Rendering](docs/rendering.md).
+**Deliver** looks over the finished edit (missing media, loudness, chapters, captions, length limits), renders every
+version you need in one go, and writes the publish pack: title, description with chapters, tags, thumbnail and
+captions. **Render As** has templates for YouTube, social video, editing formats, GIFs, image sequences and audio,
+with GPU encoding and smart rendering. See [Deliver](docs/deliver.md) and [Rendering](docs/rendering.md).
 
 ---
 
-## AI control
+## Plugins and AI
 
-Turn on **Options > Allow AI Control (MCP)** and an AI assistant on your computer can work with you: cut, add effects,
-build node effects, write and voice dialogue, caption, mix and render, with every change visible (and undoable) in
-the program. See [AI Control](docs/ai-control.md).
+<img src="docs/screenshots/readme/plugin.png" alt="The form of the Music Video in One Click plugin" align="right" width="400">
 
-## Plugins
+**Plugins** add your own commands to **Tools > Plugins**: a small form and a script in JavaScript that edits the
+project as one undo step. Seventeen come with MVP, from **Music Video in One Click** and **Lyric Video** to
+**Podcast Clean-up** and **Stream Highlights**. They run in a sandbox: they open and write only the files you pick,
+and can't go online. See [Plugins](docs/plugins.md).
 
-**Tools > Plugins** runs commands written in JavaScript: a folder with a `plugin.json` (its form) and a script that
-edits the project through the same commands as AI Control, in one undo step. Seventeen come with it, from **Lyric
-Video from LRC**, **Music Video in One Click** and **Podcast Clean-up** to **Photo Slideshow**, **Brand Kit** and
-**Stream Highlights**. See [Plugins](docs/plugins.md) to use them and write your own.
+**AI Control** (Options > Allow AI Control) lets an AI assistant on your computer drive MVP: cut, add effects, build
+node effects, write and voice dialogue, caption, mix and render, all visible on screen and all undoable. See
+[AI Control](docs/ai-control.md).
+
+<br clear="right">
+
+---
 
 ## Make it yours
 
-![Four of the themes: Neon Grid, Night City, Synthwave Sunset and Studio Light](docs/screenshots/readme/themes.png)
+![Four themes: Terminal, Night City, Arctic and Studio Light](docs/screenshots/readme/themes.png)
 
-Seven themes (Classic, Neon Grid, Night City, Synthwave Sunset, Terminal, Arctic and Studio Light), custom keyboard
-shortcuts, profiles with their own home folders, and GPU acceleration for the preview, effects, the Effect Builder,
-Live and rendering, with a CPU fallback ([GPU guide](docs/gpu-acceleration.md)).
+Seven themes (**Synthwave Sunset**, **Neon Grid**, **Night City**, **Terminal**, **Classic**, **Arctic** and
+**Studio Light**), your own keyboard shortcuts, profiles with their own home folders, and GPU acceleration for the
+preview, effects, Live and renders, with a CPU fallback. See [Options](docs/options.md) and
+[GPU acceleration](docs/gpu-acceleration.md).
 
 ---
 
 ## Download
 
-**[Releases](https://github.com/jeddyhhh/MutantVideoProducer/releases)**
+**[Get the latest release](https://github.com/jeddyhhh/MutantVideoProducer/releases/latest)**
 
-- **Windows**: one installer `.exe` (about 160 MB) with Start menu shortcuts, `.mvp` file association and an
-  uninstaller. A SHA-256 checksum comes with each release; the installer is not code-signed.
-- **Linux**: an AppImage with Qt and FFmpeg inside: `chmod +x` it and run it.
-- **From source**: see below.
+| | |
+|---|---|
+| **Windows** | `MutantVideoProducer-<version>-win64-setup.exe`: an installer with Start menu shortcuts, `.mvp` files opening in MVP and an uninstaller. A portable ZIP is there too. |
+| **Linux** | `MutantVideoProducer-<version>-x86_64.AppImage` with Qt and FFmpeg inside: `chmod +x` it and run it. |
 
-Optional speech, voice and caption engines install from inside the program (**Tools > AI Components**).
+Every download has a SHA-256 checksum next to it (the Windows installer isn't code-signed). The optional AI engines
+(speech, voices, captions, stem separation) install from inside the program: **Tools > AI Components**.
 
 ## Learn
 
-- [User Guide](docs/README.md), also in **Help > User Guide**.
-- [Tutorials](docs/tutorials/README.md): eighteen lessons with example projects, from a first edit to an animated short,
-  also in **Help > Tutorials**. The **Live Set** example has pads, scenes, a setlist and a sequence ready to play.
-- [Keyboard Shortcuts](docs/shortcuts.md).
+- **[User Guide](docs/README.md)**, also in **Help > User Guide**.
+- **[Tutorials](docs/tutorials/README.md)**: 18 lessons with example projects, from a first edit to a live set, also
+  in **Help > Tutorials**.
+- **[Keyboard shortcuts](docs/shortcuts.md)**.
 
-## Build
+## Build it yourself
 
-MVP is C++20 with Qt 6 and FFmpeg. Prepare the dependencies described in the
-[build guide](docs/developer/building.md), then run `build.bat` (Windows) or `./build.sh` (Linux).
-
-- [Architecture](docs/developer/architecture.md): how the program is organised.
-- [Testing](docs/developer/testing.md): the test suites, GUI tests and the monkey tester.
-- [Screenshots](docs/developer/screenshots.md): how the pictures on this page are made.
-- [Contributing](CONTRIBUTING.md): building, testing, code style and the changelog.
+MVP is C++20 with Qt 6 and FFmpeg. Set up the dependencies in the [build guide](docs/developer/building.md), then run
+`build.bat` on Windows or `./build.sh` on Linux. The [architecture](docs/developer/architecture.md),
+[testing](docs/developer/testing.md) and [screenshots](docs/developer/screenshots.md) notes and
+[Contributing](CONTRIBUTING.md) cover the rest.
 
 ## Licence
 
