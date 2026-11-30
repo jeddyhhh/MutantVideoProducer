@@ -140,6 +140,33 @@ void style(QWidget* w, const QString& sheet)
     w->setStyleSheet(css(sheet));
 }
 
+// The Terminal theme's own look on top: monospace everywhere, square corners, phosphor-green outlines, amber for
+// what's on.
+const char* const kTerminalLook =
+    "* { font-family: \"Cascadia Code\", \"Consolas\"; font-size: 8.5pt; }"
+    "QMainWindow, QDialog { background: #020403; }"
+    "QMenuBar { background: #020403; color: #33ff66; border-bottom: 1px solid #33ff66; }"
+    "QMenuBar::item:selected { background: #33ff66; color: #001a08; }"
+    "QTabWidget::pane { border: 1px solid #1f7a3a; background: #030604; }"
+    "QTabBar::tab { background: #020403; color: #3a7a50; padding: 3px 12px; border: 1px solid #1f7a3a; margin-right: -1px; }"
+    "QTabBar::tab:selected { background: #33ff66; color: #001a08; border-color: #33ff66; }"
+    "QPushButton { background: #020403; color: #33ff66; border: 1px solid #33ff66; border-radius: 0; padding: 3px 12px; }"
+    "QPushButton:hover { background: #33ff66; color: #001a08; }"
+    "QPushButton:disabled { color: #1f5030; border-color: #12301c; }"
+    "QToolBar#transport { background: #020403; border-top: 1px dashed #1f7a3a; border-bottom: 1px dashed #1f7a3a; }"
+    "QToolBar#transport QToolButton { color: #33ff66; border-radius: 0; }"
+    "QToolBar#transport QToolButton:hover { background: #12301c; }"
+    "QToolButton:checked, QToolBar#transport QToolButton:checked { background: #ffb000; color: #1a0f00; border-radius: 0; }"
+    "QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox { background: #000000; border: 1px solid #1f7a3a; border-radius: 0; color: #b8ffcf; padding: 2px 6px; }"
+    "QComboBox:hover, QLineEdit:focus { border-color: #ffb000; }"
+    "QSplitter::handle { background: #1f7a3a; }"
+    "QScrollBar:vertical, QScrollBar:horizontal { background: #020403; border: 1px solid #12301c; }"
+    "QScrollBar::handle { background: #1f7a3a; min-height: 20px; min-width: 20px; }"
+    "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }"
+    "QFrame[frameShape=\"1\"] { border: 1px solid #33ff66; border-radius: 0; }"
+    "QListWidget, QTreeView, QTreeWidget { background: #000000; border: 1px solid #12301c; }"
+    "QListWidget::item:selected, QTreeView::item:selected { background: #ffb000; color: #1a0f00; }";
+
 void apply(QApplication& app, const QString& id)
 {
     QSettings settings;
@@ -187,7 +214,8 @@ void apply(QApplication& app, const QString& id)
         "QToolBar#transport QToolButton:hover { background: @hover; }"
         "QTabWidget::pane { border: 1px solid @deep; }"
         "QTabBar::tab { background: @panel; color: @dim; padding: 4px 12px; border: 1px solid @deep; }"
-        "QTabBar::tab:selected { background: @raised; color: @bright; border-bottom: 2px solid @accent; }")));
+        "QTabBar::tab:selected { background: @raised; color: @bright; border-bottom: 2px solid @accent; }")
+        + (want == QLatin1String("terminal") ? QString::fromLatin1(kTerminalLook) : QString())));
     // Widget style sheets made from the theme.
     for (QWidget* w : QApplication::allWidgets())
         if (const QVariant sheet = w->property(kSheetProperty); sheet.isValid())

@@ -18,6 +18,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Changed
 
+- **The Terminal theme** looks the part: monospaced type everywhere, square corners, phosphor-green outlines and amber
+  for whatever is on.
 - **Project Media** shows an audio file's waveform on its tile.
 - **Track numbers** say what they are: V1, V2 for video tracks, A1, A2 for audio, I1 for image tracks.
 - **The master volume** on the transport bar's meter is a knob to grab (it looked like a text cursor), and the Audio
