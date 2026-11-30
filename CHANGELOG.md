@@ -2,7 +2,7 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
-## Unreleased
+## 1.2.1 (2026-12-01)
 
 ### Added
 
