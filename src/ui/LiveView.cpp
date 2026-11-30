@@ -594,6 +594,49 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         h->addLayout(buttons);
         m_switcher->hide();
     }
+    // The Layers row: the same as the switcher, for the layers with a source.
+    m_layerSwitcher = new QWidget;
+    m_layerSwitcher->setObjectName(QStringLiteral("liveLayerSwitcher"));
+    {
+        auto* h = new QHBoxLayout(m_layerSwitcher);
+        h->setContentsMargins(4, 4, 4, 0);
+        h->setSpacing(4);
+        for (int i = 0; i < kLiveLayers; ++i) {
+            auto* t = new QToolButton;
+            t->setObjectName(QStringLiteral("liveLayerTile%1").arg(i + 1));
+            t->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            t->setIconSize(QSize(128, 72));
+            t->setFocusPolicy(Qt::NoFocus);
+            t->setToolTip(tr("Click: cue this layer (green). Double-click: put it on or off air (red: on) at once. Right-click: Learn MIDI"));
+            t->installEventFilter(this);
+            t->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(t, &QToolButton::clicked, this, [this, i] {
+                m_layerCue = i;
+                updateLayerSwitcher();
+            });
+            connect(t, &QWidget::customContextMenuRequested, this, [this, i, t](const QPoint& pos) {
+                QMenu menu;
+                menu.addAction(tr("Learn MIDI (layer on / off)..."), [this, i] { learnMidi(QStringLiteral("layer:%1").arg(i), tr("Layer %1 on / off").arg(i + 1)); });
+                menu.exec(t->mapToGlobal(pos));
+            });
+            m_layerTiles[size_t(i)] = t;
+            h->addWidget(t);
+        }
+        h->addStretch(1);
+        auto* cut = new QPushButton(tr("Cut"));
+        cut->setObjectName(QStringLiteral("liveLayerCut"));
+        cut->setToolTip(tr("Put the cued layer (green) on air at once, or take it off"));
+        auto* autoTake = new QPushButton(tr("Auto"));
+        autoTake->setObjectName(QStringLiteral("liveLayerAuto"));
+        autoTake->setToolTip(tr("Fade the cued layer on or off air over the pads' transition length"));
+        connect(cut, &QPushButton::clicked, this, [this] { toggleLayer(m_layerCue, false); });
+        connect(autoTake, &QPushButton::clicked, this, [this] { toggleLayer(m_layerCue, true); });
+        auto* buttons = new QVBoxLayout;
+        buttons->addWidget(cut);
+        buttons->addWidget(autoTake);
+        h->addLayout(buttons);
+        m_layerSwitcher->hide();
+    }
     m_nextLayerFile = new QToolButton;
     m_nextLayerFile->setText(QStringLiteral("⏭"));
     m_nextLayerFile->setToolTip(tr("Next video in the layer's playlist"));
@@ -919,6 +962,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         v->setSpacing(0);
         v->addWidget(m_display, 1);
         v->addWidget(m_switcher);
+        v->addWidget(m_layerSwitcher);
         v->addWidget(m_strip);
     }
     // The setup: chosen before a set, in sections that fold away.
@@ -1077,6 +1121,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         s.blend = std::clamp(value("Blend", 0).toInt(), 0, m_layerBlend->count() - 1);
         s.opacity = std::clamp(value("Opacity", 100).toInt(), 0, 100) / 100.0;
         s.noEffects = value("NoEffects", false).toBool();
+        s.hidden = value("Hidden", false).toBool();
     }
     showLayer();
     m_replayLength->setCurrentIndex(std::max(0, m_replayLength->findData(settings.value(QStringLiteral("live/replaySeconds"), 30).toInt())));
@@ -1287,6 +1332,10 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
             updateSwitcher();
             saveSettings();
         });
+    connect(m_engine, &LiveEngine::layerFrames, this, [this](const QList<QImage>& pictures) {
+        for (int i = 0; i < int(pictures.size()) && i < kLiveLayers; ++i)
+            m_layerTiles[size_t(i)]->setIcon(pictures[i].isNull() ? QIcon() : QIcon(QPixmap::fromImage(pictures[i])));
+    });
     connect(m_engine, &LiveEngine::inputFrames, this, [this](const QList<QImage>& pictures) {
         for (int k = 0; k < int(pictures.size()) && k <= LiveEngine::kMaxInputs; ++k)
             m_inputTiles[size_t(k)]->setIcon(pictures[k].isNull() ? QIcon() : QIcon(QPixmap::fromImage(pictures[k])));
@@ -1733,6 +1782,7 @@ void LiveView::saveSettings() const
         settings.setValue(key + QLatin1String("Blend"), s.blend);
         settings.setValue(key + QLatin1String("Opacity"), int(std::lround(s.opacity * 100)));
         settings.setValue(key + QLatin1String("NoEffects"), s.noEffects);
+        settings.setValue(key + QLatin1String("Hidden"), s.hidden);
     }
     settings.setValue(QStringLiteral("live/replaySeconds"), m_replayLength->currentData().toInt());
 }
@@ -1915,6 +1965,41 @@ void LiveView::updateSwitcher()
     }
 }
 
+void LiveView::updateLayerSwitcher()
+{
+    if (m_layerCue >= 0 && layerSource(m_layerCue).name.isEmpty())
+        m_layerCue = -1;
+    bool any = false;
+    for (int i = 0; i < kLiveLayers; ++i) {
+        QToolButton* t = m_layerTiles[size_t(i)];
+        const QString name = layerSource(i).name;
+        t->setVisible(!name.isEmpty());
+        if (name.isEmpty()) {
+            t->setIcon(QIcon());
+            continue;
+        }
+        any = true;
+        const bool on = !m_layerSets[size_t(i)].hidden;
+        t->setText(QStringLiteral("L%1  %2").arg(i + 1).arg(QFontMetrics(t->font()).elidedText(name, Qt::ElideRight, 110)));
+        // (cued: a green border; on air: red, or a red fill when cued too)
+        const QString border = i == m_layerCue ? QStringLiteral("@good") : on ? QStringLiteral("@bad") : QStringLiteral("@line");
+        theme::style(t, QStringLiteral("QToolButton { border: 3px solid %1; border-radius: 3px; padding: 1px; %2 }")
+                            .arg(border, i == m_layerCue && on ? QStringLiteral("background: @bad;") : QString()));
+    }
+    m_layerSwitcher->setVisible(any);
+}
+
+void LiveView::toggleLayer(int layer, bool fade)
+{
+    if (layer < 0 || layer >= kLiveLayers || layerSource(layer).name.isEmpty())
+        return;
+    LiveLayerSettings& s = m_layerSets[size_t(layer)];
+    s.hidden = !s.hidden;
+    m_engine->setLayerShown(layer, !s.hidden, fade ? m_pads->transitionSeconds() : 0.0);
+    updateLayerSwitcher();
+    saveSettings();
+}
+
 void LiveView::setPreviewInput(int input)
 {
     m_preview = std::clamp(input, 0, LiveEngine::kMaxInputs);
@@ -2053,6 +2138,7 @@ void LiveView::updateLayerControls()
         const QString name = layerSource(i).name;
         m_layerPick->setItemText(i, name.isEmpty() ? tr("Layer %1").arg(i + 1) : tr("Layer %1: %2").arg(i + 1).arg(name));
     }
+    updateLayerSwitcher();
 }
 
 void LiveView::refreshMidi()
@@ -2172,6 +2258,11 @@ void LiveView::runAction(const QString& action, bool down, double velocity)
     if (action.startsWith(QLatin1String("scene:"))) {
         if (down)
             recallScene(action.mid(6).toInt());
+        return;
+    }
+    if (action.startsWith(QLatin1String("layer:"))) { // layer:N = layer N on / off air (0 = layer 1)
+        if (down)
+            toggleLayer(action.mid(6).toInt(), false);
         return;
     }
     if (action.startsWith(QLatin1String("input:"))) { // input:N = cut to input N (0 = the Source)
@@ -2386,12 +2477,19 @@ bool LiveView::eventFilter(QObject* watched, QEvent* event)
     const QEvent::Type type = event->type();
     if (m_sidebar && watched == m_sidebar->widget() && (type == QEvent::LayoutRequest || type == QEvent::Show || type == QEvent::StyleChange))
         fitSidebar();
-    if (type == QEvent::MouseButtonDblClick) // a switcher input: on air at once
+    if (type == QEvent::MouseButtonDblClick) { // a switcher input: on air at once (a layer: on or off)
         for (int k = 0; k <= LiveEngine::kMaxInputs; ++k)
             if (watched == m_inputTiles[size_t(k)]) {
                 cutTo(k, false);
                 return true;
             }
+        for (int i = 0; i < kLiveLayers; ++i)
+            if (watched == m_layerTiles[size_t(i)]) {
+                m_layerCue = i;
+                toggleLayer(i, false);
+                return true;
+            }
+    }
     if (type != QEvent::KeyPress && type != QEvent::KeyRelease && type != QEvent::ShortcutOverride)
         return QWidget::eventFilter(watched, event);
     auto* k = static_cast<QKeyEvent*>(event);

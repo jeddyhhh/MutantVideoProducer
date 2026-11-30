@@ -1120,6 +1120,36 @@ int LiveView::runSelfTest(QStringList& log)
                 tl.liveLayerEffects[0].clear();
                 m_project->applyEdit(tl, QStringLiteral("Test layer FX"));
             }
+            // The Layers row: off air (Cut) the layer isn't laid over; Auto fades it back.
+            m_engine->setLayerShown(0, false, 0);
+            settle(5);
+            const double offDiff = diffIn(plain, last, corner);
+            m_engine->setLayerShown(0, true, 0.3);
+            settle(15);
+            const double backDiff = diffIn(plain, last, corner);
+            // ...and its tiles: one per layer with a source, a click cues it, Cut puts it off air and on again.
+            const QString name = QStringLiteral("Row test");
+            {
+                Timeline tl = m_project->timeline();
+                tl.liveGraphics[name] = GeneratorSpec{QStringLiteral("text"), {}, {}};
+                m_project->applyEdit(tl, QStringLiteral("Test layer row"));
+            }
+            const QString before = m_layerNames[3];
+            m_layerNames[3] = name;
+            updateLayerControls();
+            const bool shown = m_layerSwitcher->isVisibleTo(this) && m_layerTiles[3]->isVisibleTo(this) && !m_layerTiles[2]->isVisibleTo(this);
+            m_layerTiles[3]->click();
+            toggleLayer(m_layerCue, false);
+            const bool off = m_layerSets[3].hidden;
+            toggleLayer(m_layerCue, false);
+            const bool on = !m_layerSets[3].hidden;
+            m_layerNames[3] = before;
+            m_project->undoStack()->undo();
+            updateLayerControls();
+            check(offDiff < 8 && backDiff > 15 && shown && off && on,
+                  QStringLiteral("the Layers row: off air the layer isn't drawn (corner changed by %1), Auto brings it back (%2); a tile shows for a "
+                                 "layer with a source and Cut puts it off and on air")
+                      .arg(offDiff, 0, 'f', 0).arg(backDiff, 0, 'f', 0));
             // A second layer at top left, No Effects: an inverting Live FX changes the picture but not that layer.
             ls.corner = 0;
             ls.noEffects = true;

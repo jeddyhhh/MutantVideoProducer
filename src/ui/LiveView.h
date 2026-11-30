@@ -117,6 +117,10 @@ private:
     void setFader(const QString& action, double value);
     std::vector<LiveSource> inputSources() const;
     void updateSwitcher();
+    // The Layers row under the picture: a tile per layer with a source; click cues one (green), Cut / Auto (or a
+    // double-click) puts it on or off air (red: on), Auto faded over the pads' transition length.
+    void updateLayerSwitcher();
+    void toggleLayer(int layer, bool fade);
     void chooseVideoFiles(QComboBox* combo);
     void addPlaylist(const QStringList& paths);
     LiveSource layerSource(int layer) const;
@@ -206,6 +210,9 @@ private:
     std::array<QToolButton*, LiveEngine::kMaxInputs + 1> m_inputTiles{};
     QWidget* m_switcher = nullptr;
     int m_program = 0, m_preview = 1;
+    QWidget* m_layerSwitcher = nullptr;
+    std::array<QToolButton*, kLiveLayers> m_layerTiles{};
+    int m_layerCue = -1;
     QToolButton* m_nextLayerFile;
     QToolButton* m_editLayerGraphics;
     QComboBox* m_layerMode;

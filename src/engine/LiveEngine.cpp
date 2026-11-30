@@ -426,6 +426,15 @@ void LiveEngine::setLayerSettings(int layer, const LiveLayerSettings& settings)
     m_layerSettings[size_t(layer)] = settings;
 }
 
+void LiveEngine::setLayerShown(int layer, bool shown, double seconds)
+{
+    if (layer < 0 || layer >= kLiveLayers)
+        return;
+    std::lock_guard lock(m_mutex);
+    m_layerSettings[size_t(layer)].hidden = !shown;
+    m_layerFadeSeconds[size_t(layer)] = std::max(0.0, seconds);
+}
+
 void LiveEngine::nextFile(int layer)
 {
     std::lock_guard lock(m_mutex);
@@ -756,6 +765,10 @@ void LiveEngine::threadMain(Options o)
     TransitionSpec fadeSpec;
     double blackLevel = 0; // blackout, faded in and out (0..1)
     std::array<LiveLayerSettings, kLiveLayers> layerSettings = o.layerSettings;
+    // Each layer's share on air (0 off .. 1 on), fading towards its settings' hidden over its fade time.
+    std::array<double, kLiveLayers> layerShown{}, layerFadeSeconds{};
+    for (int i = 0; i < kLiveLayers; ++i)
+        layerShown[size_t(i)] = o.layerSettings[size_t(i)].hidden ? 0.0 : 1.0;
     std::array<LiveSource, kLiveLayers> layerChange;
     std::array<bool, kLiveLayers> changeLayer{};
     std::map<QString, QImage> overlayPictures;
@@ -887,6 +900,7 @@ void LiveEngine::threadMain(Options o)
             }
             held = m_held;
             layerSettings = m_layerSettings;
+            layerFadeSeconds = m_layerFadeSeconds;
             for (int i = 0; i < kLiveLayers; ++i)
                 if (m_layerChange[size_t(i)]) {
                     m_layerChange[size_t(i)] = false;
@@ -1147,16 +1161,26 @@ void LiveEngine::threadMain(Options o)
         job.fps = fps;
         std::array<EffectChain, kLiveLayers> layerFx;
         std::array<QRectF, kLiveLayers> placed; // (for dragging them on the picture)
+        QList<QImage> layerThumbs;
+        const bool thumbs = frame % 4 == 0;
         for (int i = 0; i < kLiveLayers; ++i) {
             const QImage layerImg = layerOpen[size_t(i)] ? layers[size_t(i)].latest() : QImage();
-            if (layerImg.isNull())
+            if (thumbs)
+                layerThumbs << (layerImg.isNull() ? QImage() : layerImg.scaled(QSize(192, 108), Qt::KeepAspectRatio, Qt::FastTransformation));
+            {
+                double& shown = layerShown[size_t(i)];
+                const double target = layerSettings[size_t(i)].hidden ? 0.0 : 1.0, fade = layerFadeSeconds[size_t(i)];
+                const double step = fade > 0 ? 1.0 / (fps * fade) : 1.0;
+                shown = shown < target ? std::min(target, shown + step) : std::max(target, shown - step);
+            }
+            if (layerImg.isNull() || layerShown[size_t(i)] <= 0)
                 continue;
             const LiveLayerSettings& ls = layerSettings[size_t(i)];
             LiveFrameLayer l;
             l.image = layerImg;
             l.rect = layerRect(img.size(), layerImg.size(), ls);
             l.cover = ls.mode == LiveLayerSettings::Mode::Full;
-            l.opacity = ls.opacity;
+            l.opacity = ls.opacity * layerShown[size_t(i)];
             l.blend = ls.blend;
             l.overEffects = ls.noEffects;
             if (snap && hasActiveEffects(snap->timeline.liveLayerEffects[size_t(i)])) {
@@ -1172,6 +1196,8 @@ void LiveEngine::threadMain(Options o)
             std::lock_guard lock(m_mutex);
             m_layerRects = placed;
         }
+        if (thumbs && std::any_of(layerThumbs.begin(), layerThumbs.end(), [](const QImage& t) { return !t.isNull(); }))
+            QMetaObject::invokeMethod(this, [this, layerThumbs] { emit layerFrames(layerThumbs); }, Qt::QueuedConnection);
         auto padChain = [&](int p) -> EffectChain {
             if (p < 0 || !snap || !hasActiveEffects(snap->timeline.livePads[size_t(p)].effects))
                 return {};

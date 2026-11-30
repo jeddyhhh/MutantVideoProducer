@@ -1084,6 +1084,8 @@ QJsonArray liveScenesToJson(const LiveScenes& scenes)
                 o[key("Blend")] = l.settings.blend;
                 if (l.settings.noEffects)
                     o[key("NoEffects")] = true;
+                if (l.settings.hidden)
+                    o[key("Hidden")] = true;
                 o[key("Effects")] = chainToJson(l.effects);
             }
             o[QStringLiteral("overlays")] = liveOverlaysToJson(s.overlays);
@@ -1152,6 +1154,7 @@ LiveScenes liveScenesFromJson(const QJsonArray& a)
             l.settings.opacity = std::clamp(at("Opacity").toDouble(1), 0.0, 1.0);
             l.settings.blend = std::clamp(at("Blend").toInt(), 0, 7);
             l.settings.noEffects = at("NoEffects").toBool();
+            l.settings.hidden = at("Hidden").toBool();
             l.effects = chainFromJson(at("Effects"));
         }
         s.overlays = liveOverlaysFromJson(o[QStringLiteral("overlays")].toArray());

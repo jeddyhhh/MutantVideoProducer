@@ -108,6 +108,12 @@ A **layer** is another source laid over the first: any camera, screen, window or
 and graphics. There are four. Pick one in the Layer section's **Layer** list; the settings under it are
 that layer's. Layer 1 is laid over first, layer 4 last (on top).
 
+**The Layers row**: with a layer set, a row of tiles under the picture (under the switcher's) shows each
+layer's picture, as the switcher does for inputs. Click a tile to cue it (green), then **Cut** puts it on or
+off air at once, or **Auto** fades it over the pads' transition length; double-click a tile to switch it at
+once. Red is on air. Off air, a layer stays open, so it comes back at once; scenes remember which are on.
+Right-click a tile > **Learn MIDI** to switch it from a controller.
+
 **Text and graphics**: **Layer > New Text or Graphics...** makes one from any of the Media Generators'
 presets (text, titles, lower thirds, counters, animated backgrounds, graphics overlays...): give it a
 name, choose its **Kind**, and fill in its settings (the words, font, colours, size...) with a preview.

@@ -192,6 +192,7 @@ struct LiveLayerSettings {
     double opacity = 1.0; // 0..1
     int blend = 0;        // BlendMode
     bool noEffects = false; // laid over after the Live FX and the pads, which leave it as it is (its own FX still apply)
+    bool hidden = false;    // off air (the Layers row under the picture): open, but not laid over
     bool operator==(const LiveLayerSettings&) const = default;
 };
 inline constexpr int kLiveLayers = 4; // laid over in order: layer 1 lowest

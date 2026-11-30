@@ -102,6 +102,8 @@ public:
     // A layer's source (empty name = none), opened or closed without touching the main one.
     void setLayer(int layer, const LiveSource& source);
     void setLayerSettings(int layer, const LiveLayerSettings& settings);
+    // A layer on or off air (settings.hidden), faded over `seconds` (0: at once).
+    void setLayerShown(int layer, bool shown, double seconds);
     // Video files: the next one in the playlist (of the main source: -1, or a layer's).
     void nextFile(int layer);
     // The switcher: other inputs kept open beside the main source (each fitted
@@ -183,6 +185,8 @@ signals:
     // About 8 times a second with switcher inputs: each input's picture, small
     // (0 = the main source; a null image = not open).
     void inputFrames(const QList<QImage>& pictures);
+    // The layers' pictures, small, a few times a second (a null image = not open).
+    void layerFrames(const QList<QImage>& pictures);
     // Once a second while streaming: how long, pictures dropped.
     void streamProgress(double seconds, qint64 droppedFrames);
 
@@ -223,6 +227,7 @@ private:
     std::array<LiveSource, kLiveLayers> m_layerRequest;         // guarded by m_mutex
     std::array<bool, kLiveLayers> m_layerChange{};
     std::array<LiveLayerSettings, kLiveLayers> m_layerSettings; // guarded by m_mutex
+    std::array<double, kLiveLayers> m_layerFadeSeconds{};       // guarded by m_mutex
     bool m_nextFile = false;
     std::array<bool, kLiveLayers> m_nextLayerFile{};
     std::vector<LiveSource> m_inputsRequest; // guarded by m_mutex

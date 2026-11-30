@@ -11,6 +11,9 @@ What changed in each version of Mutant Video Producer. The newest is first.
 - **Live text and graphics as layers**: Layer > **New Text or Graphics...** puts any Media Generators preset (text,
   titles, lower thirds, animated backgrounds...) on a Live layer, with its words, font and colours set in a form with a
   preview; **Edit...** changes it live. They are saved with the project.
+- **Live: the Layers row**: under the picture, a tile for each layer with a source (with its picture), like the
+  switcher's: click to cue, **Cut** or **Auto** (a fade) to put it on or off air, double-click to switch at once,
+  Learn MIDI on right-click. Scenes and settings keep which layers are on air.
 
 ### Changed
 
