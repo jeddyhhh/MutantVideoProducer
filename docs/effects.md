@@ -34,7 +34,7 @@ The **Event / Track / Output** tabs above it switch between:
 - its track's effects,
 - the whole output (*Master* for audio).
 
-Clicking a track header, its **fx** button, or **Track FX** in an event's right-click menu shows the track's chain.
+Clicking a track header, its **fx** button, or **Track FX** in an event's right-click menu (**Effects**) shows the track's chain.
 
 **Controls**:
 
@@ -286,7 +286,7 @@ event's Pan/Crop to adjust them. Reversed and speed-ramped events get a still cr
 
 ## Stabilize
 
-Right-click a video event > **Stabilize...**:
+Right-click a video event > **Effects > Stabilize...**:
 
 - **Smoothing**: Light (keeps intended moves), Medium, Strong, or Very strong (nearly a tripod).
 - **Zoom in to hide the moving edges**.
@@ -298,7 +298,7 @@ get it. Choose **Off** to remove it.
 
 ## Reduce Noise
 
-Right-click a video event > **Reduce Noise**: **Light**, **Medium** or **Strong** takes the grain
+Right-click a video event > **Effects > Reduce Noise**: **Light**, **Medium** or **Strong** takes the grain
 out of dark or phone footage (**Off** removes it). Each pixel is averaged with the pixels around it
 in its frame and in the frames just before and after it, followed along the motion, and only
 with those of a similar colour: grain, which changes from frame to frame, averages out, while
@@ -316,7 +316,7 @@ effect to undo it.
 
 ## Auto Colour
 
-**Tools > Auto Colour** (or right-click a video event) fixes dull or tinted footage on its own: in
+**Tools > Auto Colour** (or right-click a video event > **Effects**) fixes dull or tinted footage on its own: in
 each colour the darkest and brightest parts are stretched to black and white, then the colour that
 should be grey is made grey (white balance). It looks at the selected events at the cursor (or half
 way through those the cursor misses) and gives each a **White Balance and Auto Colour** effect, with

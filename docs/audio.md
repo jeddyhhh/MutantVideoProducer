@@ -39,7 +39,7 @@ delay-compensated on events, tracks and the master bus, so the sound stays in sy
 
 ## Spectrogram
 
-Right-click an audio event > **Spectrogram...** (or **Tools > Spectrogram of the Selected Audio Event**)
+Right-click an audio event > **Audio > Spectrogram...** (or **Tools > Spectrogram of the Selected Audio Event**)
 shows its sound as a picture: time across, frequency up (30 Hz to 24 kHz, on a log scale), loudness
 as colour, from black through red and orange to white.
 
@@ -67,7 +67,7 @@ its Spectrogram window opens to show the picture.
 
 ## Separating stems
 
-**Right-click an audio event > Separate Stems...** splits its sound with the **Stem Separation** engine (Tools > AI
+**Right-click an audio event > Audio > Separate Stems...** splits its sound with the **Stem Separation** engine (Tools > AI
 Components):
 
 - **Voice and background**: the dialogue apart from the music and noise under it, to clean the voice or turn the
@@ -188,7 +188,7 @@ copies the list.
 
 - Each track's **Vol** and **Pan** bars, and its volume and pan [envelopes](editing.md#envelopes).
 - Each event's level line and fades (see [Editing](editing.md#fades-and-level)).
-- Right-click an audio event > **Normalize** (or **Edit > Normalize Audio Events**) sets its peak to
+- Right-click an audio event > **Effects > Normalize** (or **Edit > Normalize Audio Events**) sets its peak to
   -0.1 dBFS by adding a Gain effect.
 
 ## Audio scrubbing
@@ -198,7 +198,7 @@ you can find a cut by ear. **Options > Audio Scrubbing** turns it off.
 
 ## Detect Beats
 
-**Tools > Detect Beats** (**Ctrl+B**, or right-click an audio event) finds the beat of the music and
+**Tools > Detect Beats** (**Ctrl+B**, or right-click an audio event > **Audio**) finds the beat of the music and
 puts markers on it.
 
 - **What it listens to**: the time selection, else the selected events, else the whole timeline.

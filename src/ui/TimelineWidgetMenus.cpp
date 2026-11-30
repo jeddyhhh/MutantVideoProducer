@@ -1,5 +1,6 @@
 // TimelineWidget: right-click menus.
 #include "ui/TimelineWidget.h"
+#include "ui/OpenInExplorer.h"
 #include "ui/TimelineLayout.h"
 #include "core/AudioFinishing.h"
 #include "core/YouTubeUpload.h"
@@ -248,76 +249,132 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
     } else if (p.y() >= kTopH) {
         const Hit hit = hitTest(p);
         if (hit.clipId) {
-            if (const Clip* oc = m_project->timeline().findClip(hit.clipId); oc && !oc->isGenerated()) {
-                const auto media = m_project->mediaItem(oc->mediaId);
-                if (media && !media->info.ok()) {
-                    const int mid = oc->mediaId;
-                    menu.addAction(tr("Relink Media..."), this, [this, mid] { emit relinkRequested(mid); });
-                    menu.addSeparator();
-                }
-            }
-            menu.addAction(tr("Split at Cursor\tS"), this, &TimelineWidget::splitAtCursor);
-            menu.addAction(tr("Paste Event Attributes\tCtrl+Shift+V"), this, [this] { pasteAttributes(ops::AttrAll); })
-                ->setEnabled(canPasteAttributes());
-            menu.addAction(tr("Selectively Paste Event Attributes..."), this, &TimelineWidget::selectivelyPasteAttributes)
-                ->setEnabled(canPasteAttributes());
-            if (const Clip* rc = m_project->timeline().findClip(hit.clipId); rc && !rc->isGenerated() && !rc->isSequence())
-                menu.addAction(tr("Replace Media..."), this, [this] { emit replaceMediaRequested(); })
-                    ->setToolTip(tr("Show another file in this event, keeping its place, trims and effects (the file selected in "
-                                    "Project Media, or one you choose)"));
-            menu.addSeparator();
-            if (m_project->timeline().tracks[hit.track].type == TrackType::Audio) {
-                const int cid = hit.clipId;
-                menu.addAction(tr("Audio Event FX..."), this, [this, cid] { emit clipEffectsRequested(cid); });
-                const int tid = m_project->timeline().tracks[hit.track].id;
-                menu.addAction(tr("Audio Track FX (whole track)..."), this, [this, tid] { emit trackEffectsRequested(tid); });
-                menu.addAction(tr("Normalize"), this, &TimelineWidget::normalizeSelection);
-                menu.addAction(tr("Detect Beats (Markers)..."), this, [this] { emit beatsRequested(); });
-                menu.addAction(tr("Spectrogram..."), this, [this, cid] { emit spectrogramRequested(cid); })
-                    ->setToolTip(tr("The event's sound as a picture: hum shows as flat lines, clicks as thin upright ones"));
-                menu.addAction(tr("Separate Stems..."), this, [this, cid] { emit stemsRequested(cid); })
-                    ->setToolTip(tr("Split the sound into voice and background, or vocals, drums, bass and other, each on its own "
-                                    "track under it (the Stem Separation engine, Tools > AI Components)"));
-                menu.addAction(tr("Remove Fades / Transitions (both ends)"), this, &TimelineWidget::removeTransitionsFromSelection);
+            // The event's menu: the everyday commands, then the rest in submenus (Edit, Effects, Audio, Transitions
+            // and Fades, Speed) so it opens short.
+            const Timeline& ctl = m_project->timeline();
+            const int cid = hit.clipId;
+            const Clip* hc = ctl.findClip(cid);
+            const Track& ht = ctl.tracks[size_t(hit.track)];
+            const int tid = ht.id;
+            const bool audio = ht.type == TrackType::Audio, visual = isVisualTrack(ht.type);
+            const auto media = hc && !hc->isGenerated() ? m_project->mediaItem(hc->mediaId) : nullptr;
+            if (media && !media->info.ok()) {
+                const int mid = hc->mediaId;
+                menu.addAction(tr("Relink Media..."), this, [this, mid] { emit relinkRequested(mid); });
                 menu.addSeparator();
             }
-            if (isVisualTrack(m_project->timeline().tracks[hit.track].type)) {
-                const int cid = hit.clipId;
-                if (const Clip* gc = m_project->timeline().findClip(cid); gc && gc->isGenerated())
-                    menu.addAction(tr("Edit Generated Media..."), this, [this, cid] { emit generatorRequested(cid); });
-                menu.addAction(tr("Video Event FX..."), this, [this, cid] { emit clipEffectsRequested(cid); });
-                const int tid = m_project->timeline().tracks[hit.track].id;
-                menu.addAction(tr("Video Track FX (whole track)..."), this, [this, tid] { emit trackEffectsRequested(tid); });
-                menu.addAction(tr("Event Pan/Crop..."), this, [this, cid] { emit panCropRequested(cid); });
-                if (const Clip* sc = m_project->timeline().findClip(cid); sc && !sc->isGenerated()) {
-                    menu.addAction(sc->stabilize > 0 ? tr("Stabilize (on)...") : tr("Stabilize..."), this, [this, cid] { emit stabilizeRequested(cid); });
-                    QMenu* noise = menu.addMenu(sc->denoise > 0 ? tr("Reduce Noise (on)") : tr("Reduce Noise"));
+            menu.addAction(tr("Split at Cursor\tS"), this, &TimelineWidget::splitAtCursor);
+            menu.addAction(tr("Cut\tCtrl+X"), this, &TimelineWidget::cutSelection);
+            menu.addAction(tr("Copy\tCtrl+C"), this, &TimelineWidget::copySelection);
+            menu.addAction(tr("Delete\tDel"), this, [this] { deleteSelection(false); });
+            menu.addAction(tr("Ripple Delete\tCtrl+Del"), this, [this] { deleteSelection(true); });
+            menu.addSeparator();
+
+            // ---- Edit ----
+            QMenu* edit = menu.addMenu(tr("Edit"));
+            edit->setToolTipsVisible(true);
+            edit->addAction(tr("Paste Event Attributes\tCtrl+Shift+V"), this, [this] { pasteAttributes(ops::AttrAll); })
+                ->setEnabled(canPasteAttributes());
+            edit->addAction(tr("Selectively Paste Event Attributes..."), this, &TimelineWidget::selectivelyPasteAttributes)
+                ->setEnabled(canPasteAttributes());
+            if (hc && !hc->isGenerated() && !hc->isSequence())
+                edit->addAction(tr("Replace Media..."), this, [this] { emit replaceMediaRequested(); })
+                    ->setToolTip(tr("Show another file in this event, keeping its place, trims and effects (the file selected in "
+                                    "Project Media, or one you choose)"));
+            if (visual && hc && hc->isGenerated())
+                edit->addAction(tr("Edit Generated Media..."), this, [this, cid] { emit generatorRequested(cid); });
+            edit->addSeparator();
+            {
+                // Grouped events (a video file's picture and sound) move, trim,
+                // fade and get transitions together; ungroup to edit them apart.
+                bool hasVideo = false, hasAudio = false;
+                for (int id : ops::expandToGroups(ctl, {cid})) {
+                    int gti = -1;
+                    if (ctl.findClip(id, &gti))
+                        (isVisualTrack(ctl.tracks[size_t(gti)].type) ? hasVideo : hasAudio) = true;
+                }
+                if (hc && hc->groupId)
+                    edit->addAction(hasVideo && hasAudio ? tr("Ungroup Video and Audio\tU") : tr("Ungroup\tU"), this,
+                                    &TimelineWidget::ungroupSelection);
+                edit->addAction(tr("Group Selected Events\tG"), this, &TimelineWidget::groupSelection)->setEnabled(m_selection.size() > 1);
+            }
+            edit->addAction(tr("Mute / Unmute Event"), this, &TimelineWidget::toggleMuteSelection);
+            {
+                // A colour label on the selected events (and their groups).
+                QMenu* labels = edit->addMenu(tr("Colour Label"));
+                for (int l = 0; l <= kClipLabels; ++l) {
+                    QPixmap swatch(12, 12);
+                    swatch.fill(l ? clipLabelColor(l) : Qt::transparent);
+                    QAction* a = labels->addAction(l ? QIcon(swatch) : QIcon(), l ? clipLabelName(l) : tr("None"), this, [this, l] { setLabelOnSelection(l); });
+                    a->setCheckable(true);
+                    a->setChecked(hc && hc->label == l);
+                }
+            }
+            edit->addAction(tr("Reset Event Level"), this, [this] {
+                Timeline tl = m_project->timeline();
+                for (int id : m_selection)
+                    if (Clip* c = tl.findClip(id))
+                        c->gain = 1.0f;
+                m_project->applyEdit(tl, tr("Reset Event Level"));
+            });
+
+            // ---- Effects ----
+            QMenu* fx = menu.addMenu(tr("Effects"));
+            fx->setToolTipsVisible(true);
+            if (audio) {
+                fx->addAction(tr("Audio Event FX..."), this, [this, cid] { emit clipEffectsRequested(cid); });
+                fx->addAction(tr("Audio Track FX (whole track)..."), this, [this, tid] { emit trackEffectsRequested(tid); });
+                fx->addAction(tr("Normalize"), this, &TimelineWidget::normalizeSelection);
+            }
+            if (visual) {
+                fx->addAction(tr("Video Event FX..."), this, [this, cid] { emit clipEffectsRequested(cid); });
+                fx->addAction(tr("Video Track FX (whole track)..."), this, [this, tid] { emit trackEffectsRequested(tid); });
+                fx->addAction(tr("Event Pan/Crop..."), this, [this, cid] { emit panCropRequested(cid); });
+                if (hc && !hc->isGenerated()) {
+                    fx->addSeparator();
+                    fx->addAction(hc->stabilize > 0 ? tr("Stabilize (on)...") : tr("Stabilize..."), this, [this, cid] { emit stabilizeRequested(cid); });
+                    QMenu* noise = fx->addMenu(hc->denoise > 0 ? tr("Reduce Noise (on)") : tr("Reduce Noise"));
                     noise->setToolTipsVisible(true);
                     static const std::pair<const char*, double> amounts[] = {
                         {QT_TR_NOOP("Off"), 0.0}, {QT_TR_NOOP("Light"), 0.35}, {QT_TR_NOOP("Medium"), 0.65}, {QT_TR_NOOP("Strong"), 1.0}};
                     for (const auto& [name, amount] : amounts) {
                         QAction* a = noise->addAction(tr(name), this, [this, amount] { setDenoise(amount); });
                         a->setCheckable(true);
-                        a->setChecked(std::abs(sc->denoise - amount) < 0.01);
+                        a->setChecked(std::abs(hc->denoise - amount) < 0.01);
                         a->setToolTip(tr("Takes the grain out of dark or phone footage, by comparing each frame with the ones either side "
                                          "(slower to preview: Render Selection to New Track plays it smoothly)"));
                     }
-                    menu.addAction(tr("Match Colour to the Cursor Frame"), this, [this] { emit matchColourRequested(); })
+                    fx->addAction(tr("Match Colour to the Cursor Frame"), this, [this] { emit matchColourRequested(); })
                         ->setToolTip(tr("Gives the selected events the colours of the shot under the cursor"));
-                    menu.addAction(tr("Auto Colour"), this, [this] { emit autoColourRequested(); })
+                    fx->addAction(tr("Auto Colour"), this, [this] { emit autoColourRequested(); })
                         ->setToolTip(tr("Stretches the selected events' darkest and brightest parts to black and white and makes "
                                         "what should be grey grey (a White Balance effect on each, to adjust)"));
                 }
-                menu.addAction(tr("Freeze Frame at Cursor (2 s)\tShift+F"), this, [this] { insertFreezeFrame(2 * kUsPerSecond); });
-                const Track& vt = m_project->timeline().tracks[size_t(hit.track)];
-                const Clip* vc = m_project->timeline().findClip(cid);
-                const size_t vi = size_t(vc - vt.clips.data());
+            }
+
+            // ---- Audio (an audio event's tools) ----
+            if (audio) {
+                QMenu* tools = menu.addMenu(tr("Audio"));
+                tools->setToolTipsVisible(true);
+                tools->addAction(tr("Detect Beats (Markers)..."), this, [this] { emit beatsRequested(); });
+                tools->addAction(tr("Spectrogram..."), this, [this, cid] { emit spectrogramRequested(cid); })
+                    ->setToolTip(tr("The event's sound as a picture: hum shows as flat lines, clicks as thin upright ones"));
+                tools->addAction(tr("Separate Stems..."), this, [this, cid] { emit stemsRequested(cid); })
+                    ->setToolTip(tr("Split the sound into voice and background, or vocals, drums, bass and other, each on its own "
+                                    "track under it (the Stem Separation engine, Tools > AI Components)"));
+            }
+
+            // ---- Transitions and fades ----
+            QMenu* ends = menu.addMenu(visual ? tr("Transitions && Fades") : tr("Fades"));
+            ends->setToolTipsVisible(true);
+            if (visual && hc) {
+                const size_t vi = size_t(hc - ht.clips.data());
                 bool anyTransition = false;
                 for (bool in : {true, false}) {
-                    const EndTransition end = endTransition(vt, vi, in);
+                    const EndTransition end = endTransition(ht, vi, in);
                     anyTransition |= end.spec != nullptr;
                     const QString current = end.spec ? endTransitionName(end, in) : tr("none");
-                    QMenu* sub = menu.addMenu((in ? tr("Transition In (%1)") : tr("Transition Out (%1)")).arg(current));
+                    QMenu* sub = ends->addMenu((in ? tr("Transition In (%1)") : tr("Transition Out (%1)")).arg(current));
                     QAction* none = sub->addAction(tr("None (hard cut)"), this, [this, cid, in] { removeTransitionAt(cid, in); });
                     none->setCheckable(true);
                     none->setChecked(!end.spec);
@@ -340,14 +397,14 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                     sub->addAction(tr("Properties..."), this, [this, holder, holderIn] { emit transitionRequested(holder, holderIn); })
                         ->setEnabled(end.spec != nullptr);
                 }
-                menu.addAction(tr("Remove Transitions (both ends)"), this, &TimelineWidget::removeTransitionsFromSelection)
+                ends->addAction(tr("Remove Transitions (both ends)"), this, &TimelineWidget::removeTransitionsFromSelection)
                     ->setEnabled(anyTransition || m_selection.size() > 1);
-                menu.addSeparator();
+                ends->addSeparator();
             }
-            if (const Clip* fc = m_project->timeline().findClip(hit.clipId)) {
+            if (hc) {
                 for (bool in : {true, false}) {
-                    QMenu* curves = menu.addMenu(in ? tr("Fade In Curve") : tr("Fade Out Curve"));
-                    const int now = in ? fc->fadeInCurve : fc->fadeOutCurve;
+                    QMenu* curves = ends->addMenu(in ? tr("Fade In Curve") : tr("Fade Out Curve"));
+                    const int now = in ? hc->fadeInCurve : hc->fadeOutCurve;
                     for (int k = 0; k < kFadeCurves; ++k) {
                         QAction* a = curves->addAction(tr(qPrintable(fadeCurveName(k))), this, [this, in, k] { setFadeCurveOnSelection(in, k); });
                         a->setCheckable(true);
@@ -355,53 +412,29 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                     }
                     curves->setToolTip(tr("Constant Power keeps the loudness even through an audio crossfade"));
                 }
-                menu.addSeparator();
             }
-            menu.addAction(tr("Cut\tCtrl+X"), this, &TimelineWidget::cutSelection);
-            menu.addAction(tr("Copy\tCtrl+C"), this, &TimelineWidget::copySelection);
-            menu.addAction(tr("Delete\tDel"), this, [this] { deleteSelection(false); });
-            menu.addAction(tr("Ripple Delete\tCtrl+Del"), this, [this] { deleteSelection(true); });
-            menu.addSeparator();
+            ends->addAction(tr("Remove Fades"), this, [this] {
+                Timeline tl = m_project->timeline();
+                for (int id : m_selection)
+                    if (Clip* c = tl.findClip(id))
+                        c->fadeIn = c->fadeOut = 0;
+                m_project->applyEdit(tl, tr("Remove Fades"));
+            });
+            if (audio)
+                ends->addAction(tr("Remove Fades / Transitions (both ends)"), this, &TimelineWidget::removeTransitionsFromSelection);
+
+            // ---- Speed ----
+            QMenu* speed = menu.addMenu(tr("Speed"));
             {
-                // Grouped events (a video file's picture and sound) move, trim,
-                // fade and get transitions together; ungroup to edit them apart.
-                const Timeline& gtl = m_project->timeline();
-                const Clip* gc = gtl.findClip(hit.clipId);
-                bool hasVideo = false, hasAudio = false;
-                for (int id : ops::expandToGroups(gtl, {hit.clipId})) {
-                    int gti = -1;
-                    if (gtl.findClip(id, &gti))
-                        (isVisualTrack(gtl.tracks[size_t(gti)].type) ? hasVideo : hasAudio) = true;
-                }
-                if (gc && gc->groupId)
-                    menu.addAction(hasVideo && hasAudio ? tr("Ungroup Video and Audio\tU") : tr("Ungroup\tU"), this,
-                                   &TimelineWidget::ungroupSelection);
-                menu.addAction(tr("Group Selected Events\tG"), this, &TimelineWidget::groupSelection)->setEnabled(m_selection.size() > 1);
-            }
-            menu.addAction(tr("Mute / Unmute Event"), this, &TimelineWidget::toggleMuteSelection);
-            {
-                // A colour label on the selected events (and their groups).
-                QMenu* labels = menu.addMenu(tr("Colour Label"));
-                const Clip* lc = m_project->timeline().findClip(hit.clipId);
-                for (int l = 0; l <= kClipLabels; ++l) {
-                    QPixmap swatch(12, 12);
-                    swatch.fill(l ? clipLabelColor(l) : Qt::transparent);
-                    QAction* a = labels->addAction(l ? QIcon(swatch) : QIcon(), l ? clipLabelName(l) : tr("None"), this, [this, l] { setLabelOnSelection(l); });
-                    a->setCheckable(true);
-                    a->setChecked(lc && lc->label == l);
-                }
-            }
-            {
-                QMenu* speedMenu = menu.addMenu(tr("Playback Speed"));
+                QMenu* speedMenu = speed->addMenu(tr("Playback Speed"));
                 for (double sp : {0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 4.0, 8.0})
                     speedMenu->addAction(QStringLiteral("%1%").arg(sp * 100), this, [this, sp] { setSpeedOnSelection(sp); });
                 speedMenu->addSeparator();
-                speedMenu->addAction(tr("Reverse"), this, &TimelineWidget::toggleReverseOnSelection);
-                const int pid = hit.clipId;
-                speedMenu->addAction(tr("Custom..."), this, [this, pid] { emit propertiesRequested(pid); });
+                speedMenu->addAction(tr("Custom..."), this, [this, cid] { emit propertiesRequested(cid); });
             }
-            if (const Clip* hc = m_project->timeline().findClip(hit.clipId); hc && !hc->isGenerated()) {
-                QMenu* rampMenu = menu.addMenu(tr("Speed Ramp"));
+            speed->addAction(tr("Reverse"), this, &TimelineWidget::toggleReverseOnSelection);
+            if (hc && !hc->isGenerated()) {
+                QMenu* rampMenu = speed->addMenu(tr("Speed Ramp"));
                 QAction* va = rampMenu->addAction(tr("Velocity Envelope\tShift+V"), this, &TimelineWidget::toggleVelocityEnvelope);
                 va->setCheckable(true);
                 va->setChecked(hc->hasRamp());
@@ -410,25 +443,14 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                                     ops::RampPreset::FastMiddle, ops::RampPreset::FreezeMiddle})
                     rampMenu->addAction(ops::rampPresetName(preset), this, [this, preset] { applyRampPresetToSelection(preset); });
             }
-            menu.addAction(tr("Remove Fades"), this, [this] {
-                Timeline tl = m_project->timeline();
-                for (int id : m_selection)
-                    if (Clip* c = tl.findClip(id))
-                        c->fadeIn = c->fadeOut = 0;
-                m_project->applyEdit(tl, tr("Remove Fades"));
-            });
-            menu.addAction(tr("Reset Event Level"), this, [this] {
-                Timeline tl = m_project->timeline();
-                for (int id : m_selection)
-                    if (Clip* c = tl.findClip(id))
-                        c->gain = 1.0f;
-                m_project->applyEdit(tl, tr("Reset Event Level"));
-            });
+            if (visual)
+                speed->addAction(tr("Freeze Frame at Cursor (2 s)\tShift+F"), this, [this] { insertFreezeFrame(2 * kUsPerSecond); });
+
             menu.addSeparator();
-            const int clipId = hit.clipId;
-            menu.addAction(tr("Event Properties..."), this, [this, clipId] { emit propertiesRequested(clipId); });
-            menu.addAction(tr("Media Properties..."), this, [this, clipId] {
-                if (const Clip* c = m_project->timeline().findClip(clipId))
+            addOpenInExplorer(menu, media ? media->path : QString());
+            menu.addAction(tr("Event Properties..."), this, [this, cid] { emit propertiesRequested(cid); });
+            menu.addAction(tr("Media Properties..."), this, [this, cid] {
+                if (const Clip* c = m_project->timeline().findClip(cid))
                     if (auto m = m_project->mediaItem(c->mediaId))
                         QMessageBox::information(this, tr("Media Properties"), m->info.summary());
             });

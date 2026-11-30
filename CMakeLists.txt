@@ -292,6 +292,7 @@ add_executable(mvp WIN32
     src/ui/PreviewWidget.h       src/ui/PreviewWidget.cpp
     src/ui/LiveView.h            src/ui/LiveView.cpp
     src/ui/LiveClipsBrowser.h    src/ui/LiveClipsBrowser.cpp
+    src/ui/LiveGraphicsDialog.h  src/ui/LiveGraphicsDialog.cpp
     src/ui/LivePadPanel.h        src/ui/LivePadPanel.cpp
     src/ui/LiveSequencer.h       src/ui/LiveSequencer.cpp
     src/ui/MediaBin.h            src/ui/MediaBin.cpp

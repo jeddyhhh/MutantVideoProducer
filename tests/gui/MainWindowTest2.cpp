@@ -291,6 +291,41 @@ void MainWindow::runProductionToolsTest(const std::function<void(bool, const QSt
                                      .arg(rounds));
     }
     {
+        // An event's right-click menu: short, with the rest in submenus, and Open in Explorer for its file.
+        int track = -1;
+        const Clip* clip = nullptr;
+        for (size_t i = 0; i < m_project->timeline().tracks.size() && !clip; ++i)
+            for (const Clip& c : m_project->timeline().tracks[i].clips)
+                if (isVisualTrack(m_project->timeline().tracks[i].type) && !c.isGenerated()) {
+                    clip = &c;
+                    track = int(i);
+                    break;
+                }
+        QStringList top, inside;
+        if (clip) {
+            QTimer::singleShot(200, this, [&] {
+                if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+                    for (QAction* a : menu->actions()) {
+                        if (!a->isSeparator())
+                            top << a->text();
+                        if (a->menu())
+                            for (QAction* b : a->menu()->actions())
+                                inside << b->text();
+                    }
+                    menu->close();
+                }
+            });
+            const QPoint at(int(m_timeline->timeToX(clip->start + clip->length / 2)), m_timeline->trackTop(track) + 6);
+            QContextMenuEvent rc(QContextMenuEvent::Mouse, at, m_timeline->viewport()->mapToGlobal(at));
+            QApplication::sendEvent(m_timeline->viewport(), &rc);
+        }
+        const bool explorer = std::any_of(top.begin(), top.end(), [](const QString& t) { return t.contains(QLatin1String("Explorer")) || t.contains(QLatin1String("Containing")); });
+        check(!clip || (top.size() <= 16 && explorer && top.contains(tr("Effects")) && top.contains(tr("Speed")) && inside.contains(tr("Video Event FX..."))),
+              QStringLiteral("an event's right-click menu is short (%1 items: %2) with the rest in submenus, and opens its file's folder")
+                  .arg(top.size())
+                  .arg(top.join(QStringLiteral(", "))));
+    }
+    {
         // The Live tab takes the Editor timeline as a source: capture starts the timeline playing, its pictures
         // arrive on the Live tab, and stopping capture stops the timeline.
         auto* source = m_live->findChild<QComboBox*>(QStringLiteral("liveSource"));

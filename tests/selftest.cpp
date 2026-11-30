@@ -5962,6 +5962,39 @@ int cmdLive(const QString& outDir)
                   QStringLiteral("a %1 s video keeps playing after its end (looped: %2 new pictures in 0.5 s)").arg(info.duration / 1e6, 0, 'f', 1).arg(l1 - l0));
             loop.stop();
         }
+        // Graphics as a source (a Live layer's text): drawn at the layer's size, see-through around the words.
+        {
+            GeneratorSpec text;
+            for (const GeneratorPreset& p : generatorPresets())
+                if (p.generator == QLatin1String("text")) {
+                    text = makeGenerator(p);
+                    break;
+                }
+            text.params[QStringLiteral("text")].text = QStringLiteral("LIVE TEXT");
+            LiveSource src;
+            src.kind = LiveSource::Kind::Generator;
+            src.name = QStringLiteral("Title");
+            src.id = QString::fromUtf8(QJsonDocument(generatorToJson(text)).toJson(QJsonDocument::Compact));
+            LiveCapture cap;
+            QString error;
+            const bool opened = cap.start(src, {}, QSize(640, 360), &error);
+            QThread::msleep(800); // (past its fade in)
+            const QImage img = cap.latest();
+            int drawn = 0;
+            for (int y = 0; y < img.height(); y += 4)
+                for (int x = 0; x < img.width(); x += 4)
+                    drawn += qAlpha(img.pixel(x, y)) > 128;
+            cap.stop();
+            LiveSource broken = src;
+            broken.id = QStringLiteral("{\"type\": \"no-such-generator\"}");
+            LiveCapture none;
+            QString why;
+            const bool refused = !none.start(broken, {}, QSize(640, 360), &why);
+            check(opened && img.size() == QSize(640, 360) && drawn > 20 && drawn < 8000 && qAlpha(img.pixel(1, 1)) == 0 && refused,
+                  QStringLiteral("text as a Live source: drawn at 640x360 (%1 of 14400 points covered, a see-through corner); an unknown "
+                                 "generator isn't opened (%2)%3")
+                      .arg(drawn).arg(why).arg(opened ? QString() : QStringLiteral(": ") + error));
+        }
         // An interlaced file as a source: its pictures come without comb lines, as in the editor.
         const QString inter = QDir(QStringLiteral("testmedia")).absoluteFilePath(QStringLiteral("interlaced_mpeg2.ts"));
         const QString woven = QDir(QStringLiteral("testmedia")).absoluteFilePath(QStringLiteral("woven_progressive.mkv"));

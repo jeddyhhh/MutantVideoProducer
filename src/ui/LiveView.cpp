@@ -13,6 +13,8 @@
 #include "ui/AudioMeter.h"
 #include "ui/EffectsBrowser.h"
 #include "ui/LiveClipsBrowser.h"
+#include "ui/LiveGraphicsDialog.h"
+#include <QJsonDocument>
 #include "ui/BeatTuner.h"
 #include "ui/LiveOverlaysDialog.h"
 #include "ui/LivePadPanel.h"
@@ -595,6 +597,10 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_nextLayerFile = new QToolButton;
     m_nextLayerFile->setText(QStringLiteral("⏭"));
     m_nextLayerFile->setToolTip(tr("Next video in the layer's playlist"));
+    m_editLayerGraphics = new QToolButton;
+    m_editLayerGraphics->setObjectName(QStringLiteral("editLayerGraphics"));
+    m_editLayerGraphics->setText(tr("Edit..."));
+    m_editLayerGraphics->setToolTip(tr("Change the layer's text or graphics"));
     m_layerNoFx = new QCheckBox(tr("No Effects"));
     m_layerNoFx->setToolTip(tr("Lay this layer over after the Live FX and the pads, so they don't change it (its own Layer FX still do)"));
     m_layerMode = new QComboBox;
@@ -971,7 +977,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     {
         auto* f = form();
         f->addRow(tr("Layer"), m_layerPick);
-        f->addRow(tr("Source"), row({m_layer, m_nextLayerFile}));
+        f->addRow(tr("Source"), row({m_layer, m_nextLayerFile, m_editLayerGraphics}));
         f->addRow(tr("Mode"), m_layerMode);
         f->addRow(tr("Where"), m_layerCorner);
         f->addRow(tr("Size"), row({m_layerSize, m_layerSizeLabel}));
@@ -1232,6 +1238,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     // Files: the next one in the playlist.
     connect(m_nextFile, &QToolButton::clicked, this, [this] { m_engine->nextFile(-1); });
     connect(m_nextLayerFile, &QToolButton::clicked, this, [this] { m_engine->nextFile(m_layerIndex); });
+    connect(m_editLayerGraphics, &QToolButton::clicked, this, [this] { editLayerGraphics(false); });
     // The layers: the controls show one at a time.
     connect(m_layerPick, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int i) {
         m_layerIndex = std::clamp(i, 0, kLiveLayers - 1);
@@ -1254,8 +1261,14 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
             chooseVideoFiles(m_layer);
             return;
         }
+        if (m_layer->currentData().toInt() == -4) {
+            editLayerGraphics(true);
+            return;
+        }
         const int i = m_layer->currentData().toInt();
-        m_layerNames[size_t(m_layerIndex)] = i >= 0 && i < int(m_sources.size()) ? m_sources[size_t(i)].name : QString();
+        m_layerNames[size_t(m_layerIndex)] = i == -10                                ? m_layer->currentText() // (graphics)
+                                             : i >= 0 && i < int(m_sources.size()) ? m_sources[size_t(i)].name
+                                                                                   : QString();
         if (m_engine->isRunning())
             m_engine->setLayer(m_layerIndex, layerSource(m_layerIndex));
         updateLayerControls();
@@ -1812,16 +1825,7 @@ void LiveView::refreshSources()
         select = firstScreen;
     if (select >= 0)
         m_source->setCurrentIndex(select);
-    // A layer: none, or any of the same sources.
-    {
-        QSignalBlocker blockLayer(m_layer);
-        m_layer->clear();
-        m_layer->addItem(tr("No layer"), -3);
-        for (size_t i = 0; i < m_sources.size(); ++i)
-            m_layer->addItem(m_sources[i].name, int(i));
-        m_layer->addItem(tr("Choose video files..."), -2);
-    }
-    showLayer();
+    fillLayerList();
     // The switcher's inputs: off, or any of the same sources.
     {
         const QStringList saved = QSettings().value(QStringLiteral("live/inputs")).toStringList();
@@ -1944,11 +1948,73 @@ int LiveView::layerAt(QPointF at) const
 LiveSource LiveView::layerSource(int layer) const
 {
     const QString& name = m_layerNames[size_t(std::clamp(layer, 0, kLiveLayers - 1))];
-    if (!name.isEmpty())
-        for (const LiveSource& s : m_sources)
-            if (s.name == name)
-                return s;
+    if (name.isEmpty())
+        return {};
+    for (const LiveSource& s : m_sources)
+        if (s.name == name)
+            return s;
+    // The project's text and graphics.
+    const auto& graphics = m_project->timeline().liveGraphics;
+    if (const auto it = graphics.find(name); it != graphics.end()) {
+        LiveSource s;
+        s.kind = LiveSource::Kind::Generator;
+        s.name = name;
+        s.id = QString::fromUtf8(QJsonDocument(generatorToJson(it->second)).toJson(QJsonDocument::Compact));
+        return s;
+    }
     return {};
+}
+
+void LiveView::fillLayerList()
+{
+    {
+        QSignalBlocker blockLayer(m_layer);
+        m_layer->clear();
+        m_layer->addItem(tr("No layer"), -3);
+        for (size_t i = 0; i < m_sources.size(); ++i)
+            m_layer->addItem(m_sources[i].name, int(i));
+        for (const auto& [name, spec] : m_project->timeline().liveGraphics)
+            m_layer->addItem(name, -10);
+        m_layer->addItem(tr("New Text or Graphics..."), -4);
+        m_layer->addItem(tr("Choose video files..."), -2);
+    }
+    showLayer();
+}
+
+void LiveView::editLayerGraphics(bool fresh)
+{
+    const auto& all = m_project->timeline().liveGraphics;
+    const QString old = fresh ? QString() : m_layerNames[size_t(m_layerIndex)];
+    QString name = old;
+    GeneratorSpec spec;
+    if (const auto it = all.find(old); it != all.end())
+        spec = it->second;
+    QStringList taken;
+    for (const LiveSource& s : m_sources)
+        taken << s.name;
+    for (const auto& [n, g] : all)
+        if (n != old)
+            taken << n;
+    if (!editLiveGraphics(this, &name, &spec, taken)) {
+        showLayer(); // (the list back on the layer's source)
+        return;
+    }
+    Timeline tl = m_project->timeline();
+    if (!old.isEmpty() && old != name)
+        tl.liveGraphics.erase(old);
+    tl.liveGraphics[name] = spec;
+    m_project->applyEdit(tl, fresh ? tr("New Live Graphics") : tr("Edit Live Graphics"));
+    for (QString& n : m_layerNames)
+        if (!old.isEmpty() && n == old)
+            n = name; // (renamed)
+    m_layerNames[size_t(m_layerIndex)] = name;
+    fillLayerList();
+    if (m_engine->isRunning())
+        for (int i = 0; i < kLiveLayers; ++i)
+            if (m_layerNames[size_t(i)] == name)
+                m_engine->setLayer(i, layerSource(i));
+    updateLayerControls();
+    saveSettings();
 }
 
 void LiveView::showLayer()
@@ -1982,6 +2048,7 @@ void LiveView::updateLayerControls()
     m_layerSize->setEnabled(on && pip);
     m_layerSizeLabel->setText(QStringLiteral("%1%").arg(m_layerSize->value()));
     m_nextLayerFile->setVisible(layer.kind == LiveSource::Kind::File && on);
+    m_editLayerGraphics->setVisible(layer.kind == LiveSource::Kind::Generator && on);
     for (int i = 0; i < kLiveLayers; ++i) { // ("Layer 2: Camera")
         const QString name = layerSource(i).name;
         m_layerPick->setItemText(i, name.isEmpty() ? tr("Layer %1").arg(i + 1) : tr("Layer %1: %2").arg(i + 1).arg(name));

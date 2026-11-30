@@ -10,7 +10,7 @@
   transition from the **Transitions** tab onto the overlap to change it.
 - **At an event's start or end**: drop a transition on the start or end of an event to go from (or
   to) the tracks below. A 1-second fade is made if there isn't one.
-- Right-click an event > **Transition In** / **Transition Out**. These menus also show the current one.
+- Right-click an event > **Transitions & Fades > Transition In** / **Transition Out**. These menus also show the current one.
 - Every transition shows its name on the event. Click the name to open its settings in the
   **Properties** tab.
 - Transitions follow the event's [fade curve](editing.md#fades-and-level).
@@ -22,7 +22,7 @@ Any of these removes one:
 
 - the **×** on its label (audio fades have one too),
 - **None (hard cut)** in the Transition In / Out menus,
-- **Remove Transitions (both ends)** in the event's right-click menu,
+- **Remove Transitions (both ends)** in the event's right-click menu (**Transitions & Fades**),
 - **Remove Transition** in its Properties.
 
 Then:

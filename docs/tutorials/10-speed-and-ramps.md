@@ -46,7 +46,7 @@ the picture, keeping its pitch.
 ## 5. Ready-made ramps
 
 1. Select the *100%* event.
-2. Right-click > **Speed Ramp** > **Freeze in the Middle**. Its sound is silent while frozen.
+2. Right-click > **Speed > Speed Ramp** > **Freeze in the Middle**. Its sound is silent while frozen.
 3. Try **Speed Up (100% to 300%)**.
 
 ## 6. A freeze frame

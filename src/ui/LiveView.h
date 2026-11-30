@@ -120,6 +120,8 @@ private:
     void chooseVideoFiles(QComboBox* combo);
     void addPlaylist(const QStringList& paths);
     LiveSource layerSource(int layer) const;
+    void fillLayerList(); // the Layer list: none, the sources, the project's graphics, New Text or Graphics, video files
+    void editLayerGraphics(bool fresh); // the current layer's graphics (fresh: new ones)
     void showLayer(); // the controls show layer m_layerIndex's source and settings
     void updateLayerControls();
     void refreshMidi();
@@ -205,6 +207,7 @@ private:
     QWidget* m_switcher = nullptr;
     int m_program = 0, m_preview = 1;
     QToolButton* m_nextLayerFile;
+    QToolButton* m_editLayerGraphics;
     QComboBox* m_layerMode;
     QComboBox* m_layerCorner;
     QSlider* m_layerSize;

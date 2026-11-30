@@ -282,6 +282,7 @@ struct Timeline {
     LivePads livePads; // Live tab pads, applied after liveEffects
     std::array<EffectChain, kLiveLayers> liveLayerEffects; // Live tab: FX on each layer before it is laid over
     std::vector<LiveOverlay> liveOverlays; // Live tab: drawn over the output
+    std::map<QString, GeneratorSpec> liveGraphics; // Live tab: text and graphics a layer can show, by name
     LiveScenes liveScenes; // Live tab: saved looks
     std::vector<LiveSong> liveSetlist; // Live tab: the songs of a set, in order
     LiveSequence liveSequence; // Live tab: the pad sequencer (LiveSequence.h)

@@ -45,7 +45,7 @@ first, fast at the end. Try **Smooth** (an S-curve).
 1. Click the **×** on a transition's label. The overlap becomes a cut where the later event
    starts, and the earlier event is trimmed there.
 2. Press **Ctrl+Z** to bring it back.
-3. Right-click an event > **Remove Transitions (both ends)** removes both of its transitions at once.
+3. Right-click an event > **Transitions & Fades > Remove Transitions (both ends)** removes both of its transitions at once.
 
 ## Next
 

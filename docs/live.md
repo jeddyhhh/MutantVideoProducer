@@ -104,9 +104,17 @@ Effects, pads, overlays, recording and streaming follow whatever is on air, at t
 
 ## Layers
 
-A **layer** is another source laid over the first: any camera, screen, window or video files. There
-are four. Pick one in the Layer section's **Layer** list; the settings under it are that layer's.
-Layer 1 is laid over first, layer 4 last (on top).
+A **layer** is another source laid over the first: any camera, screen, window or video files, or text
+and graphics. There are four. Pick one in the Layer section's **Layer** list; the settings under it are
+that layer's. Layer 1 is laid over first, layer 4 last (on top).
+
+**Text and graphics**: **Layer > New Text or Graphics...** makes one from any of the Media Generators'
+presets (text, titles, lower thirds, counters, animated backgrounds, graphics overlays...): give it a
+name, choose its **Kind**, and fill in its settings (the words, font, colours, size...) with a preview.
+It joins the Layer list under that name, is saved with the project, and can go on any layer; **Edit...**
+beside the list changes it, live. Around the words it is see-through, so **full frame** puts the text over
+the picture where its settings place it. Animated ones play from when the layer is opened (an intro plays
+once).
 
 - **Picture in picture** in a corner or the centre, its **Size** from 5% to 100% of the width, or
   over the **full frame**. Or drag it on the big Live picture to put it anywhere (the pointer becomes

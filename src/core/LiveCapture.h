@@ -19,10 +19,10 @@
 #include <vector>
 
 struct LiveSource {
-    enum class Kind { Device, Screen, Window, File, Editor };
+    enum class Kind { Device, Screen, Window, File, Editor, Generator };
     Kind kind = Kind::Device;
     QString name;   // shown in the UI
-    QString id;     // device name / path, monitor or window handle; files: paths, one per line
+    QString id;     // device name / path, monitor or window handle; files: paths, one per line; Generator: its GeneratorSpec as JSON
     QRect geometry; // screens: desktop area in pixels
     bool operator==(const LiveSource&) const = default;
 };

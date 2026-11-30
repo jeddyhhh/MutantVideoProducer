@@ -20,7 +20,7 @@ limited to part of the picture with a [mask](effects.md#masks).
 | Color Tint | Colours the picture with one tint. |
 | Invert | Photographic negative. |
 | Posterize | Reduces each channel to a few levels. |
-| White Balance and Auto Colour | Each channel's black and white points, then a neutral colour made grey. Set by **Auto Colour** (right-click a video event, or **Tools > Auto Colour**), its **Auto** button, or **Pick Neutral**: then click something on the preview that should be grey or white. **Amount** tones it down. |
+| White Balance and Auto Colour | Each channel's black and white points, then a neutral colour made grey. Set by **Auto Colour** (right-click a video event > **Effects**, or **Tools > Auto Colour**), its **Auto** button, or **Pick Neutral**: then click something on the preview that should be grey or white. **Amount** tones it down. |
 
 **Grading presets**: *S-Curve Contrast*, *Faded Film*, *Cross Process*, *Bright and Airy* (Curves);
 *Teal and Orange*, *Warm Sunset*, *Cool Moonlight*, *Matrix Green* (Color Wheels); and the chains

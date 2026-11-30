@@ -3,12 +3,14 @@
 #include "core/Deinterlacer.h"
 #include "core/FFmpeg.h"
 #include "core/FrameConverter.h"
+#include "core/Generators.h"
 
 extern "C" {
 #include <libavdevice/avdevice.h>
 }
 
 #include <QElapsedTimer>
+#include <QJsonDocument>
 #include <QPainter>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -19,6 +21,7 @@ extern "C" {
 #include <cmath>
 #include <condition_variable>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 #ifdef Q_OS_WIN
@@ -351,6 +354,41 @@ struct LiveCapture::Impl {
     std::atomic<bool> skip{false};
     double firstPts = -1;
     std::chrono::steady_clock::time_point wallStart;
+    // Graphics (a generator: text, a title, an animation): no reader; latest() draws them at the layer's size.
+    std::optional<GeneratorSpec> graphics;
+    std::chrono::steady_clock::time_point graphicsStart;
+    QSize graphicsSize;
+
+    void drawGraphics()
+    {
+        QSize size;
+        {
+            std::lock_guard lock(mutex);
+            size = maxSize.isValid() && !maxSize.isEmpty() ? maxSize : QSize(1920, 1080);
+        }
+        size = QSize(std::max(2, size.width() & ~1), std::max(2, size.height() & ~1));
+        const GeneratorDef* def = findGenerator(graphics->type);
+        const TimeUs t = TimeUs(std::chrono::duration<double>(std::chrono::steady_clock::now() - graphicsStart).count() * 1e6);
+        const TimeUs length = 3600 * kUsPerSecond; // (no end: an intro plays once, an outro never)
+        if (def && size == graphicsSize) {
+            if (!def->isAnimating)
+                return; // still: drawn once
+            GeneratorContext ctx;
+            ctx.time = t;
+            ctx.length = length;
+            ctx.timelineTime = t;
+            ctx.data = &graphics->data;
+            if (!def->isAnimating(resolveParams(def->params, graphics->params, t), ctx))
+                return;
+        }
+        // (sized as if the project were 1080 high: what the generators' settings are made for)
+        QImage picture = renderGenerator(*graphics, size, double(size.height()) / 1080.0, t, length, FrameRate{30, 1});
+        std::lock_guard lock(mutex);
+        graphicsSize = size;
+        srcSize = size;
+        latest = std::move(picture);
+        ++serial;
+    }
     // The Editor: no reader; latest() takes the newest preview picture.
     bool editor = false;
     uint64_t feedSerial = 0;
@@ -622,6 +660,18 @@ bool LiveCapture::start(const LiveSource& source, const LiveFormat& format, QSiz
         d->editor = true;
         d->description = QStringLiteral("Editor timeline");
         return true;
+    case LiveSource::Kind::Generator: {
+        const GeneratorSpec spec = generatorFromJson(QJsonDocument::fromJson(source.id.toUtf8()).object());
+        if (!findGenerator(spec.type)) {
+            if (error)
+                *error = QStringLiteral("%1: no such graphics").arg(source.name);
+            return false;
+        }
+        d->graphics = spec;
+        d->graphicsStart = std::chrono::steady_clock::now();
+        d->description = QStringLiteral("Graphics: %1").arg(source.name);
+        return true;
+    }
     case LiveSource::Kind::Device:
 #ifdef Q_OS_WIN
         attempt("dshow", QStringLiteral("video=") + source.id, {{"rtbufsize", QStringLiteral("256M")}, {"video_size", size}, {"framerate", fps}},
@@ -714,6 +764,8 @@ QImage LiveCapture::latest(uint64_t* serial) const
 {
     if (d->editor)
         d->takeFeed();
+    if (d->graphics)
+        d->drawGraphics();
     std::lock_guard lock(d->mutex);
     if (serial)
         *serial = d->serial;

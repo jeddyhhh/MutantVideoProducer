@@ -54,7 +54,7 @@ its colour (Neon Green, Amber, LED Red and others, or a custom one).
   rate, stabilizing and colour label. A copied picture goes onto pictures and a copied sound onto
   sounds. **Edit > Selectively Paste Event Attributes...** lets you tick which (remembered for next
   time). One undo step.
-- **Right-click > Replace Media...** makes the selected events show another file: the one selected
+- **Right-click > Edit > Replace Media...** makes the selected events show another file: the one selected
   in Project Media, or one you choose. They keep their place, trims (as far as the new file goes),
   effects and keyframes, and their grouped sound or picture changes too.
 
@@ -100,7 +100,7 @@ They stay grouped: moving one moves the other, as before. The undo step is calle
 ### Fades and level
 
 - Drag the small **handle in a top corner** of an event to fade it in or out.
-- Right-click an event > **Fade In Curve** / **Fade Out Curve**: Linear, Smooth (S-curve), Fast,
+- Right-click an event > **Transitions & Fades** (audio: **Fades**) > **Fade In Curve** / **Fade Out Curve**: Linear, Smooth (S-curve), Fast,
   Slow, or Constant Power (keeps the loudness even through an audio crossfade). The fade is drawn in
   its shape. Video fades, crossfades and transitions follow the curve too.
 - Drag the **line under the title bar** to change the event's level (opacity for video, volume for audio).
@@ -117,7 +117,7 @@ or placed over another **cuts** it instead: it shortens it, splits it around its
 
 - A video file's picture and sound are placed as a group: they move, trim and split together, and a
   transition on the picture fades the sound with it.
-- **U** (right-click > **Ungroup Video and Audio**) separates them. **G** groups the selected events again.
+- **U** (right-click > **Edit > Ungroup Video and Audio**) separates them. **G** groups the selected events again.
 
 ### Muting and properties
 
@@ -126,10 +126,10 @@ or placed over another **cuts** it instead: it shortens it, splits it around its
   [Speed and Time](speed.md)).
 - Right-click an event > **Media Properties...** shows its file: format, length, picture size,
   frame rate, codecs and sound.
-- Right-click a generated event (a title, a background, a graphics overlay) > **Edit Generated
+- Right-click a generated event (a title, a background, a graphics overlay) > **Edit > Edit Generated
   Media...** puts its settings up to change them, as selecting it does (see
   [Titles and Generators](titles-and-generators.md)).
-- Right-click an audio event > **Normalize** sets its peak to -0.1 dBFS (it adds a Gain effect).
+- Right-click an audio event > **Effects > Normalize** sets its peak to -0.1 dBFS (it adds a Gain effect).
 
 ## Auto ripple
 
@@ -237,7 +237,7 @@ time selection, or on the whole timeline when there is none. **Ctrl+Z** undoes e
 
 ## Colour labels
 
-Right-click an event > **Colour Label** gives it (and its group) one of eight colours on the timeline,
+Right-click an event > **Edit > Colour Label** gives it (and its group) one of eight colours on the timeline,
 to sort an edit by eye: interviews red, B-roll blue, music green... **None** takes it off. It is
 only for the timeline (renders don't change) and it is saved with the project. AI control sets it
 with `edit_event` `label`.

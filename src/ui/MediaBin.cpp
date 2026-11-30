@@ -1,4 +1,5 @@
 #include "ui/MediaBin.h"
+#include "ui/OpenInExplorer.h"
 
 #include "ui/Theme.h"
 #include "ui/Help.h"
@@ -22,8 +23,6 @@
 #include "core/VideoDecoder.h"
 
 #include <QComboBox>
-#include <QDesktopServices>
-#include <QProcess>
 #include <QContextMenuEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -43,29 +42,6 @@
 
 namespace {
 
-// A new Explorer window on the folder the file is in, with the file selected (or just the folder when the file
-// has gone: Relink Media finds it again).
-void openInExplorer(const QString& path)
-{
-#ifdef Q_OS_WIN
-    if (QFileInfo(path).isFile())
-        QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("/select,"), QDir::toNativeSeparators(path)});
-    else
-        QProcess::startDetached(QStringLiteral("explorer.exe"), {QDir::toNativeSeparators(QFileInfo(path).absolutePath())});
-#else
-    QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
-#endif
-}
-
-void addOpenInExplorer(QMenu& menu, const QString& path)
-{
-#ifdef Q_OS_WIN
-    const QString label = QObject::tr("Open in Explorer");
-#else
-    const QString label = QObject::tr("Open Containing Folder");
-#endif
-    menu.addAction(label, &menu, [path] { openInExplorer(path); })->setEnabled(!path.isEmpty() && QFileInfo(path).absoluteDir().exists());
-}
 constexpr int kIconW = 112;
 constexpr int kIconH = 63;
 

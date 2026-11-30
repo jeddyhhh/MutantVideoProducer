@@ -5,8 +5,8 @@
 There are three ways to change an event's speed:
 
 - **Ctrl+drag an event's edge** to time-stretch it: the same footage over a new length, so a new speed.
-- Right-click > **Playback Speed**: 25%, 50%, 75%, 100%, 150%, 200%, 400% or 800%, **Reverse**, or
-  **Custom...**.
+- Right-click > **Speed > Playback Speed**: 25%, 50%, 75%, 100%, 150%, 200%, 400% or 800%, or **Custom...**;
+  **Speed > Reverse** plays it backwards.
 - **Event Properties** (**Ctrl+Shift+E**), for:
   - any **Playback rate** from 5% to 2000%,
   - **Play in reverse**,
@@ -26,7 +26,7 @@ sound changes speed with its picture.
 
 A speed ramp changes the speed over the length of an event.
 
-1. Select events and press **Shift+V**, or right-click > **Speed Ramp > Velocity Envelope**. A
+1. Select events and press **Shift+V**, or right-click > **Speed > Speed Ramp > Velocity Envelope**. A
    velocity line appears on the event.
 2. Double-click the line to add points.
 3. Drag points **up** to go faster (up to 1000%) or **down** to go slower. **0%** freezes the
@@ -37,7 +37,7 @@ A speed ramp changes the speed over the length of an event.
 
 ![The same clip with the ramp *Slow Motion in the Middle*: watch the timecode in the picture](animations/speed-ramp.gif)
 
-Ready-made ramps are under right-click > **Speed Ramp** (or right-click the velocity line >
+Ready-made ramps are under right-click > **Speed > Speed Ramp** (or right-click the velocity line >
 **Speed Ramp Presets**). They keep the event's footage, so its
 length changes:
 
@@ -55,7 +55,7 @@ Details:
 
 ## Freeze frames
 
-**Shift+F** (**Insert > Freeze Frame**, or right-click a video event > **Freeze Frame at Cursor**):
+**Shift+F** (**Insert > Freeze Frame**, or right-click a video event > **Speed > Freeze Frame at Cursor**):
 
 - holds the picture at the cursor for 2 seconds,
 - pushes the rest of the event, and its sound, later.

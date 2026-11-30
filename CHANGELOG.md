@@ -6,8 +6,16 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
-- **Open in Explorer**: right-click a file in Project Media or Profile Media to open a new Explorer window on its
-  folder, with the file selected.
+- **Open in Explorer**: right-click a file in Project Media or Profile Media, or an event on the timeline, to open a
+  new Explorer window on its folder, with the file selected.
+- **Live text and graphics as layers**: Layer > **New Text or Graphics...** puts any Media Generators preset (text,
+  titles, lower thirds, animated backgrounds...) on a Live layer, with its words, font and colours set in a form with a
+  preview; **Edit...** changes it live. They are saved with the project.
+
+### Changed
+
+- **The event's right-click menu is shorter**: Split, Cut, Copy, Delete and Ripple Delete stay at the top, and the
+  rest is in **Edit**, **Effects**, **Audio**, **Transitions & Fades** (audio: **Fades**) and **Speed** submenus.
 
 ### Fixed
 

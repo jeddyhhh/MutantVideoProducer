@@ -1311,6 +1311,12 @@ QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool
             root[liveLayerKey(QStringLiteral("liveLayerEffects"), i)] = chainToJson(m_timeline.liveLayerEffects[size_t(i)]);
     if (!m_timeline.liveOverlays.empty())
         root[QStringLiteral("liveOverlays")] = liveOverlaysToJson(m_timeline.liveOverlays);
+    if (!m_timeline.liveGraphics.empty()) {
+        QJsonObject graphics;
+        for (const auto& [name, spec] : m_timeline.liveGraphics)
+            graphics[name] = generatorToJson(spec);
+        root[QStringLiteral("liveGraphics")] = graphics;
+    }
     if (std::any_of(m_timeline.liveScenes.begin(), m_timeline.liveScenes.end(), [](const LiveScene& s) { return s.used; }))
         root[QStringLiteral("liveScenes")] = liveScenesToJson(m_timeline.liveScenes);
     if (!m_timeline.liveSetlist.empty())
@@ -1561,6 +1567,12 @@ bool Project::loadFile(const QString& path, QString* error, QStringList* missing
     for (int i = 0; i < kLiveLayers; ++i)
         timeline.liveLayerEffects[size_t(i)] = chainFromJson(root[liveLayerKey(QStringLiteral("liveLayerEffects"), i)]);
     timeline.liveOverlays = liveOverlaysFromJson(root[QStringLiteral("liveOverlays")].toArray());
+    {
+        const QJsonObject graphics = root[QStringLiteral("liveGraphics")].toObject();
+        for (auto it = graphics.begin(); it != graphics.end(); ++it)
+            if (const GeneratorSpec spec = generatorFromJson(it.value().toObject()); !spec.isEmpty() && !it.key().trimmed().isEmpty())
+                timeline.liveGraphics[it.key()] = spec;
+    }
     timeline.liveScenes = liveScenesFromJson(root[QStringLiteral("liveScenes")].toArray());
     timeline.liveSetlist = liveSetlistFromJson(root[QStringLiteral("liveSetlist")].toArray());
     timeline.liveSequence = liveSequenceFromJson(root[QStringLiteral("liveSequence")].toObject());
