@@ -2,6 +2,19 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## Unreleased
+
+### Added
+
+- **Open in Explorer**: right-click a file in Project Media or Profile Media to open a new Explorer window on its
+  folder, with the file selected.
+
+### Fixed
+
+- **Live**: a source that stops while streaming (a camera unplugged) no longer ends the stream. A *No sources
+  available* test pattern goes out instead, and choosing a source puts it back on air; choosing another source while
+  streaming no longer restarts the stream either.
+
 ## 1.2.0 (2026-11-29)
 
 ### Added

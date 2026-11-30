@@ -1717,6 +1717,31 @@ int LiveView::runSelfTest(QStringList& log)
             const bool live = wait(10000, [&] { return m_streamLive; });
             const bool label = m_streamStatus->text().contains(QStringLiteral("LIVE"));
             wait(3000, [] { return false; });
+            // The source goes (here: one that won't open): the stream goes on, with the "no source" test pattern.
+            QString lost, reopened;
+            QImage out;
+            QObject lostCtx;
+            connect(m_engine, &LiveEngine::sourceLost, &lostCtx, [&](const QString& e) { lost = e; });
+            connect(m_engine, &LiveEngine::started, &lostCtx, [&](const QString& d) { reopened = d; });
+            connect(m_engine, &LiveEngine::frameReady, &lostCtx, [&](const QImage& img) { out = img; });
+            LiveSource gone;
+            gone.kind = LiveSource::Kind::File;
+            gone.id = QDir(QFileInfo(received).absolutePath()).filePath(QStringLiteral("unplugged.mp4"));
+            gone.name = QStringLiteral("unplugged");
+            m_engine->setSource(gone, {});
+            const bool lostShown = wait(5000, [&] { return !lost.isEmpty(); });
+            const int framesAt = m_frames;
+            wait(2000, [] { return false; });
+            const QRgb bar = out.isNull() ? 0 : out.pixel(out.width() / 2, out.height() / 10); // (the middle, green, bar)
+            const bool pattern = qRed(bar) < 40 && std::abs(qGreen(bar) - 192) < 30 && qBlue(bar) < 40;
+            const bool stillLive = m_engine->isStreaming() && m_streamLive && m_frames > framesAt + 20;
+            m_engine->setSource(options().source, options().format); // (the screen back)
+            const bool back = wait(5000, [&] { return !reopened.isEmpty(); }) && m_engine->isStreaming();
+            check(lostShown && pattern && stillLive && back && m_status->text().contains(QStringLiteral("test pattern")) == false,
+                  QStringLiteral("a lost source while streaming: the stream goes on (%1 more pictures) showing the test pattern "
+                                 "(bar %2), and choosing a source puts it back on air without restarting (%3)")
+                      .arg(m_frames - framesAt).arg(QColor(bar).name(), reopened));
+            wait(2000, [] { return false; });
             toggleStream(); // End Stream
             const bool ended = wait(5000, [&] { return !m_engine->isStreaming() && !m_streamLive; });
             server.waitForFinished(8000);

@@ -1168,12 +1168,18 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         updateControls();
         updateSwitcher(); // (input 1's name)
         setPanZoom({}); // another picture: framed afresh
-        if (m_engine->isRunning())
+        if (m_engine->isStreaming())
+            m_engine->setSource(options().source, options().format); // (the stream goes on)
+        else if (m_engine->isRunning())
             m_engine->start(options()); // switch source live
     });
     connect(m_format, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
-        if (m_engine->isRunning() && options().source.kind == LiveSource::Kind::Device)
-            m_engine->start(options());
+        if (m_engine->isRunning() && options().source.kind == LiveSource::Kind::Device) {
+            if (m_engine->isStreaming())
+                m_engine->setSource(options().source, options().format);
+            else
+                m_engine->start(options());
+        }
         saveSettings();
     });
     auto applySize = [this] {
@@ -1460,6 +1466,11 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     });
     connect(m_engine, &LiveEngine::failed, this, [this](const QString& error) {
         m_status->setText(tr("Could not capture: %1").arg(error));
+        m_status->setToolTip(error);
+        updateControls();
+    });
+    connect(m_engine, &LiveEngine::sourceLost, this, [this](const QString& error) {
+        m_status->setText(tr("No source (%1): the stream goes on with a test pattern. Choose a source to go back on air.").arg(error));
         m_status->setToolTip(error);
         updateControls();
     });
@@ -1865,7 +1876,9 @@ void LiveView::chooseVideoFiles(QComboBox* combo)
     // Rebuild the lists (the new playlist selected, or the previous choice back).
     refreshSources();
     if (!paths.isEmpty() && m_engine->isRunning()) {
-        if (combo == m_source)
+        if (combo == m_source && m_engine->isStreaming())
+            m_engine->setSource(options().source, options().format); // (the stream goes on)
+        else if (combo == m_source)
             m_engine->start(options());
         else
             m_engine->setLayer(m_layerIndex, layerSource(m_layerIndex));

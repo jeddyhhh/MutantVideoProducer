@@ -22,6 +22,8 @@
 #include "core/VideoDecoder.h"
 
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QProcess>
 #include <QContextMenuEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -40,6 +42,30 @@
 #include <QVBoxLayout>
 
 namespace {
+
+// A new Explorer window on the folder the file is in, with the file selected (or just the folder when the file
+// has gone: Relink Media finds it again).
+void openInExplorer(const QString& path)
+{
+#ifdef Q_OS_WIN
+    if (QFileInfo(path).isFile())
+        QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("/select,"), QDir::toNativeSeparators(path)});
+    else
+        QProcess::startDetached(QStringLiteral("explorer.exe"), {QDir::toNativeSeparators(QFileInfo(path).absolutePath())});
+#else
+    QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+#endif
+}
+
+void addOpenInExplorer(QMenu& menu, const QString& path)
+{
+#ifdef Q_OS_WIN
+    const QString label = QObject::tr("Open in Explorer");
+#else
+    const QString label = QObject::tr("Open Containing Folder");
+#endif
+    menu.addAction(label, &menu, [path] { openInExplorer(path); })->setEnabled(!path.isEmpty() && QFileInfo(path).absoluteDir().exists());
+}
 constexpr int kIconW = 112;
 constexpr int kIconH = 63;
 
@@ -529,6 +555,8 @@ void MediaBin::contextMenuEvent(QContextMenuEvent* e)
             const QString path = item->data(Qt::UserRole + 2).toString();
             menu.addAction(tr("Add to Project Media"), this, [this, path] { emit importRequested({path}); });
             menu.addAction(tr("Add to Timeline at Cursor"), this, [this, path] { emit sharedToTimelineRequested(path); });
+            menu.addSeparator();
+            addOpenInExplorer(menu, path);
             menu.exec(e->globalPos()); return;
         }
         if (auto m = m_project->mediaItem(id); m && !m->info.ok()) {
@@ -558,6 +586,8 @@ void MediaBin::contextMenuEvent(QContextMenuEvent* e)
                 setDetails([f](QString& folder, int&) { folder = f.trimmed(); });
         });
         move->addAction(tr("No Folder"), this, [this] { setDetails([](QString& folder, int&) { folder.clear(); }); });
+        if (auto m = m_project->mediaItem(id))
+            addOpenInExplorer(menu, m->path);
         menu.addAction(tr("Properties..."), this, [this, id] {
             if (auto m = m_project->mediaItem(id))
                 QMessageBox::information(this, tr("Media Properties"), m->info.summary());

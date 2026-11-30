@@ -55,6 +55,9 @@ public:
     // Opens the source asynchronously: emits started() or failed().
     void start(const Options& options);
     void stop();
+    // Another main source, opened without stopping (a stream or a recording goes on): emits started(), or sourceLost()
+    // when it doesn't open.
+    void setSource(const LiveSource& source, const LiveFormat& format);
     bool isRunning() const { return m_running; }
     // The latest picture before the effects (as the clean recording has it); null when not running.
     QImage cleanFrame() const;
@@ -149,6 +152,9 @@ signals:
     void frameReady(const QImage& image);
     void started(const QString& description);
     void failed(const QString& error);
+    // The main source stopped (unplugged...) or didn't open while streaming: the output shows a "no source" test
+    // pattern and the stream goes on, until setSource() opens one.
+    void sourceLost(const QString& error);
     void stopped();
     // Once a second: capture and render rates, renderer.
     void statsChanged(double captureFps, double renderFps, double renderMs, const QString& renderer, QSize sourceSize);
@@ -221,6 +227,9 @@ private:
     std::array<bool, kLiveLayers> m_nextLayerFile{};
     std::vector<LiveSource> m_inputsRequest; // guarded by m_mutex
     bool m_inputsChange = false;
+    LiveSource m_sourceRequest; // guarded by m_mutex
+    LiveFormat m_formatRequest;
+    bool m_sourceChange = false;
     int m_programRequest = 0; // guarded by m_mutex
     TransitionSpec m_programTransition;
     double m_programSeconds = 0;

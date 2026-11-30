@@ -58,6 +58,8 @@ The **Project Media** tab lists the project's files, with thumbnails.
   **O** to set the part you want. Placing the file then uses only that part. **Clear In / Out**
   (right-click) uses the whole file again.
 - **Relink Media**: right-click > **Relink Media** (see [Missing media](#missing-media)).
+- **Open in Explorer**: right-click a file (in Project Media or Profile Media) > **Open in Explorer** opens a new
+  Explorer window on its folder, with the file selected. (Linux: **Open Containing Folder**.)
 - **Create Proxy / Delete Proxy**: see [Proxies](#proxies).
 - Folders, ratings and marks are saved with the project.
 

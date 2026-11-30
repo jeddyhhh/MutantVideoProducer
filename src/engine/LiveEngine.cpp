@@ -18,6 +18,38 @@
 
 namespace {
 
+// What goes out while the main source is gone and a stream is running: colour bars and a card saying so.
+QImage noSourcePicture(QSize size, const QString& why)
+{
+    QImage img(size, QImage::Format_ARGB32_Premultiplied);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    static const QColor bars[] = {QColor(192, 192, 192), QColor(192, 192, 0), QColor(0, 192, 192), QColor(0, 192, 0),
+                                  QColor(192, 0, 192),   QColor(192, 0, 0),   QColor(0, 0, 192)};
+    const int w = size.width(), h = size.height();
+    for (int i = 0; i < 7; ++i)
+        p.fillRect(QRect(i * w / 7, 0, (i + 1) * w / 7 - i * w / 7, h * 2 / 3), bars[i]);
+    for (int i = 0; i < 7; ++i)
+        p.fillRect(QRect(i * w / 7, h * 2 / 3, (i + 1) * w / 7 - i * w / 7, h - h * 2 / 3), i % 2 ? QColor(19, 19, 19) : QColor(235, 235, 235));
+    const QRectF card(w * 0.12, h * 0.32, w * 0.76, h * 0.36);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0, 0, 0, 225));
+    p.drawRoundedRect(card, h * 0.02, h * 0.02);
+    QFont big;
+    big.setPixelSize(std::max(12, h / 13));
+    big.setBold(true);
+    p.setFont(big);
+    p.setPen(Qt::white);
+    p.drawText(card.adjusted(0, card.height() * 0.08, 0, -card.height() * 0.5), Qt::AlignCenter, QStringLiteral("No sources available"));
+    QFont small;
+    small.setPixelSize(std::max(9, h / 34));
+    p.setFont(small);
+    p.setPen(QColor(200, 200, 200));
+    p.drawText(card.adjusted(w * 0.03, card.height() * 0.5, -w * 0.03, -card.height() * 0.06), Qt::AlignCenter | Qt::TextWordWrap,
+               QStringLiteral("The stream is still live. Back soon.") + (why.isEmpty() ? QString() : QStringLiteral("\n(") + why + QLatin1Char(')')));
+    return img;
+}
+
 // A pad's chain shown `mix` of the way (a rack's dry / wet); all of it as it is.
 EffectChain withMix(EffectChain chain, double mix, int pad)
 {
@@ -545,6 +577,17 @@ void LiveEngine::setProgram(int input, const TransitionSpec& transition, double 
     m_cv.notify_all();
 }
 
+void LiveEngine::setSource(const LiveSource& source, const LiveFormat& format)
+{
+    {
+        std::lock_guard lock(m_mutex);
+        m_sourceRequest = source;
+        m_formatRequest = format;
+        m_sourceChange = true;
+    }
+    m_cv.notify_all();
+}
+
 void LiveEngine::setPaused(bool paused)
 {
     m_paused = paused;
@@ -624,6 +667,11 @@ void LiveEngine::threadMain(Options o)
     TransitionSpec switchSpec;
     std::vector<LiveSource> inputsChange;
     bool changeInputs = false;
+    // The main source gone while streaming: a test pattern goes out instead, until another opens.
+    bool noSource = false, changeSource = false;
+    QString lostWhy;
+    QImage pattern;
+    QSize lastPicture;
 
     // Sound: read on its own thread and handed straight to the recordings.
     LiveAudioCapture audio;
@@ -849,6 +897,12 @@ void LiveEngine::threadMain(Options o)
                 m_nextFile = false;
                 capture.nextFile();
             }
+            if (m_sourceChange) {
+                m_sourceChange = false;
+                o.source = m_sourceRequest;
+                o.format = m_formatRequest;
+                changeSource = true;
+            }
             if (m_inputsChange) {
                 m_inputsChange = false;
                 inputsChange = m_inputsRequest;
@@ -913,6 +967,22 @@ void LiveEngine::threadMain(Options o)
                 changeLayer[size_t(i)] = false;
                 openLayer(i, layerChange[size_t(i)]);
             }
+        if (changeSource) {
+            changeSource = false;
+            QString err;
+            if (capture.start(o.source, o.format, maxSize, &err)) {
+                noSource = false;
+                captureBox = QSize(-1, -1); // (sized below)
+                QMetaObject::invokeMethod(this, [this, d = capture.description()] { emit started(d); }, Qt::QueuedConnection);
+            } else if (streamer || wantStream) {
+                noSource = true;
+                lostWhy = err;
+                QMetaObject::invokeMethod(this, [this, err] { emit sourceLost(err); }, Qt::QueuedConnection);
+            } else {
+                failure = err; // (as when it doesn't start)
+                break;
+            }
+        }
         if (changeInputs) {
             changeInputs = false;
             openInputs(inputsChange);
@@ -947,9 +1017,19 @@ void LiveEngine::threadMain(Options o)
         next += std::chrono::microseconds(int64_t(1e6 / fps));
         if (next < now - std::chrono::milliseconds(250)) // fell far behind: don't try to catch up
             next = now;
-        failure = capture.failure();
-        if (!failure.isEmpty())
-            break;
+        if (!noSource) {
+            failure = capture.failure();
+            if (!failure.isEmpty()) {
+                if (!streamer && !wantStream)
+                    break;
+                // Streaming: the stream goes on, showing that there's no source, until one is chosen again.
+                noSource = true;
+                lostWhy = failure;
+                failure.clear();
+                capture.stop();
+                QMetaObject::invokeMethod(this, [this, why = lostWhy] { emit sourceLost(why); }, Qt::QueuedConnection);
+            }
+        }
         if (m_paused && !wantRecording && !replay && !m_sharing && !m_streaming) // keep recording (sharing, streaming) while the Editor tab is shown
             continue;
         // The size to capture at: what the output needs (a fixed shape: only a
@@ -967,9 +1047,19 @@ void LiveEngine::threadMain(Options o)
                         in->setMaxSize(want);
             }
         }
-        QImage img = capture.latest();
-        if (img.isNull())
-            continue;
+        QImage img;
+        if (noSource) {
+            const QSize size = lastPicture.isValid() ? lastPicture : canvas.isValid() ? canvas : maxSize.isValid() ? maxSize : QSize(1280, 720);
+            if (pattern.size() != size)
+                pattern = noSourcePicture(size, lostWhy);
+            img = pattern;
+        } else {
+            img = capture.latest();
+            if (img.isNull())
+                continue;
+            lastPicture = img.size();
+            pattern = QImage(); // (drawn again, with the reason, next time)
+        }
         // The switcher: an input's picture, fitted to the main source's (so the
         // output keeps one size), and the one on air in place of the main one.
         if (!inputs.empty()) {

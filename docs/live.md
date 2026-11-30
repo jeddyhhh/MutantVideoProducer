@@ -432,6 +432,10 @@ there is none), to Twitch, YouTube, Facebook, Kick, or any RTMP, RTMPS or SRT se
 - While live, the show bar shows *LIVE on Twitch 0:12:34*, and how many pictures were dropped if
   the connection can't keep up.
 - A lost connection stops the stream and says why.
+- **A source that goes while you're live** (a camera unplugged, a capture card gone) doesn't end the
+  stream: it shows colour bars saying *No sources available*, and the status says what happened. Choose
+  a source in the source list (the same one plugged back in, or another) and it's back on air, with the
+  stream still running. Choosing another source while live switches without restarting the stream.
 - **End Stream** finishes.
 - Recording, the replay buffer, Spout and the virtual camera work at the same time.
 
