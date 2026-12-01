@@ -119,7 +119,9 @@ private:
     void profilesDialog();
     VoiceJob* voiceJob();
     VoiceJob* m_voiceJob = nullptr;
-    void generateDialogue();
+    // Generate Dialogue from a Script: its dialog (with these lines from that time, when given, over that window). True
+    // when the voices were made.
+    bool generateDialogue(const QString& lines = {}, double startSeconds = -1, QWidget* over = nullptr);
     // The built-in sound effects library: sfx next to the program.
     static QString soundLibraryDir();
     QWidget* createSoundsTab();

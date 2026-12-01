@@ -2,6 +2,21 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## Unreleased
+
+### Added
+
+- **The animation Director** (Compose Animation's new first mode): write the scene like a screenplay (`SET: Mission
+  control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`), see it on the stage, click a character for
+  what they can do, and drag the beats on a board under it. Characters, sets and props come from the library; lines
+  show as speech bubbles until **Make voices...** gives them voices and lip sync.
+
+### Changed
+
+- **The composer's Expert mode** names a character's parts in words and folds groups in the layer list, shows sizes
+  and positions in pixels, opacity in % and turns in degrees, and shows only the settings the selected layer has (the
+  rest under **More settings**).
+
 ## 1.2.2 (2026-12-02)
 
 ### Added

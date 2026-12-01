@@ -425,19 +425,20 @@ void MainWindow::generateVoice()
     dlg.exec();
 }
 
-void MainWindow::generateDialogue()
+bool MainWindow::generateDialogue(const QString& lines, double startSeconds, QWidget* over)
 {
+    QWidget* parent = over ? over : this;
     if (voiceJob()->busy()) {
-        QMessageBox::information(this, tr("Generate Dialogue"), tr("Voice generation is already running. Wait for it to finish."));
-        return;
+        QMessageBox::information(parent, tr("Generate Dialogue"), tr("Voice generation is already running. Wait for it to finish."));
+        return false;
     }
     const auto voices = localVoiceCatalog();
     if (voices.empty()) {
-        QMessageBox::warning(this, tr("Generate Dialogue"), tr("The voice catalog is missing from this build."));
-        return;
+        QMessageBox::warning(parent, tr("Generate Dialogue"), tr("The voice catalog is missing from this build."));
+        return false;
     }
     QSettings settings;
-    QDialog dlg(this);
+    QDialog dlg(parent);
     dlg.setWindowTitle(tr("Generate Dialogue from a Script"));
     dlg.setObjectName(QStringLiteral("generateDialogueDialog"));
     dlg.resize(720, 640);
@@ -456,7 +457,7 @@ void MainWindow::generateDialogue()
     auto* script = new QPlainTextEdit(&dlg);
     script->setObjectName(QStringLiteral("dialogueScript"));
     script->setPlaceholderText(tr("Gus: Did you hear that?\nMo: It was just the wind.\nGus: The wind doesn't laugh, Mo."));
-    script->setPlainText(settings.value(QStringLiteral("dialogue/script")).toString());
+    script->setPlainText(lines.isEmpty() ? settings.value(QStringLiteral("dialogue/script")).toString() : lines);
     layout->addWidget(script, 2);
     auto* cast = new QTableWidget(0, 4, &dlg);
     cast->setObjectName(QStringLiteral("dialogueCast"));
@@ -469,7 +470,7 @@ void MainWindow::generateDialogue()
     start->setRange(0, 86400);
     start->setDecimals(2);
     start->setSuffix(tr(" s"));
-    start->setValue(double(m_timeline->cursorTime()) / kUsPerSecond);
+    start->setValue(startSeconds >= 0 ? startSeconds : double(m_timeline->cursorTime()) / kUsPerSecond);
     form->addRow(tr("Start at"), start);
     auto* gap = new QDoubleSpinBox(&dlg);
     gap->setRange(0, 10);
@@ -623,5 +624,5 @@ void MainWindow::generateDialogue()
                                  8000);
         dlg.accept();
     });
-    dlg.exec();
+    return dlg.exec() == QDialog::Accepted;
 }

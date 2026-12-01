@@ -98,6 +98,7 @@ add_library(mvp_core STATIC
     src/core/GeneratorsAnimated.cpp
     src/core/Graphics.h          src/core/Graphics.cpp
     src/core/MotionGraphics.h    src/core/MotionGraphics.cpp
+    src/core/SceneScript.h       src/core/SceneScript.cpp
     src/core/CharacterPreset.cpp
     src/core/Captions.h          src/core/Captions.cpp
     src/core/Voice.h             src/core/Voice.cpp
@@ -316,6 +317,7 @@ add_executable(mvp WIN32
     src/ui/AudioMeter.h          src/ui/AudioMeter.cpp
     src/ui/EffectEditor.h        src/ui/EffectEditor.cpp
     src/ui/GraphicsEditor.h      src/ui/GraphicsEditor.cpp
+    src/ui/DirectorView.h        src/ui/DirectorView.cpp
     src/ui/FxTarget.h
     src/ui/Knob.h                src/ui/Knob.cpp
     src/ui/ParamDisplay.h        src/ui/ParamDisplay.cpp
@@ -407,9 +409,9 @@ endif()
 add_executable(mvp_story_test tests/story.cpp)
 target_link_libraries(mvp_story_test PRIVATE mvp_core)
 if(MVP_BUILD_GUI)
-    add_executable(mvp_graphics_test tests/graphics.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h)
+    add_executable(mvp_graphics_test tests/graphics.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Theme.cpp)
     target_link_libraries(mvp_graphics_test PRIVATE mvp_core Qt6::Widgets)
-    add_executable(mvp_motion_test tests/motion.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h)
+    add_executable(mvp_motion_test tests/motion.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Theme.cpp)
     target_link_libraries(mvp_motion_test PRIVATE mvp_core Qt6::Widgets)
 endif()
 add_executable(mvp_adversarial_test tests/adversarial.cpp)

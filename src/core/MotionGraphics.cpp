@@ -2924,6 +2924,13 @@ void setGpuPictures(GpuPictures *pictures) { gpuPictures = pictures; }
 int cpuPictures() { return cpuPictureCount; }
 FramebufferPaintDevice::FramebufferPaintDevice(QSize size, unsigned fbo) : QOpenGLPaintDevice(size), m_fbo(fbo) { setPaintFlipped(true); }
 void FramebufferPaintDevice::ensureActiveTarget() { QOpenGLContext::currentContext()->functions()->glBindFramebuffer(GL_FRAMEBUFFER, m_fbo); }
+double naturalLength(const QString &move) {
+  static const QMap<QString, double> natural{{"hop", .5}, {"jump", .8}, {"shake", .6}, {"nod", .5}, {"wave", 1.2},
+                                             {"spin", .8}, {"walk", 2}, {"walk in", 2}, {"walk out", 2}, {"pop", .35}, {"squash", .4},
+                                             {"blink", .14}, {"float", 4}, {"fall", .6}, {"get up", .8}, {"sit", .4}, {"stand", .4},
+                                             {"point", 1.6}, {"arms up", 1.6}, {"shrug", .8}};
+  return natural.value(move, 1);
+}
 QStringList moves() {
   return {"hop", "jump", "shake", "nod", "wave", "spin", "walk", "walk in", "walk out", "pop", "squash", "blink", "float", "fall",
           "get up", "sit", "stand", "point", "arms up", "shrug"};
@@ -2981,10 +2988,7 @@ QJsonObject withMove(const QJsonObject &scene, const QString &layerId,
   find(scene["layers"_L1].toArray());
   if (layer.isEmpty())
     return fail("Choose an existing layer ID.");
-  static const QMap<QString, double> natural{{"hop", .5}, {"jump", .8}, {"shake", .6}, {"nod", .5}, {"wave", 1.2},
-                                             {"spin", .8}, {"walk", 2}, {"walk in", 2}, {"walk out", 2}, {"pop", .35}, {"squash", .4},
-                                             {"blink", .14}, {"float", 4}, {"fall", .6}, {"get up", .8}, {"sit", .4}, {"stand", .4}};
-  const double d = std::clamp(duration > 0 ? duration : natural[move], .05, 60.);
+  const double d = std::clamp(duration > 0 ? duration : naturalLength(move), .05, 60.);
   amount = std::isfinite(amount) ? std::clamp(amount, -10., 10.) : 1;
   // The property's own value where the move starts and where it ends, so a
   // move lands back on whatever animation was there.

@@ -7,7 +7,12 @@
 #include "core/MotionGraphics.h"
 #include "core/Profiles.h"
 #include "core/Project.h"
+#include "ui/DirectorView.h"
 #include <QApplication>
+#include <QButtonGroup>
+#include <QLocale>
+#include <QStackedWidget>
+#include <QToolButton>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -37,6 +42,7 @@
 #include <QSaveFile>
 #include <QScrollArea>
 #include <QSet>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStandardPaths>
@@ -336,9 +342,48 @@ public:
         e->accept();
     }
 };
+// A number box in plain units (pixels of the picture, a percentage, degrees) for a value kept as the scene keeps it:
+// a fraction of the picture's width or height, 0 to 1 for opacity, degrees. Shown = value x scale.
+class UnitSpin : public QDoubleSpinBox {
+public:
+    double scale = 1;
+    int shown = 0; // decimals shown
+    QString textFromValue(double v) const override { return QLocale().toString(v * scale, 'f', shown); }
+    double valueFromText(const QString& text) const override
+    {
+        QString t = text;
+        t.remove(suffix());
+        bool ok = false;
+        double v = QLocale().toDouble(t.trimmed(), &ok);
+        if (!ok)
+            v = t.trimmed().toDouble(&ok);
+        return ok ? v / scale : value();
+    }
+    QValidator::State validate(QString& text, int&) const override
+    {
+        QString t = text;
+        t.remove(suffix());
+        t = t.trimmed();
+        if (t.isEmpty() || t == QLatin1String("-"))
+            return QValidator::Intermediate;
+        bool ok = false;
+        QLocale().toDouble(t, &ok);
+        if (!ok)
+            t.toDouble(&ok);
+        return ok ? QValidator::Acceptable : QValidator::Invalid;
+    }
+};
 class Designer : public QDialog {
 public:
     QJsonObject data;
+    DirectorView* director = nullptr;
+    QStackedWidget* pages = nullptr;
+    QWidget* expertPage = nullptr;
+    QFormLayout* layoutForm = nullptr;
+    QToolButton* moreButton = nullptr;
+    QPushButton* browseButton = nullptr;
+    QSet<QString> collapsed; // groups folded in the layer list
+    QSet<QString> foldSeen;  // top groups already folded once (unfolding one keeps it open)
     QListWidget* list;
     Canvas* canvas;
     QLineEdit *name, *path;
@@ -385,7 +430,14 @@ public:
         setObjectName("graphicsComposer");
         resize(1380, 860);
         normalize();
-        auto* root = new QVBoxLayout(this);
+        auto* outer = new QVBoxLayout(this);
+        auto* modeRow = new QHBoxLayout;
+        outer->addLayout(modeRow);
+        pages = new QStackedWidget;
+        outer->addWidget(pages, 1);
+        expertPage = new QWidget;
+        auto* root = new QVBoxLayout(expertPage);
+        root->setContentsMargins(0, 0, 0, 0);
         auto* top = new QHBoxLayout;
         auto* presets = new QComboBox;
         presets->setObjectName("graphicsPresets");
@@ -566,6 +618,7 @@ public:
         scroll->setMaximumWidth(320);
         auto* formWidget = new QWidget;
         auto* form = new QFormLayout(formWidget);
+        layoutForm = form;
         scroll->setWidget(formWidget);
         auto* tabs = new QTabWidget;
         propertyTabs = tabs;
@@ -599,9 +652,19 @@ public:
         align = new QComboBox;
         align->addItems({"left", "center", "right"});
         form->addRow(tr("Text alignment"), align);
+        QSize picture(1920, 1080);
+        if (project && project->settings().width > 0 && project->settings().height > 0)
+            picture = QSize(project->settings().width, project->settings().height);
+        const QMap<QString, QString> labels{{"x", tr("Left")},          {"y", tr("Top")},
+                                            {"width", tr("Width")},     {"height", tr("Height")},
+                                            {"font_size", tr("Text size")}, {"opacity", tr("Opacity")},
+                                            {"rotation", tr("Turn")},   {"radius", tr("Corner radius")},
+                                            {"stroke_width", tr("Outline width")}, {"shading", tr("Shading")},
+                                            {"contact_shadow", tr("Ground shadow")}, {"blur", tr("Blur")},
+                                            {"depth", tr("Depth")}};
         for (auto key : {"x", "y", "width", "height", "font_size", "opacity", "rotation", "radius", "stroke_width", "shading", "contact_shadow",
                          "blur", "depth"}) {
-            auto* spin = new QDoubleSpinBox;
+            auto* spin = new UnitSpin;
             spin->setObjectName("graphics_" + QString(key));
             spin->setDecimals(4);
             spin->setRange(-2, 4);
@@ -617,6 +680,18 @@ public:
             else if (QString(key) == "width" || QString(key) == "height")
                 spin->setRange(0, 4);
             spins[key] = spin;
+            const QString k = QString::fromLatin1(key);
+            if (k == "rotation") {
+                spin->setSuffix(QStringLiteral("\u00B0"));
+                spin->shown = 1;
+            } else if (k == "opacity" || k == "shading" || k == "contact_shadow" || k == "depth") {
+                spin->scale = 100;
+                spin->setSuffix(QStringLiteral(" %"));
+            } else {
+                spin->scale = k == "x" || k == "width" ? picture.width() : picture.height();
+                spin->setSuffix(tr(" px"));
+                spin->setSingleStep(1. / spin->scale);
+            }
             if (QString(key) == "shading")
                 spin->setToolTip(tr("Soft light from the top left: a highlight fading into a shadow (0 to 1)"));
             else if (QString(key) == "contact_shadow")
@@ -625,7 +700,7 @@ public:
                 spin->setToolTip(tr("Softens the layer (a fraction of the picture's height)"));
             else if (QString(key) == "depth")
                 spin->setToolTip(tr("How far back the layer is: with the camera's depth of field (Scene tab), far layers blur as it zooms in"));
-            form->addRow(QString(key).replace('_', ' '), spin);
+            form->addRow(labels.value(k, k), spin);
             connect(spin, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this, key](double v) { change(key, v); });
         }
         fill = new QPushButton(tr("Choose colour"));
@@ -645,7 +720,25 @@ public:
         path = new QLineEdit;
         form->addRow(tr("Image / video"), path);
         auto* browse = new QPushButton(tr("Choose file…"));
+        browseButton = browse;
         form->addRow(browse);
+        moreButton = new QToolButton;
+        moreButton->setObjectName("graphicsMoreSettings");
+        moreButton->setText(tr("More settings"));
+        moreButton->setCheckable(true);
+        moreButton->setToolTip(tr("Brand colour, ignoring the camera, shading, ground shadow, blur and depth"));
+        form->addRow(moreButton);
+        connect(moreButton, &QToolButton::toggled, this, [this] { load(); });
+        auto* animate = new QPushButton(tr("Animate this..."));
+        animate->setObjectName("graphicsAnimateThis");
+        animate->setToolTip(tr("Keys: change a setting over time"));
+        form->addRow(animate);
+        connect(animate, &QPushButton::clicked, this, [this] {
+            auto* t = qobject_cast<QTabWidget*>(propertyTabs);
+            for (int i = 0; t && i < t->count(); ++i)
+                if (t->tabText(i) == tr("Keys"))
+                    t->setCurrentIndex(i);
+        });
         connect(browse, &QPushButton::clicked, this, [this] {
             auto p = current()["type"].toString() == "video"
                          ? QFileDialog::getOpenFileName(this, tr("Video in the scene"), {}, tr("Videos (*.mp4 *.mov *.mkv *.webm *.avi *.m4v)"))
@@ -662,7 +755,9 @@ public:
         connect(fixed, &QCheckBox::toggled, this, [this](bool b) { change("fixed", b); });
         connect(align, &QComboBox::currentTextChanged, this, [this](QString a) { change("align", a); });
         connect(list, &QListWidget::currentRowChanged, this, [this] { load(); });
+        list->viewport()->installEventFilter(this);
         canvas->select = [this](int i) {
+            reveal(i);
             bool additive = QApplication::keyboardModifiers().testFlag(Qt::ShiftModifier);
             if (additive) {
                 list->item(i)->setSelected(!list->item(i)->isSelected());
@@ -831,17 +926,81 @@ public:
             while (targetBox->count() > 1) // (the camera and scene variables)
                 targetBox->removeItem(1);
         }
-        connect(buttons, &QDialogButtonBox::accepted, this, [this] {
-            if (!applyLayerJson() || !applyPendingJson())
-                return;
-            auto e = graphics::validateScene(data);
-            if (!e.isEmpty())
-                QMessageBox::warning(this, tr("Graphics"), e);
-            else
-                accept();
-        });
+        connect(buttons, &QDialogButtonBox::accepted, this, [this] { finish(); });
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
         refresh(0);
+        installModes(modeRow);
+    }
+    void finish()
+    {
+        if (pages->currentWidget() == director)
+            data = director->scene();
+        else if (!applyLayerJson() || !applyPendingJson())
+            return;
+        auto e = graphics::validateScene(data);
+        if (!e.isEmpty())
+            QMessageBox::warning(this, tr("Graphics"), e);
+        else
+            accept();
+    }
+    // Director (write the scene, click the stage, drag the beats) or Expert (every layer and setting).
+    void installModes(QHBoxLayout* row)
+    {
+        pages->addWidget(expertPage);
+        if (!animation) {
+            pages->setCurrentWidget(expertPage);
+            return;
+        }
+        QSize frame(1920, 1080);
+        if (project && project->settings().width > 0 && project->settings().height > 0)
+            frame = QSize(project->settings().width, project->settings().height);
+        auto* page = new QWidget;
+        auto* layout = new QVBoxLayout(page);
+        layout->setContentsMargins(0, 0, 0, 0);
+        director = new DirectorView(project, duration, eventStart, frame);
+        layout->addWidget(director, 1);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        buttons->button(QDialogButtonBox::Ok)->setText(tr("Apply"));
+        layout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::accepted, this, [this] { finish(); });
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+        pages->insertWidget(0, page);
+        connect(director, &DirectorView::sceneChanged, this, [this] {
+            data = director->scene();
+            canvas->scene = data;
+        });
+        auto* group = new QButtonGroup(this);
+        auto* directorButton = new QPushButton(tr("Director"));
+        directorButton->setObjectName("graphicsDirectorMode");
+        directorButton->setToolTip(tr("Write the scene like a script, click characters on the stage, drag the beats"));
+        auto* expertButton = new QPushButton(tr("Expert"));
+        expertButton->setObjectName("graphicsExpertMode");
+        expertButton->setToolTip(tr("Every layer and setting, keyframes and the scene's data"));
+        for (auto* b : {directorButton, expertButton}) {
+            b->setCheckable(true);
+            group->addButton(b);
+            row->addWidget(b);
+        }
+        row->addStretch(1);
+        auto toDirector = [this, page] {
+            director->setScene(data);
+            pages->setCurrentWidget(page);
+            QSettings().setValue("graphics/mode", "director");
+        };
+        auto toExpert = [this] {
+            if (pages->currentWidget() != expertPage) {
+                data = director->scene();
+                refresh(0);
+                seek(currentTime);
+            }
+            pages->setCurrentWidget(expertPage);
+            QSettings().setValue("graphics/mode", "expert");
+        };
+        connect(directorButton, &QPushButton::clicked, this, toDirector);
+        connect(expertButton, &QPushButton::clicked, this, toExpert);
+        const bool expert = QSettings().value("graphics/mode").toString() == QLatin1String("expert");
+        (expert ? expertButton : directorButton)->setChecked(true);
+        expert ? toExpert() : toDirector();
     }
     // The current and the selected rows of the layer list, only those the scene has: every lookup of a layer by its row
     // goes through these (the list is rebuilt after the scene changes, and until then a row can outlive its layer, #7).
@@ -2325,33 +2484,150 @@ public:
             a[i] = o;
             data["layers"] = a;
         }
-        list->item(i)->setText(o["name"].toString(o["type"].toString()));
+        list->item(i)->setText(layerLabel(i));
         canvas->scene = data;
         canvas->update();
         refreshKeys();
+    }
+    int depthOf(int row) const
+    {
+        const auto a = data["layers"].toArray();
+        QString parent = a[row].toObject()["parent"].toString();
+        int depth = 0;
+        while (!parent.isEmpty() && depth < 16) {
+            ++depth;
+            QString next;
+            for (auto x : a)
+                if (x.toObject()["id"] == parent)
+                    next = x.toObject()["parent"].toString();
+            parent = next;
+        }
+        return depth;
+    }
+    bool hasChildren(int row) const
+    {
+        const auto a = data["layers"].toArray();
+        const QString id = a[row].toObject()["id"].toString();
+        if (id.isEmpty())
+            return false;
+        for (auto x : a)
+            if (x.toObject()["parent"].toString() == id)
+                return true;
+        return false;
+    }
+    // A layer as it reads in the list: its name, or its part of a character in words ("gus_armR_t_hand": Right arm hand),
+    // indented under its group, with an arrow on a group to fold it.
+    QString layerLabel(int row) const
+    {
+        const auto a = data["layers"].toArray();
+        if (row < 0 || row >= a.size())
+            return {};
+        const QJsonObject o = a[row].toObject();
+        QString label = o["name"].toString();
+        if (label.isEmpty() || label == o["type"].toString()) {
+            static const QHash<QString, QString> words{
+                {"armR", "right arm"}, {"armL", "left arm"}, {"legR", "right leg"}, {"legL", "left leg"}, {"shoeR", "right shoe"},
+                {"shoeL", "left shoe"}, {"earR", "right ear"}, {"earL", "left ear"}, {"l", "left"}, {"r", "right"}, {"lidl", "left lid"},
+                {"lidr", "right lid"}, {"browl", "left brow"}, {"browr", "right brow"}, {"gl", "left shine"}, {"gr", "right shine"},
+                {"t", ""}, {"b", "body"}, {"tshade", "torso shading"}, {"btn1", "button"}, {"btn2", "button"}, {"bg", "inside"},
+                {"capt", "cap top"}, {"m", "closed"}, {"setf", ""}, {"set", ""}};
+            QStringList parts = o["id"].toString().split('_', Qt::SkipEmptyParts);
+            if (parts.size() > 1)
+                for (auto x : a)
+                    if (x.toObject()["id"].toString() == parts.front() && x.toObject()["type"] == "group") {
+                        parts.removeFirst(); // (the character's own name: the group above says it)
+                        break;
+                    }
+            QStringList out;
+            for (const QString& p : parts)
+                if (const QString w = words.value(p, p); !w.isEmpty())
+                    out << w;
+            label = out.join(' ');
+            if (label.isEmpty())
+                label = o["type"].toString();
+            label[0] = label[0].toUpper();
+        }
+        const QString arrow = hasChildren(row) ? (collapsed.contains(o["id"].toString()) ? QStringLiteral("\u25B8 ") : QStringLiteral("\u25BE "))
+                                               : QStringLiteral("   ");
+        return QString(depthOf(row) * 3, ' ') + arrow
+               + (graphics_workflow::locked(data, o["id"].toString()) ? QStringLiteral("[locked] ") : QString()) + label;
+    }
+    // Rows inside a folded group are hidden.
+    void showFolded()
+    {
+        const auto a = data["layers"].toArray();
+        QHash<QString, QString> parentOf;
+        for (auto x : a)
+            parentOf[x.toObject()["id"].toString()] = x.toObject()["parent"].toString();
+        for (int i = 0; i < a.size() && i < list->count(); ++i) {
+            bool hidden = false;
+            QString p = a[i].toObject()["parent"].toString();
+            for (int guard = 0; !p.isEmpty() && guard < 16 && !hidden; ++guard) {
+                hidden = collapsed.contains(p);
+                p = parentOf.value(p);
+            }
+            list->item(i)->setHidden(hidden);
+        }
+    }
+    // A layer picked on the canvas comes out of its folded groups.
+    void reveal(int row)
+    {
+        const auto a = data["layers"].toArray();
+        if (row < 0 || row >= a.size())
+            return;
+        QString p = a[row].toObject()["parent"].toString();
+        bool changed = false;
+        for (int guard = 0; !p.isEmpty() && guard < 16; ++guard) {
+            changed = collapsed.remove(p) || changed;
+            for (auto x : a)
+                if (x.toObject()["id"].toString() == p)
+                    p = x.toObject()["parent"].toString();
+        }
+        if (changed) {
+            for (int i = 0; i < list->count() && i < a.size(); ++i)
+                list->item(i)->setText(layerLabel(i));
+            showFolded();
+        }
+    }
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // A click on a group's arrow folds or unfolds it.
+        if (watched == list->viewport() && event->type() == QEvent::MouseButtonPress) {
+            const auto* e = static_cast<QMouseEvent*>(event);
+            if (QListWidgetItem* item = list->itemAt(e->position().toPoint())) {
+                const int row = list->row(item);
+                const auto a = data["layers"].toArray();
+                if (row >= 0 && row < a.size() && hasChildren(row)) {
+                    const QFontMetrics fm(list->font());
+                    const int arrowEnd = list->visualItemRect(item).left() + 6 + fm.horizontalAdvance(QString(depthOf(row) * 3, ' ') + QStringLiteral("\u25BE "));
+                    if (e->position().x() <= arrowEnd) {
+                        const QString id = a[row].toObject()["id"].toString();
+                        if (!collapsed.remove(id))
+                            collapsed.insert(id);
+                        item->setText(layerLabel(row));
+                        showFolded();
+                        return true;
+                    }
+                }
+            }
+        }
+        return QDialog::eventFilter(watched, event);
     }
     void refresh(int selection)
     {
         normalize();
         loading = true;
         list->clear();
-        for (auto v : data["layers"].toArray()) {
-            auto o = v.toObject();
-            QString parent = o["parent"].toString();
-            int depth = 0;
-            auto a = data["layers"].toArray();
-            while (!parent.isEmpty() && depth < 16) {
-                ++depth;
-                QString next;
-                for (auto x : a)
-                    if (x.toObject()["id"] == parent)
-                        next = x.toObject()["parent"].toString();
-                parent = next;
+        const auto layers = data["layers"].toArray();
+        for (int i = 0; i < layers.size(); ++i) // (a group at the top comes folded: a character's dozens of parts, a set's)
+            if (const QString id = layers[i].toObject()["id"].toString();
+                !id.isEmpty() && !foldSeen.contains(id) && layers[i].toObject()["parent"].toString().isEmpty() && hasChildren(i)) {
+                foldSeen.insert(id);
+                collapsed.insert(id);
             }
-            list->addItem(QString(depth * 2, ' ')
-                          + (graphics_workflow::locked(data, o["id"].toString()) ? QStringLiteral("[locked] ") : QString())
-                          + o["name"].toString(o["type"].toString()));
-        }
+        for (int i = 0; i < layers.size(); ++i)
+            list->addItem(layerLabel(i));
+        showFolded();
         list->setCurrentRow(selection);
         loading = false;
         load();
@@ -2386,6 +2662,28 @@ public:
         for (auto [key, spin] : spins) {
             double fallback = key == "opacity" ? 1 : key == "font_size" ? .035 : 0;
             spin->setValue(motion::evaluate(o[key], currentTime, data).toDouble(fallback));
+        }
+        if (layoutForm) { // (the settings this kind of layer has; the rarer ones under More settings)
+            const QString type = o["type"].toString();
+            const bool more = moreButton && moreButton->isChecked(), media = isImage || type == "video", group = type == "group";
+            const bool shape = !isText && !media && !group && !o.isEmpty();
+            auto show = [this](QWidget* w, bool on) {
+                if (w)
+                    layoutForm->setRowVisible(w, on);
+            };
+            show(brandRole, more);
+            show(fixed, more);
+            for (QWidget* w : {static_cast<QWidget*>(words), static_cast<QWidget*>(font), static_cast<QWidget*>(bold), static_cast<QWidget*>(align)})
+                show(w, isText);
+            show(spins["font_size"], isText);
+            show(path, media);
+            show(browseButton, media);
+            show(spins["radius"], type == "rect");
+            show(spins["stroke_width"], shape);
+            show(stroke, shape);
+            show(fill, !media && !group);
+            for (auto key : {"shading", "contact_shadow", "blur", "depth"})
+                show(spins[key], more);
         }
         fill->setStyleSheet("background:" + motion::evaluate(o["fill"], currentTime, data).toString("#ffffff"));
         stroke->setStyleSheet("background:" + motion::evaluate(o["stroke"], currentTime, data).toString("#ffffff"));

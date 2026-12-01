@@ -34,6 +34,7 @@
 #include "ui/RenderStatusDialog.h"
 #include "ui/Help.h"
 #include "ui/LiveClipsBrowser.h"
+#include "ui/DirectorView.h"
 #include "ui/LiveView.h"
 #include "engine/LiveEngine.h"
 #include "ui/MediaBin.h"
@@ -899,6 +900,8 @@ void MainWindow::createActions()
     captionsMenu->addAction(voiceAction);
     auto* dialogueAction = act(tr("Generate &Dialogue from a Script..."), QKeySequence(), [this] { if (editorActive()) generateDialogue(); });
     dialogueAction->setObjectName(QStringLiteral("generateDialogue"));
+    // The animation Director's Make voices: this dialog, with its lines.
+    DirectorView::setVoiceMaker([this](QWidget* over, const QString& lines, double start) { return generateDialogue(lines, start, over); });
     captionsMenu->addAction(dialogueAction);
     heading(tools, tr("Effects"));
     auto* builderAction = act(tr("Effect &Builder (Node Graph)..."), QKeySequence(), [this] { effectBuilder(); });

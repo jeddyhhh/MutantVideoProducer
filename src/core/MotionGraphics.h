@@ -84,6 +84,8 @@ private:
 // Pictures this thread made on the CPU while painting through OpenGL with GpuPictures set (0: all on the GPU).
 int cpuPictures();
 QStringList moves();
+// A move's length when none is given (seconds).
+double naturalLength(const QString &move);
 // A character's expression from `time` on (their <id>_mood variable, held): neutral, angry, sad, surprised, smug.
 QStringList expressions();
 QJsonObject withExpression(const QJsonObject &scene, const QString &characterId, const QString &mood, double time, QString *error);

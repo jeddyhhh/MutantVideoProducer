@@ -6,6 +6,7 @@
 #include "core/Project.h"
 #include "core/TimelineOps.h"
 #include "core/Story.h"
+#include "core/SceneScript.h"
 #include "core/FFmpeg.h"
 #include "ui/GraphicsEditor.h"
 #include <QApplication>
@@ -68,6 +69,72 @@ int main(int argc, char **argv) {
       }
   });
   dialogs.start();
+  // ---- A scene written as a script: beats, their timing, the built scene, and hand edits kept ----
+  {
+    auto file = [](const QString &path) {
+      QFile f(path);
+      return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject{};
+    };
+    scene_script::Library library;
+    library.characters = {file("data/characters/man.json"), file("data/characters/woman.json")};
+    library.sets = {file("data/sets/mission-control.json")};
+    library.props = {file("data/props/mug.json")};
+    std::vector<scene_script::Problem> problems;
+    const QString script = "SET: Mission control\n"
+                           "CAST: Mara is the woman\n"
+                           "GUS walks in from the left and waves.\n"
+                           "GUS (excited): We have liftoff!\n"
+                           "MARA looks surprised.\n"
+                           "Mara: Already? It's not even lunch.\n"
+                           "GUS holds a mug, then shrugs slowly.\n"
+                           "GUS dances.";
+    auto beats = scene_script::parse(script, &problems);
+    QStringList kinds;
+    for (const auto &b : beats)
+      kinds << b.kind + ":" + b.what;
+    check(kinds.join(",") == "set:Mission control,cast:woman,move:walk in,move:wave,face:surprised,say:,face:surprised,say:,hold:mug,move:shrug" &&
+              problems.size() == 1 && problems.front().line == 7 && scene_script::cast(beats) == QStringList{"Mara", "Gus"},
+          "a script reads as beats (" + kinds.join(",") + "), and an unknown move is a problem on its line");
+    scene_script::time(beats, {}, {});
+    const auto &walk = beats[2], &wave = beats[3], &face = beats[4], &say = beats[5], &shrug = beats[9];
+    check(walk.start == 0 && std::abs(wave.start - (walk.length + .25)) < 1e-9 && face.start == say.start &&
+              std::abs(say.start - (wave.start + wave.length + .25)) < 1e-9 && std::abs(shrug.length - motion::naturalLength("shrug") * 1.8) < 1e-9,
+          "beats play one after another; a mood goes with its line; slowly is longer");
+    QHash<QString, QVector<QPair<double, double>>> voices;
+    voices["gus"] = {{5, 7.5}};
+    auto voiced = scene_script::parse(script);
+    scene_script::time(voiced, QJsonObject{{"2:0", QJsonObject{{"start", 1.0}}}}, voices);
+    check(voiced[2].start == 1 && std::abs(voiced[3].start - (1 + voiced[2].length + .25)) < 1e-9 && voiced[5].voiced &&
+              voiced[5].start == 5 && voiced[5].length == 2.5 && voiced[6].start >= 7.5,
+          "a beat dragged later takes the next ones with it, and a voice times its line");
+    problems.clear();
+    const auto built = scene_script::build(QJsonObject{{"version", 2}, {"layers", QJsonArray{}}}, beats, library, &problems);
+    auto has = [](const QJsonObject &s, const QString &id) {
+      for (auto v : s["layers"].toArray())
+        if (v.toObject()["id"].toString() == id)
+          return true;
+      return false;
+    };
+    const auto vars = built.scene["variables"].toObject();
+    check(motion::validate(built.scene).isEmpty() && has(built.scene, "set") && has(built.scene, "gus") && has(built.scene, "mara") &&
+              has(built.scene, "say_1") && vars["mara_mood"].toObject().contains("keyframes") &&
+              built.staged["layers"].toArray().size() < built.scene["layers"].toArray().size() && problems.empty(),
+          "the script builds a valid scene: the set, both characters, a speech bubble and Mara's surprised face");
+    // A hand edit (Gus's hat colour, a new layer) stays when the base is made again; what the beats made goes back.
+    QJsonObject edited = built.scene;
+    QJsonArray layers = edited["layers"].toArray();
+    layers.append(QJsonObject{{"type", "rect"}, {"id", "sticker"}, {"x", .1}, {"y", .1}, {"width", .1}, {"height", .1}});
+    edited["layers"] = layers;
+    QJsonObject editedVars = edited["variables"].toObject();
+    editedVars["gus_hat"] = "#ff123456";
+    edited["variables"] = editedVars;
+    const QJsonObject base = scene_script::rebase(edited, built.scene, built.staged);
+    const auto again = scene_script::build(base, beats, library);
+    check(has(base, "sticker") && !has(base, "say_1") && base["variables"].toObject()["gus_hat"] == "#ff123456" &&
+              !base["variables"].toObject()["mara_mood"].toObject().contains("keyframes") && has(again.scene, "sticker") &&
+              again.scene["variables"].toObject()["gus_hat"] == "#ff123456" && again.scene["layers"].toArray().size() == layers.size(),
+          "hand edits to a directed scene stay, and building again makes the same beats once");
+  }
   QString artifacts = qEnvironmentVariable("MVP_TEST_ARTIFACTS");
   if (!artifacts.isEmpty())
     QDir().mkpath(artifacts);
@@ -613,5 +680,37 @@ int main(int argc, char **argv) {
   check(arranged.size()==2&&std::abs(arranged[0].toObject()["x"].toDouble())<.00001&&std::abs(arranged[1].toObject()["x"].toDouble())<.00001,"composer arranges multiple selected layers in one operation");
   check(project.undoStack()->count()==beforeWorkflow+1,"composer workflow apply produces one undo step");
   project.undoStack()->undo();check(project.timeline()==timeline,"undo restores the scene before workflow edits");
+  // The Director: a scene written as a script is built when the composer opens, and Apply keeps the script with it.
+  {
+    timeline = project.timeline();
+    timeline.findClip(eid)->generator.data = QJsonObject{
+        {"version", 2}, {"layers", QJsonArray{}},
+        {"director", QJsonObject{{"script", "GUS walks in and waves.\nGUS: Hello there."},{"base", QJsonObject{{"version", 2}, {"layers", QJsonArray{}}}}}}};
+    project.applyEdit(timeline, "director fixture");
+    QTimer::singleShot(0, [&] {
+      for (auto *widget : QApplication::topLevelWidgets())
+        if (widget->objectName() == "graphicsComposer") {
+          if (auto *director = widget->findChild<QPushButton *>("graphicsDirectorMode"))
+            director->click();
+          if (auto *script = widget->findChild<QPlainTextEdit *>("directorScript"))
+            script->appendPlainText("GUS jumps.");
+          QTimer::singleShot(600, widget, [widget] { // (after the script settles)
+            for (auto *b : widget->findChildren<QPushButton *>())
+              if (b->text() == QStringLiteral("Apply") && b->isVisible()) {
+                b->click();
+                return;
+              }
+            qobject_cast<QDialog *>(widget)->accept();
+          });
+        }
+    });
+    composeGraphics(&parent, &project, eid);
+    const QJsonObject directed = project.timeline().findClip(eid)->generator.data;
+    bool gus = false;
+    for (auto v : directed["layers"].toArray())
+      gus = gus || v.toObject()["id"].toString() == "gus";
+    check(gus && directed["director"].toObject()["script"].toString().endsWith("GUS jumps.") && motion::validate(directed).isEmpty(),
+          "the Director builds a scripted scene when the composer opens, and Apply keeps the edited script with it");
+  }
   return failures;
 }

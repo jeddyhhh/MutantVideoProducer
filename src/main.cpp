@@ -433,17 +433,21 @@ int main(int argc, char** argv)
             for (FileList* list : window.findChildren<FileList*>())
                 list->setView(FileList::View(v));
         });
-    for (const QString& name : triggers)
-        QTimer::singleShot(800, &window, [&window, name] {
+    for (int k = 0; k < triggers.size(); ++k) // (one after another: a later one can press a button in the dialog an earlier one opened)
+        QTimer::singleShot(800 + 900 * k, [&window, name = triggers[k]] {
             // (by object name, or a menu command by its words: "Record Voice-Over")
             auto words = [](QString t) { return t.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026)).trimmed(); };
             QAction* byText = nullptr;
             for (QAction* a : window.findChildren<QAction*>())
                 if (!byText && words(a->text()).compare(name, Qt::CaseInsensitive) == 0)
                     byText = a;
+            QAbstractButton* button = window.findChild<QAbstractButton*>(name);
+            for (QWidget* top : QApplication::topLevelWidgets()) // (or in another window: a dialog the trigger before opened)
+                if (!button && top != &window)
+                    button = top->findChild<QAbstractButton*>(name);
             if (auto* action = window.findChild<QAction*>(name))
                 action->trigger();
-            else if (auto* button = window.findChild<QAbstractButton*>(name))
+            else if (button)
                 button->click();
             else if (byText)
                 byText->trigger();

@@ -6,6 +6,62 @@ Animation is its own clip type, with a general 2D animation engine; Graphics Ove
 
 Choose **Insert > Animation**, or drag a preset from the Generators / Animation category (**Blank Animation** or an example) onto the timeline. Select it and choose **Compose Animation…** in Properties. The [animated short tutorial](tutorials/17-animated-short.md) builds a talking character from scratch.
 
+The composer has two modes, switched at its top: **Director** (write the scene, the quickest way) and **Expert** (every
+layer and setting). It opens in the one you used last.
+
+## Director
+
+Write the scene like a screenplay, one beat a line, and watch it on the stage:
+
+```
+SET: Mission control
+CAST: Mara is the woman
+GUS walks in from the left and waves.
+GUS (excited): We have liftoff!
+MARA looks surprised.
+MARA: Already? It's not even lunch.
+GUS points, then shrugs.
+GUS holds a mug.
+```
+
+- **SET:** puts a set from the library behind everything (by its name, or a word of it: `SET: classroom`).
+- **CAST: Name is the ...** picks who plays a character from the [character library](#characters) (`CAST: Mara is
+  the woman`, `CAST: Bo is the bear`). Anyone else named in the script is cast from the library too, one after
+  another, and spread along the floor. A character already in the scene keeps their look.
+- **NAME: words** is a line of dialogue. **NAME (mood): words** also changes their face for it: angry (cross, mad),
+  sad (upset, worried), surprised (shocked, excited, scared), smug (proud, pleased) or neutral (calm, happy).
+- **NAME does something.** is a move: walks in (from the left / right), walks out, walks to the left / right / middle,
+  waves, points, shrugs, cheers, jumps, hops, nods, shakes, spins, sits down, stands up, falls over, gets up, floats,
+  blinks, pops up. **looks angry** (or sad, surprised, smug, neutral), **frowns**, **gasps** and **smirks** change the
+  face; **holds a mug** puts a prop in their hand. Join moves with *and*, *then* or a comma (`GUS walks in and waves`),
+  and make them slower, bigger or smaller with *slowly*, *quickly*, *a lot* or *a little*. **Words it knows** lists
+  them and puts one in.
+- A line it doesn't understand is underlined, with what it can do instead under the script.
+
+**The stage.** Click a character for what they can do: a move, a look, a line to say, a prop to hold, or someone else
+to play them. Click the stage itself for the set or another character. Each choice becomes a line in the script, after
+the beat at the playhead.
+
+**The beat board** under it has a row for each character and a block for each beat. They play one after another;
+drag a block to move it (the beats after it follow), drag its right edge to make it longer, and click one to change it:
+how big a move is (**Bigger**; negative goes the other way), its length, a line's words or a face. **Back in line**
+forgets where it was dragged to.
+
+**Voices.** Until a character has a voice, their lines show as speech bubbles. **Make voices...** opens
+[Generate Dialogue](captions.md#generate-dialogue-from-a-script) with the script's lines (with pauses where the
+characters act) from the scene's start; after it, every character's mouth follows their own track and their lines are
+timed by it (hatched on the board: move those on the timeline). **Use voice tracks** does the same with tracks you made
+yourself, named after the characters.
+
+The script is kept with the scene, so it opens as you left it. Changes made in Expert mode (a colour, a new layer,
+a moved prop) are kept when you come back to Director: the script's moves are made again on top of them.
+
+## Expert
+
+The layer list names a character's parts in words (Gus, then Right arm, Left shoe...) and folds groups: click a
+group's arrow to open it. **Layout** shows the settings of the selected kind of layer in plain units (pixels, %,
+degrees); **More settings** has the rest, and **Animate this...** opens the Keys.
+
 - **Layout** edits text, colour and geometry. Select several layers to group them. Parent groups move, rotate and scale their children; their anchors can serve as pivots for articulated objects. **Make reusable object** turns a layer/group into a definition with editable instances.
 - **Motion** edits parent groups, path following, scale/anchors, path reveal, typography, masks, gradients, shadows, glow, trails, motion blur, particles/repeaters, charts and the scene camera. Add a Path, enable **Edit curve points on canvas**, then drag endpoints/control handles. The path buttons append, curve and close segments.
 - **Keys** selects a layer property, camera property or scene variable. Scrub to a time, enter a value and choose **Set key at playhead**. Drag diamonds on the timeline to retime keys. Keys can hold numbers, colours, text or compatible path geometry. Easing belongs to the outgoing segment. **Record keyframes** records changes made in the other controls, while editing an already animated property preserves its animation.
