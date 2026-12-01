@@ -572,10 +572,10 @@ QString look(const QString& id)
     return {};
 }
 
-void apply(QApplication& app, const QString& id, bool remember)
+void apply(QApplication& app, const QString& id)
 {
     QSettings settings;
-    if (!id.isEmpty() && remember)
+    if (!id.isEmpty())
         settings.setValue(QStringLiteral("ui/theme"), id);
     const QString want = id.isEmpty() ? settings.value(QStringLiteral("ui/theme"), QStringLiteral("synthwave")).toString() : id;
     g_current = 0;

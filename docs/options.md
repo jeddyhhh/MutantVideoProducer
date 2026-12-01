@@ -4,8 +4,7 @@ Everything in the **Options** menu. Settings are remembered between sessions.
 
 ## Themes
 
-**View > Theme** changes how Mutant Video Producer looks, at once, and remembers it. Move the mouse over a theme in
-the menu to see it straight away; leave the menu without clicking one and the theme you had comes back.
+**View > Theme** changes how Mutant Video Producer looks, at once, and remembers it.
 
 | Theme | Look |
 |---|---|

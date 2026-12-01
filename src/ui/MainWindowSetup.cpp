@@ -641,17 +641,6 @@ void MainWindow::createActions()
         themeGroup->addAction(a);
         connect(a, &QAction::triggered, this, [id = QString::fromLatin1(t.id)] { theme::apply(*qApp, id); });
     }
-    // A theme under the mouse shows at once; leaving the menu without picking one goes back to the saved one.
-    connect(themes, &QMenu::hovered, this, [](QAction* a) {
-        if (const QString id = a->data().toString(); !id.isEmpty() && id != QLatin1String(theme::c().id))
-            theme::apply(*qApp, id, false);
-    });
-    connect(themes, &QMenu::aboutToHide, this, [] {
-        QTimer::singleShot(0, qApp, [] { // (after a pick, which saves it)
-            if (QSettings().value(QStringLiteral("ui/theme")).toString() != QLatin1String(theme::c().id))
-                theme::apply(*qApp);
-        });
-    });
     QMenu* textSize = view->addMenu(tr("Text &Size"));
     textSize->setObjectName(QStringLiteral("textSizeMenu"));
     auto* sizeGroup = new QActionGroup(textSize);

@@ -42,9 +42,9 @@ const std::vector<Colors>& themes();
 // The theme in use.
 const Colors& c();
 
-// Applies the saved theme (or `id`, then saved unless `remember` is false: a preview): palette, style sheet, widget
-// style sheets. The saved Text Size ("ui/textSize": small, normal, large or none for the theme's own) goes with it.
-void apply(QApplication& app, const QString& id = {}, bool remember = true);
+// Applies the saved theme (or `id`, then saved): palette, style sheet, widget style sheets. The saved Text Size
+// ("ui/textSize": small, normal, large or none for the theme's own) goes with it.
+void apply(QApplication& app, const QString& id = {});
 
 // A widget style sheet with theme colours: "color: @dim; border: 1px solid @line;"
 // (any Colors name after an @). It is made again whenever the theme changes.

@@ -12,7 +12,7 @@ What changed in each version of Mutant Video Producer. The newest is first.
   **Workbench** (blue and orange, like AmigaOS 1.3), **Workstation** (greys, like NeXTSTEP) and **Tracker** (grey with
   yellow tabs, like BeOS). Their menus, number boxes, tick boxes and option buttons match.
 - **View > Text Size**: the theme's own, Small, Normal or Large, everywhere.
-- **View > Theme** shows a theme as soon as the mouse is over it, and has headings: Modern, Retro and Old desktops.
+- **View > Theme** has headings: Modern, Retro and Old desktops.
 
 ### Changed
 
