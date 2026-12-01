@@ -36,14 +36,15 @@ struct Colors {
     QColor graphicsClip = QColor(0x7a4fd8); // graphics overlays and waveforms: violet in every theme
 };
 
-// Classic, Neon Grid, Night City, Synthwave Sunset, Terminal, Amber Monitor, DOS Blue, Teletext, Arctic, Studio Light,
-// Ninety-Five, Luna, Platinum.
+// Modern: Classic, Neon Grid, Night City, Synthwave Sunset, Arctic, Studio Light. Retro: Terminal, Amber Monitor, DOS Blue,
+// Teletext. Old desktops: Ninety-Five, Luna, Platinum, Workbench, Workstation, Tracker.
 const std::vector<Colors>& themes();
 // The theme in use.
 const Colors& c();
 
-// Applies the saved theme (or `id`, then saved): palette, style sheet, widget style sheets.
-void apply(QApplication& app, const QString& id = {});
+// Applies the saved theme (or `id`, then saved unless `remember` is false: a preview): palette, style sheet, widget
+// style sheets. The saved Text Size ("ui/textSize": small, normal, large or none for the theme's own) goes with it.
+void apply(QApplication& app, const QString& id = {}, bool remember = true);
 
 // A widget style sheet with theme colours: "color: @dim; border: 1px solid @line;"
 // (any Colors name after an @). It is made again whenever the theme changes.

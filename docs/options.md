@@ -4,29 +4,39 @@ Everything in the **Options** menu. Settings are remembered between sessions.
 
 ## Themes
 
-**View > Theme** changes how Mutant Video Producer looks, at once, and remembers it:
+**View > Theme** changes how Mutant Video Producer looks, at once, and remembers it. Move the mouse over a theme in
+the menu to see it straight away; leave the menu without clicking one and the theme you had comes back.
 
 | Theme | Look |
 |---|---|
+| **Modern** | |
 | Classic | Neutral dark grey with blue accents (the original look). |
 | Neon Grid | Cyberpunk: violet-black with hot magenta and electric cyan. |
 | Night City | Cyberpunk: near-black with acid yellow, red and cyan, like a heads-up display. |
 | Synthwave Sunset | Deep purple with orange and pink, like an '80s poster. The theme a new install starts with. |
-| Terminal | Black with green phosphor text and amber highlights; monospaced type, square corners and green outlines everywhere. |
-| Amber Monitor | Terminal's amber twin: an amber phosphor screen, white-hot for whatever is on. |
-| DOS Blue | A text-mode program: bright blue, a grey menu bar, cyan double-line boxes and yellow for whatever is on. |
-| Teletext | Black with the bold primaries of a TV text page: a blue menu bar, cyan outlines and yellow for whatever is on. |
 | Arctic | Cool blue-grey with frosty accents: calm and low-contrast for long sessions. |
 | Studio Light | A light theme for daytime and bright rooms. |
-| Ninety-Five | A mid-90s desktop, like Windows 95: silver grey, raised and sunken 3D edges, navy for what's picked. |
-| Luna | An early-2000s desktop, like Windows XP: beige panels, a blue menu bar, rounded buttons that glow orange. |
-| Platinum | A late-90s desktop, like Mac OS 9: light grey, rounded buttons with black outlines, lavender for what's picked. |
+| **Retro** | |
+| Terminal | Black with green phosphor text and amber highlights; monospaced type, square corners and green outlines everywhere. |
+| Amber Monitor | Terminal's amber twin: an amber phosphor screen, white-hot for whatever is on. |
+| DOS Blue | A text-mode program: bright blue, a grey menu bar and menus, cyan double-line boxes and yellow for whatever is on. |
+| Teletext | Black with the bold primaries of a TV text page: a blue menu bar, cyan outlines and yellow for whatever is on. |
+| **Old desktops** | |
+| Ninety-Five | Like Windows 95: silver grey, raised and sunken 3D edges, navy for what's picked. |
+| Luna | Like Windows XP: beige panels, a blue menu bar, rounded buttons that glow orange, green ticks. |
+| Platinum | Like Mac OS 9: light grey, rounded buttons with black outlines, violet and lavender for what's picked. |
+| Workbench | Like AmigaOS 1.3: blue, white, black and orange, with raised and sunken edges. |
+| Workstation | Like NeXTSTEP: greys, a black menu bar, crisp raised edges, white for what's picked. |
+| Tracker | Like BeOS: soft greys, with a yellow tab on whatever is open or on. |
 
-A theme colours the window, the timeline (tracks, events, the cursor and playhead, meters), the
-device chain and knobs, the Live tab's pads and scenes, and the help window. The retro themes (Terminal, Amber
-Monitor, DOS Blue, Teletext, Ninety-Five, Luna and Platinum) also change the type and the shape of buttons, tabs and
-boxes, with small type so more fits in the window. Your footage,
+A theme colours the window, the timeline (tracks, events, the cursor and playhead, meters), the device chain and
+knobs, the Live tab's pads and scenes, and the help window. The retro themes and the old desktops also change the
+type and the shape of buttons, tabs, menus, number boxes and tick boxes, with small type so more fits in the window.
+The timecode clock takes the theme's colour too, unless you choose one of its own (right-click it). Your footage,
 thumbnails and effect previews are never tinted, and tooltips stay black on pale yellow.
+
+**View > Text Size** sets the size of the words everywhere: **The Theme's Own** (small for the retro themes and old
+desktops, normal for the rest), **Small** (more fits in the window), **Normal** or **Large**.
 
 ## AI and Live
 

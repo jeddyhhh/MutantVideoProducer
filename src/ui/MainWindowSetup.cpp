@@ -477,8 +477,7 @@ void MainWindow::createActions()
     auto heading = [](QMenu* menu, const QString& text) {
         auto* label = new QLabel(text.toUpper());
         label->setObjectName(QStringLiteral("menuHeading"));
-        label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-size: 8pt; font-weight: bold; padding: 7px 12px 3px 12px; }")
-                                 .arg(theme::c().dim.name()));
+        label->setStyleSheet(QStringLiteral("QLabel { font-size: 8pt; font-weight: bold; padding: 7px 12px 3px 12px; }")); // (its colour: the theme's)
         auto* action = new QWidgetAction(menu);
         action->setDefaultWidget(label);
         action->setEnabled(false); // (skipped by the mouse and the keyboard)
@@ -628,12 +627,44 @@ void MainWindow::createActions()
     themes->setObjectName(QStringLiteral("themeMenu"));
     auto* themeGroup = new QActionGroup(themes);
     for (const theme::Colors& t : theme::themes()) {
+        const QLatin1String id(t.id);
+        if (id == QLatin1String("classic"))
+            heading(themes, tr("Modern"));
+        else if (id == QLatin1String("terminal"))
+            heading(themes, tr("Retro"));
+        else if (id == QLatin1String("ninetyfive"))
+            heading(themes, tr("Old desktops"));
         QAction* a = themes->addAction(tr(t.name));
         a->setCheckable(true);
         a->setChecked(&t == &theme::c());
         a->setData(QString::fromLatin1(t.id));
         themeGroup->addAction(a);
         connect(a, &QAction::triggered, this, [id = QString::fromLatin1(t.id)] { theme::apply(*qApp, id); });
+    }
+    // A theme under the mouse shows at once; leaving the menu without picking one goes back to the saved one.
+    connect(themes, &QMenu::hovered, this, [](QAction* a) {
+        if (const QString id = a->data().toString(); !id.isEmpty() && id != QLatin1String(theme::c().id))
+            theme::apply(*qApp, id, false);
+    });
+    connect(themes, &QMenu::aboutToHide, this, [] {
+        QTimer::singleShot(0, qApp, [] { // (after a pick, which saves it)
+            if (QSettings().value(QStringLiteral("ui/theme")).toString() != QLatin1String(theme::c().id))
+                theme::apply(*qApp);
+        });
+    });
+    QMenu* textSize = view->addMenu(tr("Text &Size"));
+    textSize->setObjectName(QStringLiteral("textSizeMenu"));
+    auto* sizeGroup = new QActionGroup(textSize);
+    for (const auto& [key, name] : {std::pair{"", QT_TR_NOOP("The Theme's Own")}, std::pair{"small", QT_TR_NOOP("Small")},
+                                    std::pair{"normal", QT_TR_NOOP("Normal")}, std::pair{"large", QT_TR_NOOP("Large")}}) {
+        QAction* a = textSize->addAction(tr(name));
+        a->setCheckable(true);
+        a->setChecked(QSettings().value(QStringLiteral("ui/textSize")).toString() == QLatin1String(key));
+        sizeGroup->addAction(a);
+        connect(a, &QAction::triggered, this, [k = QString::fromLatin1(key)] {
+            QSettings().setValue(QStringLiteral("ui/textSize"), k);
+            theme::apply(*qApp);
+        });
     }
     heading(view, tr("Windows and overlays"));
     view->addAction(act(tr("Audio &Mixer..."), QKeySequence(QStringLiteral("Ctrl+Shift+M")), [this] { showMixer(); }));

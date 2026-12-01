@@ -29,7 +29,8 @@ cameras). Its options:
 - `--trigger effectBuilder --effect-file <file.mvpfx>` opens the Effect Builder on that effect (add
   `--grab NodeEffectEditor` to save its window; `--graph-zoom <z>` shows the graph at that zoom, centred).
 - `--trigger <name>` clicks a button or runs an action by object name, or runs a menu command by its words
-  (`--trigger "Record Voice-Over"`); `--grab <name>` also saves one widget or dialog by object or class name
+  (`--trigger "Record Voice-Over"`); `--menu <title>` also saves that menu open as `<shot>_menu.png` (e.g. `--menu Edit`);
+  `--grab <name>` also saves one widget or dialog by object or class name
   (`<shot>_<name>.png`).
 
 Review each capture before committing it. The pictures in `docs/screenshots` itself (used by the User Guide) and the

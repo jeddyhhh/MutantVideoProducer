@@ -107,6 +107,9 @@ int main(int argc, char** argv)
     const QStringList effectFile = takeAll(QStringLiteral("--effect-file"));
     const QStringList graphZoom = takeAll(QStringLiteral("--graph-zoom")); // (and its graph at this zoom, centred)
     const QStringList grabs = takeAll(QStringLiteral("--grab"));
+    // --menu <title>: also saves that menu (a menu bar's or a submenu, e.g. "Theme") open, its 4th entry under the
+    // mouse, as <screenshot>_menu.png
+    const QStringList menus = takeAll(QStringLiteral("--menu"));
     const QStringList delays = takeAll(QStringLiteral("--delay"));
     const QStringList themeId = takeAll(QStringLiteral("--theme")); // a theme by id, e.g. for screenshots of it
     const QStringList modeTab = takeAll(QStringLiteral("--mode"));   // --mode <n>: the workspace tab (0 Editor, 1 Live, 2 Deliver)
@@ -481,6 +484,19 @@ int main(int argc, char** argv)
                     if (w->isVisible() && (w->objectName() == name || QLatin1String(w->metaObject()->className()) == name)) {
                         w->grab().save(QFileInfo(screenshot).dir().filePath(QFileInfo(screenshot).completeBaseName() + QLatin1Char('_') + name
                                                                              + QStringLiteral(".png")));
+                        break;
+                    }
+            for (const QString& title : menus)
+                for (QMenu* m : window.findChildren<QMenu*>())
+                    if (m->title().remove(QLatin1Char('&')).compare(title, Qt::CaseInsensitive) == 0) {
+                        m->setAttribute(Qt::WA_DontShowOnScreen, true);
+                        m->popup(window.mapToGlobal(QPoint(0, 0)));
+                        int enabled = 0;
+                        for (QAction* a : m->actions())
+                            if (a->isEnabled() && !a->isSeparator() && ++enabled == 4)
+                                m->setActiveAction(a);
+                        m->grab().save(QFileInfo(screenshot).dir().filePath(QFileInfo(screenshot).completeBaseName() + QStringLiteral("_menu.png")));
+                        m->hide();
                         break;
                     }
             if (exportDlg)

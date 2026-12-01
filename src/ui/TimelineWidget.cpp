@@ -58,7 +58,7 @@ TimelineWidget::TimelineWidget(Project* project, MediaCache* cache, QWidget* par
     // (A fresh install: seven segments in neon green. A colour set back to the theme's is kept as "".)
     m_clockStyle = std::clamp(settings.value(Profiles::instance().settingsKey(QStringLiteral("timeline/clockStyle")), int(ClockSegment)).toInt(), 0,
                               ClockStyles - 1);
-    m_clockColor = QColor(settings.value(Profiles::instance().settingsKey(QStringLiteral("timeline/clockColor")), QStringLiteral("#39ff14")).toString());
+    m_clockColor = QColor(settings.value(Profiles::instance().settingsKey(QStringLiteral("timeline/clockColor"))).toString()); // (none: the theme's colour)
 
     m_session = m_project->snapshot()->session;
     connect(m_project, &Project::changed, this, [this] {

@@ -66,8 +66,18 @@ void TimelineWidget::paintMarkers(QPainter& p)
         p.fillRect(QRectF(x0, bar.top(), 2, bar.height()), c);
         p.fillRect(QRectF(x1 - 2, bar.top(), 2, bar.height()), c);
         p.setPen(c.lighter(150));
-        const double tx = std::max(x0, double(kHeaderWidth)) + 5;
-        p.drawText(QRectF(tx, r.top(), std::max(0.0, x1 - tx - 4), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
+        double tx = std::max(x0, double(kHeaderWidth)) + 5;
+        // A marker at the region's start (a chapter's, often with the same name) covers the start of the bar: the
+        // name goes after it, or not at all when the marker already says it.
+        bool named = false;
+        for (const Marker& pm : markers)
+            if (!pm.isRegion() && std::abs(timeToX(pm.time) - x0) < 2) {
+                const QString pl = markerLabel(pm);
+                named = named || (!pm.name.isEmpty() && (m.name.endsWith(pm.name) || pm.name.endsWith(m.name)));
+                tx = std::max(tx, x0 + std::min(160, fm.horizontalAdvance(pl) + 8) + 4);
+            }
+        if (!named)
+            p.drawText(QRectF(tx, r.top(), std::max(0.0, x1 - tx - 4), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
                    fm.elidedText(markerLabel(m), Qt::ElideRight, int(std::max(0.0, x1 - tx - 4))));
     }
     for (const Marker& m : markers) {

@@ -6,9 +6,22 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
-- **Six new themes** (View > Theme), all with small type so more fits in the window. Three more in the style of
-  Terminal: **Amber Monitor**, **DOS Blue** and **Teletext**. Three like the desktops of old: **Ninety-Five** (3D grey,
-  like Windows 95), **Luna** (blue and beige, like Windows XP) and **Platinum** (light grey, like Mac OS 9).
+- **Nine new themes** (View > Theme), all with small type so more fits in the window. Three more in the style of
+  Terminal: **Amber Monitor**, **DOS Blue** and **Teletext**. Six like the desktops of old: **Ninety-Five** (3D grey,
+  like Windows 95), **Luna** (blue and beige, like Windows XP), **Platinum** (light grey, like Mac OS 9),
+  **Workbench** (blue and orange, like AmigaOS 1.3), **Workstation** (greys, like NeXTSTEP) and **Tracker** (grey with
+  yellow tabs, like BeOS). Their menus, number boxes, tick boxes and option buttons match.
+- **View > Text Size**: the theme's own, Small, Normal or Large, everywhere.
+- **View > Theme** shows a theme as soon as the mouse is over it, and has headings: Modern, Retro and Old desktops.
+
+### Changed
+
+- **The timecode clock** takes the theme's colour unless you have chosen one for it (it was always green).
+
+### Fixed
+
+- **Chapter names** on the marker bar no longer show twice, half hidden behind the chapter's marker.
+- **Menu headings** change colour with the theme (they kept the colour of the theme MVP started with).
 
 ## 1.2.1 (2026-12-01)
 

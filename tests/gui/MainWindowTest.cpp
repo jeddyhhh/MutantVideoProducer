@@ -2619,7 +2619,8 @@ int MainWindow::runEditorTest(QStringList& log)
         theme::apply(*qApp, before);
         int menuEntries = 0;
         for (QMenu* m : findChildren<QMenu*>(QStringLiteral("themeMenu")))
-            menuEntries = int(m->actions().size());
+            for (QAction* a : m->actions())
+                menuEntries += a->isCheckable() ? 1 : 0; // (not the headings)
         check(wrong.isEmpty() && iconRedrawn && menuEntries == int(theme::themes().size())
                   && qApp->palette().color(QPalette::Window) == theme::c().window,
               QStringLiteral(
