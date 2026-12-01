@@ -158,7 +158,8 @@ node effects, write and voice dialogue, caption, mix and render, all visible on 
 
 ![Four themes: Terminal, Night City, Arctic and Studio Light](docs/screenshots/readme/themes.png)
 
-Seven themes (**Synthwave Sunset**, **Neon Grid**, **Night City**, **Terminal**, **Classic**, **Arctic** and
+Thirteen themes, from **Synthwave Sunset**, **Neon Grid** and **Night City** to the retro **Terminal**, **Amber Monitor**,
+**DOS Blue** and **Teletext** and the old desktops of **Ninety-Five**, **Luna** and **Platinum** (plus **Classic**, **Arctic** and
 **Studio Light**), your own keyboard shortcuts, profiles with their own home folders, and GPU acceleration for the
 preview, effects, Live and renders, with a CPU fallback. See [Options](docs/options.md) and
 [GPU acceleration](docs/gpu-acceleration.md).

@@ -86,7 +86,7 @@ QIcon waveIcon(const Waveform& wave)
     const double cy = kIconH / 2.0, half = kIconH / 2.0 - 4;
     p.setPen(QColor(0, 0, 0, 60));
     p.drawLine(QPointF(0, cy), QPointF(kIconW, cy));
-    p.setPen(theme::c().waveform);
+    p.setPen(theme::c().dark ? theme::c().waveform : theme::c().audioClip); // (waveform is pale: drawn on audio events)
     const size_t n = wave.buckets();
     for (int x = 0; x < kIconW; ++x) {
         const size_t b0 = n * size_t(x) / kIconW, b1 = std::max(b0 + 1, n * size_t(x + 1) / kIconW);

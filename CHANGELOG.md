@@ -2,6 +2,14 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## Unreleased
+
+### Added
+
+- **Six new themes** (View > Theme), all with small type so more fits in the window. Three more in the style of
+  Terminal: **Amber Monitor**, **DOS Blue** and **Teletext**. Three like the desktops of old: **Ninety-Five** (3D grey,
+  like Windows 95), **Luna** (blue and beige, like Windows XP) and **Platinum** (light grey, like Mac OS 9).
+
 ## 1.2.1 (2026-12-01)
 
 ### Added

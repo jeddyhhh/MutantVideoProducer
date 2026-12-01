@@ -36,7 +36,8 @@ struct Colors {
     QColor graphicsClip = QColor(0x7a4fd8); // graphics overlays and waveforms: violet in every theme
 };
 
-// Classic, Neon Grid, Night City, Synthwave Sunset, Terminal, Arctic, Studio Light.
+// Classic, Neon Grid, Night City, Synthwave Sunset, Terminal, Amber Monitor, DOS Blue, Teletext, Arctic, Studio Light,
+// Ninety-Five, Luna, Platinum.
 const std::vector<Colors>& themes();
 // The theme in use.
 const Colors& c();

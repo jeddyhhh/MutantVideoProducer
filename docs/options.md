@@ -13,11 +13,19 @@ Everything in the **Options** menu. Settings are remembered between sessions.
 | Night City | Cyberpunk: near-black with acid yellow, red and cyan, like a heads-up display. |
 | Synthwave Sunset | Deep purple with orange and pink, like an '80s poster. The theme a new install starts with. |
 | Terminal | Black with green phosphor text and amber highlights; monospaced type, square corners and green outlines everywhere. |
+| Amber Monitor | Terminal's amber twin: an amber phosphor screen, white-hot for whatever is on. |
+| DOS Blue | A text-mode program: bright blue, a grey menu bar, cyan double-line boxes and yellow for whatever is on. |
+| Teletext | Black with the bold primaries of a TV text page: a blue menu bar, cyan outlines and yellow for whatever is on. |
 | Arctic | Cool blue-grey with frosty accents: calm and low-contrast for long sessions. |
 | Studio Light | A light theme for daytime and bright rooms. |
+| Ninety-Five | A mid-90s desktop, like Windows 95: silver grey, raised and sunken 3D edges, navy for what's picked. |
+| Luna | An early-2000s desktop, like Windows XP: beige panels, a blue menu bar, rounded buttons that glow orange. |
+| Platinum | A late-90s desktop, like Mac OS 9: light grey, rounded buttons with black outlines, lavender for what's picked. |
 
 A theme colours the window, the timeline (tracks, events, the cursor and playhead, meters), the
-device chain and knobs, the Live tab's pads and scenes, and the help window. Your footage,
+device chain and knobs, the Live tab's pads and scenes, and the help window. The retro themes (Terminal, Amber
+Monitor, DOS Blue, Teletext, Ninety-Five, Luna and Platinum) also change the type and the shape of buttons, tabs and
+boxes, with small type so more fits in the window. Your footage,
 thumbnails and effect previews are never tinted, and tooltips stay black on pale yellow.
 
 ## AI and Live
