@@ -38,12 +38,13 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSlider>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
 
-constexpr int kIconW = 112;
-constexpr int kIconH = 63;
+constexpr int kIconW = 160; // (drawn for Large Icons; the smaller views scale it down)
+constexpr int kIconH = 90;
 
 QIcon placeholderIcon(bool audio)
 {
@@ -66,13 +67,13 @@ QIcon thumbIcon(const QImage& img, bool proxyBadge)
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(40, 140, 220));
-        p.drawRoundedRect(QRectF(kIconW - 17, 3, 14, 13), 3, 3);
+        p.drawRoundedRect(QRectF(kIconW - 24, 4, 20, 18), 4, 4);
         QFont f = p.font();
-        f.setPixelSize(10);
+        f.setPixelSize(14);
         f.setBold(true);
         p.setFont(f);
         p.setPen(Qt::white);
-        p.drawText(QRectF(kIconW - 17, 3, 14, 13), Qt::AlignCenter, QStringLiteral("P"));
+        p.drawText(QRectF(kIconW - 24, 4, 20, 18), Qt::AlignCenter, QStringLiteral("P"));
     }
     return QIcon(pm);
 }
@@ -107,21 +108,14 @@ QString stars(int n)
 } // namespace
 
 MediaBin::MediaBin(Project* project, MediaCache* cache, QWidget* parent)
-    : QListWidget(parent), m_project(project), m_cache(cache)
+    : FileList(View::MediumIcons, Name, Qt::AscendingOrder, parent), m_project(project), m_cache(cache)
 {
-    setViewMode(QListView::IconMode);
-    setIconSize(QSize(kIconW, kIconH));
-    setGridSize(QSize(kIconW + 24, kIconH + 40));
-    setResizeMode(QListView::Adjust);
-    setMovement(QListView::Static);
-    setWordWrap(true);
     setSelectionMode(QAbstractItemView::ExtendedSelection);
     setDragEnabled(true);
     setAcceptDrops(true);
     setDropIndicatorShown(false);
     setDragDropMode(QAbstractItemView::DragDrop);
     setDefaultDropAction(Qt::CopyAction);
-    setUniformItemSizes(true);
 
     connect(m_project, &Project::mediaChanged, this, &MediaBin::rebuild);
     connect(m_cache, &MediaCache::updated, this, &MediaBin::refreshIcons);
@@ -148,19 +142,27 @@ void MediaBin::rebuild()
     QSet<QString> selectedPaths;
     for (auto* it : selectedItems()) if (!it->data(Qt::UserRole).toInt()) selectedPaths.insert(it->data(Qt::UserRole + 2).toString());
     clear();
-    // By folder, then name.
     std::vector<std::shared_ptr<const MediaItem>> list;
     for (const auto& [id, media] : m_project->media())
         if (m_origin.isEmpty() || media->origin == m_origin) list.push_back(media);
-    std::stable_sort(list.begin(), list.end(), [](const auto& a, const auto& b) {
-        return std::make_pair(a->folder.toLower(), a->displayName().toLower()) < std::make_pair(b->folder.toLower(), b->displayName().toLower());
-    });
     for (const auto& media : list) {
         QString text = media->displayName();
         if (media->rating)
             text += QLatin1Char('\n') + stars(media->rating);
-        auto* item = new QListWidgetItem(text, this);
+        auto* item = newItem(QIcon(), text);
+        addItem(item);
         item->setData(Qt::UserRole, media->id);
+        const MediaInfo& info = media->info;
+        FileDetails d;
+        d.name = media->rating ? media->displayName() + QStringLiteral("  ") + stars(media->rating) : media->displayName();
+        d.type = typeText(!info.ok() ? QString() : info.isStill ? tr("Picture") : info.hasVideo() ? tr("Video") : tr("Audio"), media->path);
+        d.length = info.ok() && !info.isStill && info.duration > 0 ? info.duration : -1;
+        if (info.hasVideo()) {
+            d.width = info.video.front().width;
+            d.height = info.video.front().height;
+        }
+        std::tie(d.size, d.modified) = stat(media->path);
+        FileList::setDetails(item, d);
         QString details = media->info.summary();
         if (!media->folder.isEmpty())
             details += tr("\nFolder: %1").arg(media->folder);
@@ -184,13 +186,17 @@ void MediaBin::rebuild()
             if (!m_origin.isEmpty() && record.value("origin").toString() != m_origin) continue;
             const bool inProject = projectPaths.contains(Profiles::libraryKey(path));
             if (inProject) continue;
-            auto* it = new QListWidgetItem(QFileInfo(path).fileName(), this);
+            auto* it = newItem(QIcon(), QFileInfo(path).fileName());
+            addItem(it);
             it->setData(Qt::UserRole, 0); it->setData(Qt::UserRole + 2, path); it->setData(Qt::UserRole + 3, record);
+            FileDetails d;
+            d.name = QFileInfo(path).fileName();
+            d.type = typeText(QString(), path);
+            std::tie(d.size, d.modified) = stat(path);
+            FileList::setDetails(it, d);
             it->setSelected(selectedPaths.contains(path));
             it->setIcon(placeholderIcon(false)); it->setToolTip(tr("Profile library: %1\nDouble-click or drag to import into this project.").arg(QDir::toNativeSeparators(path)));
-            auto known = m_exists.find(path); // (looked up once: the library can hold thousands of files on slow drives)
-            if (known == m_exists.end()) known = m_exists.insert(path, QFileInfo::exists(path));
-            if (!*known) { it->setForeground(theme::c().bad); it->setText(it->text() + tr(" (offline)")); }
+            if (d.size < 0) { it->setForeground(theme::c().bad); it->setText(it->text() + tr(" (offline)")); }
         }
     }
     if (m_folderBox) { // the folders to choose from
@@ -201,8 +207,19 @@ void MediaBin::rebuild()
             m_folderBox->addItem(f, f);
         m_folderBox->setCurrentIndex(std::max(0, m_folderBox->findData(m_folder)));
     }
+    resort();
     applyFilter();
     refreshIcons();
+}
+
+const std::pair<qint64, QDateTime>& MediaBin::stat(const QString& path)
+{
+    auto it = m_stat.find(path);
+    if (it == m_stat.end()) {
+        const QFileInfo fi(path);
+        it = m_stat.insert(path, {fi.exists() ? fi.size() : -1, fi.exists() ? fi.lastModified() : QDateTime()});
+    }
+    return *it;
 }
 
 QStringList MediaBin::folders() const
@@ -223,10 +240,11 @@ void MediaBin::setSharedProfile(bool enabled) { m_sharedProfile = enabled; rebui
 
 void MediaBin::showEvent(QShowEvent* e)
 {
-    QListWidget::showEvent(e);
-    if (m_sharedProfile && !m_exists.isEmpty()) { // files may have come back or gone while it was hidden
-        m_exists.clear();
-        rebuild();
+    FileList::showEvent(e);
+    if (!m_stat.isEmpty()) { // files may have come back, gone or changed while it was hidden
+        m_stat.clear();
+        if (m_sharedProfile)
+            rebuild();
     }
 }
 
@@ -298,6 +316,7 @@ QWidget* MediaBin::createFilterBar()
     h->addWidget(search, 1);
     h->addWidget(m_folderBox);
     h->addWidget(rating);
+    h->addWidget(createViewButton());
     auto update = [this, search, rating] { setFilter(search->text(), m_folderBox->currentData().toString(), rating->currentData().toInt()); };
     connect(search, &QLineEdit::textChanged, this, update);
     connect(m_folderBox, qOverload<int>(&QComboBox::activated), this, update);

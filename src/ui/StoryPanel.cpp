@@ -12,6 +12,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QGridLayout>
 #include <QVBoxLayout>
 
 StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, QWidget* parent)
@@ -22,6 +23,7 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
     outer->setContentsMargins(0, 0, 0, 0);
     auto* scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); // (everything below fits a narrow panel)
     outer->addWidget(scroll);
     auto* body = new QWidget;
     auto* layout = new QVBoxLayout(body);
@@ -35,6 +37,7 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
     layout->addWidget(m_chapters);
     connect(m_chapters, &QListWidget::currentRowChanged, this, [this] { loadChapter(); });
     auto* form = new QFormLayout;
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows); // (a field under its label when the panel is narrow)
     layout->addLayout(form);
     m_name = new QLineEdit;
     m_name->setObjectName("chapterName");
@@ -54,17 +57,22 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
     m_listening = seconds(tr("Listening only"), 10);
     m_listening->setObjectName("chapterListening");
     m_media = new QComboBox;
+    m_media->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_media->setMinimumContentsLength(12);
     form->addRow(tr("Footage / music for a new chapter"), m_media);
     m_sourceIn = seconds(tr("Source starts at"), 0);
     m_script = new QPlainTextEdit;
     m_script->setObjectName("chapterScript");
     m_script->setPlaceholderText(tr("Write the commentary here. Listening time remains free of narration."));
     layout->addWidget(m_script, 1);
-    auto* row = new QHBoxLayout;
-    layout->addLayout(row);
+    // The buttons two to a row, so the panel fits next to the preview.
+    auto* buttons = new QGridLayout;
+    layout->addLayout(buttons);
+    int placed = 0;
     auto button = [&](const QString& text, std::function<void()> action) {
         auto* b = new QPushButton(text);
-        row->addWidget(b);
+        buttons->addWidget(b, placed / 2, placed % 2);
+        ++placed;
         connect(b, &QPushButton::clicked, this, std::move(action));
         return b;
     };
@@ -117,8 +125,6 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
             }
         }
     });
-    row = new QHBoxLayout;
-    layout->addLayout(row);
     button(tr("Assign selected clips"), [this] {
         Timeline tl = m_project->timeline();
         QString error;
@@ -152,8 +158,6 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
         else
             report(error);
     });
-    row = new QHBoxLayout;
-    layout->addLayout(row);
     button(tr("Generate chapter voice..."), [this] {
         if (!saveChapter())
             return;
@@ -206,10 +210,10 @@ void StoryPanel::refresh()
     m_chapters->clear();
     for (auto value : m_project->timeline().chapters) {
         auto c = value.toObject();
-        auto* item = new QListWidgetItem(QStringLiteral("%1   (%2 s speech + %3 s listening)")
+        auto* item = new QListWidgetItem(tr("%1   (%2 s speech + %3 s listening)")
                                              .arg(c["name"].toString())
-                                             .arg(c["narration"].toString().toLongLong() / double(kUsPerSecond))
-                                             .arg(c["listening"].toString().toLongLong() / double(kUsPerSecond)),
+                                             .arg(c["narration"].toString().toLongLong() / double(kUsPerSecond), 0, 'f', 1)
+                                             .arg(c["listening"].toString().toLongLong() / double(kUsPerSecond), 0, 'f', 1),
                                          m_chapters);
         item->setData(Qt::UserRole, c["id"].toInt());
         if (c["id"].toInt() == selected)

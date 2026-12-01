@@ -39,11 +39,11 @@ The blur's **Horizontal** and **Vertical** values are orange: they have keyframe
 2. Click *Glow* to see its devices. Change the chain's blend mode from *Screen* to *Add*.
 3. Solo *Mono*: only that chain shows. Un-solo it.
 4. Turn the rack's **Dry/Wet** down to mix the original back in.
-5. Drag **Vignette** from the Video FX tab onto the rack's chain list: a third chain starts.
+5. Drag **Vignette** from the Video FX list onto the rack's chain list: a third chain starts.
 
 ## 4. Presets
 
-1. In the Video FX tab, expand **Curves** and drag **Faded Film** onto the first event.
+1. In the Video FX list, expand **Curves** and drag **Faded Film** onto the first event.
 2. Click the **≡** button on the new device and choose another preset.
 3. Choose **≡ > Save as Preset...** to keep your own settings, and **Save Chain** (above the chain) to keep the whole chain.
 

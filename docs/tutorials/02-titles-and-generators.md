@@ -45,7 +45,7 @@ backgrounds, overlays, shapes, and keyframing a title.
 ## 5. Backgrounds
 
 1. Click the *Retro grid* background and change its **Grid color** and **Speed**.
-2. Open the **Generators** tab. Drag **Plasma (fire)** onto the Backgrounds track, over the gradient.
+2. Open the **Effects** tab and click **Generators** along its top. Drag **Plasma (fire)** onto the Backgrounds track, over the gradient.
    Plasma and the gradient overlap, so they crossfade.
 3. Press **Ctrl+Z** to undo it.
 
@@ -62,7 +62,7 @@ The heart moves and spins because its **Position X** and **Rotation** have keyfr
 ## 7. Add your own
 
 1. Put the cursor at 30 seconds and press **Ctrl+T**: a title appears.
-2. From the Generators tab, drag **Letterbox 2.39:1** onto the Overlays track: cinema bars slide in.
+2. From the Generators list, drag **Letterbox 2.39:1** onto the Overlays track: cinema bars slide in.
 3. Drag **Shape: arrow** onto the Overlays track and drag it on the preview to point at something.
 
 ## Next

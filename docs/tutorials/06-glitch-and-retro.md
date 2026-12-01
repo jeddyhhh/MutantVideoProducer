@@ -32,7 +32,7 @@ Every glitch effect has **Mix** and **Apply to**.
 ## 3. Broken VGS
 
 1. Click the *NES* event.
-2. In the Video FX tab, open **Broken VGS > Nintendo NES (Famicom)** and drag another
+2. In the Video FX list, open **Broken VGS > Nintendo NES (Famicom)** and drag another
    NES glitch onto the event.
 3. Change **Console Look** to leave out the console's resolution and colours and keep just the glitch.
 4. Raise **Intensity**, and change the **Seed** for a different pattern.
@@ -40,7 +40,7 @@ Every glitch effect has **Mix** and **Apply to**.
 
 ## 4. Presets
 
-1. Expand **Pixel Sort** in the Video FX tab and drag **Melting Highlights** onto an event.
+1. Expand **Pixel Sort** in the Video FX list and drag **Melting Highlights** onto an event.
 2. Open **Preset Chains > Glitch** and drag **Datamosh Trip** onto another.
 
 ## 5. Mix and match

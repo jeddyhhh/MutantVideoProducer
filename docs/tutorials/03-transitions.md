@@ -24,7 +24,7 @@ Press **Space** and watch them all. Each event shows its transition's name on th
 
 ## 3. Swap a transition
 
-1. Open the **Transitions** tab (top left).
+1. Open the **Effects** tab (top left) and click **Transitions** along its top.
 2. Drag **Film Burn** onto the overlap of any two events. It replaces the transition there.
 3. Or right-click the later event > **Transition In** and pick one from the menu. The menu shows the
    current one.

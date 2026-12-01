@@ -14,7 +14,9 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -22,11 +24,12 @@
 #include <QPointer>
 #include <QProcess>
 #include <QThreadPool>
+#include <QToolButton>
 #include <QUrl>
 
 namespace {
 constexpr int kPathRole = Qt::UserRole;
-constexpr int kIconW = 128, kIconH = 72;
+constexpr int kIconW = 160, kIconH = 90; // (drawn for Large Icons; the smaller views scale it down)
 
 QIcon placeholder()
 {
@@ -38,22 +41,13 @@ QIcon placeholder()
     return QIcon(pm);
 }
 
-QString liveDuration(TimeUs us)
-{
-    const int64_t s = (us + kUsPerSecond / 2) / kUsPerSecond;
-    return s >= 3600 ? QStringLiteral("%1:%2:%3").arg(s / 3600).arg((s / 60) % 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'))
-                     : QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0'));
-}
 } // namespace
 
-LiveClipsBrowser::LiveClipsBrowser(QWidget* parent) : QListWidget(parent)
+LiveClipsBrowser::LiveClipsBrowser(QWidget* parent) : FileList(View::Tiles, Modified, Qt::DescendingOrder, parent) // (newest first)
 {
-    setIconSize(QSize(kIconW, kIconH));
     setDragEnabled(true);
     setDragDropMode(QAbstractItemView::DragOnly);
     setSelectionMode(QAbstractItemView::ExtendedSelection);
-    setSpacing(2);
-    setWordWrap(true);
     setToolTip(tr("Clips recorded and screenshots taken on the Live tab: drag onto the timeline, or double-click to add at the cursor"));
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(400);
@@ -103,12 +97,46 @@ void LiveClipsBrowser::refresh()
         const QString& p = wanted[i];
         if (have.contains(p))
             continue;
-        auto* it = new QListWidgetItem(placeholder(), QFileInfo(p).completeBaseName());
+        const QFileInfo fi(p);
+        auto* it = newItem(placeholder(), fi.completeBaseName());
         it->setData(kPathRole, p);
         it->setToolTip(QDir::toNativeSeparators(p));
-        insertItem(i, it);
+        FileDetails d;
+        d.name = fi.completeBaseName();
+        d.type = typeText(QString(), p);
+        d.size = fi.size();
+        d.modified = fi.lastModified();
+        setDetails(it, d);
+        addItem(it);
         loadDetails(p);
     }
+    resort();
+    applyFilter();
+    viewport()->update();
+}
+
+QWidget* LiveClipsBrowser::createFilterBar()
+{
+    auto* bar = new QWidget;
+    auto* h = new QHBoxLayout(bar);
+    h->setContentsMargins(2, 2, 2, 2);
+    auto* search = new QLineEdit;
+    search->setObjectName(QStringLiteral("liveClipsSearch"));
+    search->setPlaceholderText(tr("Search"));
+    search->setClearButtonEnabled(true);
+    connect(search, &QLineEdit::textChanged, this, [this](const QString& text) {
+        m_search = text.trimmed();
+        applyFilter();
+    });
+    h->addWidget(search, 1);
+    h->addWidget(createViewButton());
+    return bar;
+}
+
+void LiveClipsBrowser::applyFilter()
+{
+    for (int i = 0; i < count(); ++i)
+        item(i)->setHidden(!m_search.isEmpty() && !QFileInfo(item(i)->data(kPathRole).toString()).completeBaseName().contains(m_search, Qt::CaseInsensitive));
     viewport()->update();
 }
 
@@ -147,10 +175,22 @@ void LiveClipsBrowser::loadDetails(const QString& path)
                 if (info.ok() && info.isStill)
                     detail = tr("Still  ·  %1x%2").arg(info.video.front().width).arg(info.video.front().height);
                 else if (info.ok() && info.hasVideo())
-                    detail = QStringLiteral("%1  ·  %2x%3").arg(liveDuration(info.duration)).arg(info.video.front().width).arg(info.video.front().height);
+                    detail = QStringLiteral("%1  ·  %2x%3").arg(lengthText(info.duration)).arg(info.video.front().width).arg(info.video.front().height);
                 else
                     detail = tr("unreadable: %1").arg(info.error);
                 it->setText(QFileInfo(path).completeBaseName() + QLatin1Char('\n') + detail);
+                const QFileInfo fi(path);
+                FileDetails d;
+                d.name = fi.completeBaseName();
+                d.type = typeText(!info.ok() ? QString() : info.isStill ? tr("Screenshot") : tr("Video"), path);
+                d.length = info.ok() && !info.isStill ? info.duration : -1;
+                if (info.ok() && info.hasVideo()) {
+                    d.width = info.video.front().width;
+                    d.height = info.video.front().height;
+                }
+                d.size = fi.size();
+                d.modified = fi.lastModified();
+                setDetails(it, d);
                 if (!thumb.isNull()) {
                     QPixmap pm(kIconW, kIconH);
                     pm.fill(Qt::black);
@@ -162,6 +202,8 @@ void LiveClipsBrowser::loadDetails(const QString& path)
                     it->setIcon(QIcon(pm));
                 }
             }
+            self->resort();
+            self->applyFilter();
         });
     });
 }
@@ -233,12 +275,13 @@ void LiveClipsBrowser::contextMenuEvent(QContextMenuEvent* e)
 
 void LiveClipsBrowser::paintEvent(QPaintEvent* e)
 {
-    QListWidget::paintEvent(e);
-    if (count() > 0)
-        return;
+    FileList::paintEvent(e);
+    for (int i = 0; i < count(); ++i)
+        if (!item(i)->isHidden())
+            return;
     QPainter p(viewport());
     p.setPen(theme::c().faint);
     p.drawText(viewport()->rect().adjusted(16, 16, -16, -16), Qt::AlignCenter | Qt::TextWordWrap,
-               tr("No live clips yet.\n\nOn the Live tab, press ● Rec to record what you see, or Screenshot for a still; "
+               count() ? tr("Nothing matches the search.") : tr("No live clips yet.\n\nOn the Live tab, press ● Rec to record what you see, or Screenshot for a still; "
                   "they show up here, ready to drag onto the timeline."));
 }

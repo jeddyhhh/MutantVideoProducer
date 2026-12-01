@@ -12,7 +12,7 @@ Generated events behave like any other event: trim, move, fade, add effects and 
 
 - **Ctrl+T** (**Insert > Text / Title**) puts a title at the cursor.
 - **Insert > Lower Third**, **Insert > Credits Roll** and **Insert > Solid Color** add those.
-- Or drag any preset from the **Generators** tab onto a video track, or double-click it to put it at
+- Or drag any preset from the **Generators** list (in the **Effects** tab) onto a video track, or double-click it to put it at
   the cursor.
 - A title dropped wholly inside a video event goes on the track above, so it shows over the picture.
 

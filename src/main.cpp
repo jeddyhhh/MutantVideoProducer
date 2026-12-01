@@ -27,6 +27,7 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMenu>
+#include "ui/FileList.h"
 #include <QSettings>
 #include <QSplitter>
 #include <QTabWidget>
@@ -110,6 +111,8 @@ int main(int argc, char** argv)
     // --menu <title>: also saves that menu (a menu bar's or a submenu, e.g. "Theme") open, its 4th entry under the
     // mouse, as <screenshot>_menu.png
     const QStringList menus = takeAll(QStringLiteral("--menu"));
+    // --file-view <n>: every list of files in that view (0 Large Icons ... 5 Tiles, as in FileList::View)
+    const QStringList fileView = takeAll(QStringLiteral("--file-view"));
     const QStringList delays = takeAll(QStringLiteral("--delay"));
     const QStringList themeId = takeAll(QStringLiteral("--theme")); // a theme by id, e.g. for screenshots of it
     const QStringList modeTab = takeAll(QStringLiteral("--mode"));   // --mode <n>: the workspace tab (0 Editor, 1 Live, 2 Deliver)
@@ -425,6 +428,11 @@ int main(int argc, char** argv)
             if (auto* search = exportDlg->findChild<QLineEdit*>(QStringLiteral("templateSearch")))
                 search->setText(*exportDialog);
     }
+    if (!fileView.isEmpty())
+        QTimer::singleShot(900, &window, [&window, v = fileView.front().toInt()] {
+            for (FileList* list : window.findChildren<FileList*>())
+                list->setView(FileList::View(v));
+        });
     for (const QString& name : triggers)
         QTimer::singleShot(800, &window, [&window, name] {
             // (by object name, or a menu command by its words: "Record Voice-Over")

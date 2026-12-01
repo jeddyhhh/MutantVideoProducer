@@ -1253,8 +1253,8 @@ ChainStrip::ChainStrip(DeviceChainView* view, ChainPath path, const EffectChain&
     }
     if (chain.empty()) {
         auto* hint = new QLabel(nested ? QObject::tr("Drop effects here")
-                                       : (view->isAudio() ? QObject::tr("Drag audio effects here from the Audio FX tab (or use Add)")
-                                                          : QObject::tr("Drag video effects here from the Video FX tab (or use Add)")));
+                                       : (view->isAudio() ? QObject::tr("Drag audio effects here from Effects > Audio FX (or use Add)")
+                                                          : QObject::tr("Drag video effects here from Effects > Video FX (or use Add)")));
         theme::style(hint, QStringLiteral("color: @faint; border: 1px dashed @line; padding: 12px;"));
         l->addWidget(hint, 0, Qt::AlignVCenter);
     }

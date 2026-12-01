@@ -48,7 +48,7 @@ When the thing you're masking changes shape:
 ## 6. Remove Background (your own footage)
 
 1. Import a clip or photo of a person and place it on a video track. Put something else on the track
-   below it: another clip, or an animated background from the Generators tab.
+   below it: another clip, or an animated background from the Generators list.
 2. Drag **Remove Background (AI)** (Video FX > Keying & Compositing) onto the person.
 3. **Background**: *Transparent*. The track below shows through around the person.
 4. Switch **Model** to *Quality (video matting)*: the edge follows hair more closely.

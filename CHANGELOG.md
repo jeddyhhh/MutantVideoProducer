@@ -13,13 +13,24 @@ What changed in each version of Mutant Video Producer. The newest is first.
   yellow tabs, like BeOS). Their menus, number boxes, tick boxes and option buttons match.
 - **View > Text Size**: the theme's own, Small, Normal or Large, everywhere.
 - **View > Theme** has headings: Modern, Retro and Old desktops.
+- **Views for the file tabs**: Project Media, Profile Media, From Live and From YouTube have a **View** button with
+  Large, Medium and Small Icons, List, Details (columns for name, type, length, resolution, size and date: click one
+  to sort) and Tiles, and **Sort By**. Ctrl + mouse wheel steps between the views; each tab remembers its own.
+- **From Live** has a search box.
+- **All the tabs** in the Editor's top-left panel are listed by the ▾ button at the end of its tab row.
 
 ### Changed
 
+- **Video FX, Audio FX, Transitions and Generators** are one **Effects** tab, picked with the buttons along its top
+  (eleven tabs didn't fit the panel).
+- **Story**: times are rounded ("46.9 s", not "46.9333 s"), and the panel fits a narrow window without scrolling
+  sideways.
 - **The timecode clock** takes the theme's colour unless you have chosen one for it (it was always green).
 
 ### Fixed
 
+- **Switching to a retro theme** could stall for a long time with many windows open: the theme's type is now set once
+  for the whole program instead of on every widget.
 - **Chapter names** on the marker bar no longer show twice, half hidden behind the chapter's marker.
 - **Menu headings** change colour with the theme (they kept the colour of the theme MVP started with).
 

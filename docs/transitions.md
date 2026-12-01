@@ -7,7 +7,7 @@
 ## Adding a transition
 
 - **Between two events**: overlap them on the same track. The overlap is a crossfade. Drag a
-  transition from the **Transitions** tab onto the overlap to change it.
+  transition from the **Transitions** list (in the **Effects** tab) onto the overlap to change it.
 - **At an event's start or end**: drop a transition on the start or end of an event to go from (or
   to) the tracks below. A 1-second fade is made if there isn't one.
 - Right-click an event > **Transitions & Fades > Transition In** / **Transition Out**. These menus also show the current one.

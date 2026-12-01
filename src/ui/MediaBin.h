@@ -1,7 +1,8 @@
 #pragma once
 
+#include "ui/FileList.h"
+
 #include <QHash>
-#include <QListWidget>
 #include <functional>
 #include <map>
 #include <vector>
@@ -13,8 +14,8 @@ class MediaCache;
 
 // "Project Media" window: imported files, draggable onto the timeline,
 // sorted into folders, rated (keys 0-5) and marked in / out, and filtered
-// with the bar from createFilterBar().
-class MediaBin : public QListWidget {
+// with the bar from createFilterBar() (with the View button: icons, list, details...).
+class MediaBin : public FileList {
     Q_OBJECT
 public:
     static constexpr const char* kMimeType = "application/x-mvp-media";
@@ -74,7 +75,10 @@ private:
     QString m_origin;
     bool m_sharedProfile = false;
     std::map<QString, QIcon> m_library;
-    QHash<QString, bool> m_exists; // profile library files found on disk (checked again when the list is shown)
+    // Each file's size (-1: not found) and date, looked up once (the profile library can hold thousands of files on slow
+    // drives); looked up again when the list is shown.
+    QHash<QString, std::pair<qint64, QDateTime>> m_stat;
+    const std::pair<qint64, QDateTime>& stat(const QString& path);
     int m_minRating = 0;
     class QComboBox* m_folderBox = nullptr;
 };

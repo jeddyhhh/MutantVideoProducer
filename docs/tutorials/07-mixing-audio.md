@@ -37,7 +37,7 @@ fades out at the end.
 
 1. Click the Narration track's header: its **Track** chain shows the *Podcast Voice* devices.
 2. Switch them off one at a time to hear what each does.
-3. From the Audio FX tab, expand **Reverb** and drag **Small Room** onto the narration event: a
+3. From the Audio FX list, expand **Reverb** and drag **Small Room** onto the narration event: a
    little room sound on the voice only.
 4. Try **Preset Chains > Character > Telephone** on the narration event.
 

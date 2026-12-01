@@ -51,6 +51,11 @@ The **Project Media** tab lists the project's files, with thumbnails.
   - The search box finds files by name or folder.
   - The folder list shows one folder.
   - The stars list shows only files rated at least that many stars.
+  - **View** shows the files as **Large Icons**, **Medium Icons**, **Small Icons**, a **List**, **Details** (columns
+    for the name, type, length, resolution, size and date: click a column's name to sort by it, again to reverse,
+    drag its edge to widen it) or **Tiles** (a picture with the type, length, resolution and size beside it).
+    **View > Sort By** orders the files in any view. **Ctrl + mouse wheel** over the files steps between the views.
+    Each tab (Project Media, Profile Media, From Live, From YouTube) remembers its own view and order.
 - **Folders**: select files, right-click > **Move to Folder**. Type a name such as `Footage/Day 1`
   for a folder inside a folder.
 - **Ratings**: right-click > **Rating**, or select files and press **0** to **5**.
@@ -216,7 +221,8 @@ to save the current project first. Starting Mutant Video Producer itself again o
 
 The **From Live** tab lists every clip recorded and every screenshot taken on the [Live](live.md)
 tab, newest first, with thumbnails and lengths (screenshots say *Still*; on the timeline they are
-stills, five seconds long to start with).
+stills, five seconds long to start with). The search box over them finds clips by name, and **View** has the same
+views and orders as [Project Media](#project-media).
 
 - Drag a clip onto the timeline, or double-click it to add it at the cursor.
 - Right-click to add it to Project Media or to the timeline at the cursor, show it in its folder,

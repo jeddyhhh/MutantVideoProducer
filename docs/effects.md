@@ -17,7 +17,7 @@ An effect can sit at four levels. Each is processed in this order:
 
 ## Adding an effect
 
-- Drag an effect from the **Video FX** or **Audio FX** tab:
+- Drag an effect from the **Video FX** or **Audio FX** list (in the **Effects** tab):
   - onto an **event**, for event FX;
   - onto an **empty part of a track or its header**, for track FX;
   - into the **device chain**, in front of or behind a device.
@@ -158,7 +158,7 @@ Each drag or command is one step of undo.
   EQ *Vocal Presence*, Reverb *Cathedral*, Pixel Sort *Melting Highlights*.
 - **Preset Chains** are whole chains, racks included. Examples: *Podcast Voice*, *Telephone*,
   *Blockbuster Grade*, *Broken Stream*.
-- The effects lists (the Video FX and Audio FX tabs, and the Live tab's) come in two parts, a line between: **EFFECTS**,
+- The effects lists (the Video FX and Audio FX lists in the Effects tab, and the Live tab's) come in two parts, a line between: **EFFECTS**,
   single effects in white, then **CHAINS** in orange: Preset Chains and the Effect Builder's effects (Node Editor,
   Analogue Circuit Emu), each a graph of effects. Every folder starts closed; click one's arrow to open it.
 - Drag a preset onto an event, a track or the device chain, or double-click it. The device chain's

@@ -1,6 +1,6 @@
 # Video Effects
 
-Every video effect in the **Video FX** tab, by folder. For how to add, keyframe, mask and save
+Every video effect in the **Video FX** list (in the **Effects** tab), by folder. For how to add, keyframe, mask and save
 effects, see [Effects](effects.md). Every number can be keyframed, and every effect can be
 limited to part of the picture with a [mask](effects.md#masks).
 

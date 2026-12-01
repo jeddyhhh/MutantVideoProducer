@@ -60,6 +60,8 @@
 #include <QLockFile>
 #include <QPushButton>
 #include <QToolButton>
+#include <QButtonGroup>
+#include <QStackedWidget>
 #include <QMenu>
 #include <QDesktopServices>
 #include <QElapsedTimer>
@@ -170,23 +172,60 @@ void MainWindow::createLayout()
         connect(shared, &MediaBin::sharedToTimelineRequested, this, [this](const QString& path) { importFiles({path}, m_timeline->cursorTime(), -1, true); });
     }
     tabs->addTab(createSoundsTab(), tr("Sounds"));
-    auto* fxBrowser = new EffectsBrowser(EffectsBrowser::Kind::Effects);
-    fxBrowser->setObjectName(QStringLiteral("fxBrowser"));
-    tabs->addTab(fxBrowser, tr("Video FX"));
-    auto* audioFxBrowser = new EffectsBrowser(EffectsBrowser::Kind::AudioEffects);
-    audioFxBrowser->setObjectName(QStringLiteral("audioFxBrowser"));
-    tabs->addTab(audioFxBrowser, tr("Audio FX"));
-    auto* transitionBrowser = new EffectsBrowser(EffectsBrowser::Kind::Transitions);
-    transitionBrowser->setObjectName(QStringLiteral("transitionBrowser"));
-    tabs->addTab(transitionBrowser, tr("Transitions"));
-    auto* generatorBrowser = new EffectsBrowser(EffectsBrowser::Kind::Generators);
-    generatorBrowser->setObjectName(QStringLiteral("generatorBrowser"));
-    tabs->addTab(generatorBrowser, tr("Generators"));
-    tabs->setTabToolTip(tabs->count() - 1, tr("Media generators: text, titles, credits, solid colours"));
-    m_liveClips = new LiveClipsBrowser;
-    m_liveClips->setObjectName(QStringLiteral("liveClips"));
-    tabs->addTab(m_liveClips, tr("From Live"));
-    tabs->setTabToolTip(tabs->count() - 1, tr("Clips recorded on the Live tab: drag onto the timeline"));
+    {
+        // Video FX, Audio FX, Transitions and Generators share one tab, picked with the buttons along its top.
+        auto* page = new QWidget;
+        page->setObjectName(QStringLiteral("effectsTab"));
+        auto* v = new QVBoxLayout(page);
+        v->setContentsMargins(0, 0, 0, 0);
+        v->setSpacing(0);
+        auto* kinds = new QHBoxLayout;
+        kinds->setContentsMargins(2, 2, 2, 2);
+        kinds->setSpacing(2);
+        auto* stack = new QStackedWidget;
+        auto* group = new QButtonGroup(page);
+        const struct {
+            EffectsBrowser::Kind kind;
+            const char* name;
+            const char* label;
+            const char* tip;
+        } browsers[] = {
+            {EffectsBrowser::Kind::Effects, "fxBrowser", QT_TR_NOOP("Video FX"), QT_TR_NOOP("Effects for the picture")},
+            {EffectsBrowser::Kind::AudioEffects, "audioFxBrowser", QT_TR_NOOP("Audio FX"), QT_TR_NOOP("Effects for the sound")},
+            {EffectsBrowser::Kind::Transitions, "transitionBrowser", QT_TR_NOOP("Transitions"), QT_TR_NOOP("Transitions between events")},
+            {EffectsBrowser::Kind::Generators, "generatorBrowser", QT_TR_NOOP("Generators"), QT_TR_NOOP("Media generators: text, titles, credits, solid colours")},
+        };
+        for (const auto& b : browsers) {
+            auto* browser = new EffectsBrowser(b.kind);
+            browser->setObjectName(QString::fromLatin1(b.name));
+            auto* button = new QToolButton;
+            button->setObjectName(QString::fromLatin1(b.name) + QStringLiteral("Button"));
+            button->setText(tr(b.label));
+            button->setToolTip(tr(b.tip));
+            button->setCheckable(true);
+            button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            group->addButton(button, stack->addWidget(browser));
+            kinds->addWidget(button);
+        }
+        group->button(0)->setChecked(true);
+        connect(group, &QButtonGroup::idClicked, stack, &QStackedWidget::setCurrentIndex);
+        v->addLayout(kinds);
+        v->addWidget(stack, 1);
+        tabs->addTab(page, tr("Effects"));
+        tabs->setTabToolTip(tabs->count() - 1, tr("Video effects, audio effects, transitions and generators: drag one onto an event"));
+    }
+    {
+        auto* page = new QWidget;
+        auto* v = new QVBoxLayout(page);
+        v->setContentsMargins(0, 0, 0, 0);
+        v->setSpacing(0);
+        m_liveClips = new LiveClipsBrowser;
+        m_liveClips->setObjectName(QStringLiteral("liveClips"));
+        v->addWidget(m_liveClips->createFilterBar());
+        v->addWidget(m_liveClips, 1);
+        tabs->addTab(page, tr("From Live"));
+        tabs->setTabToolTip(tabs->count() - 1, tr("Clips recorded on the Live tab: drag onto the timeline"));
+    }
     {
         auto* youtube = new QWidget;
         auto* v = new QVBoxLayout(youtube); v->setContentsMargins(0, 0, 0, 0); v->setSpacing(0);
@@ -209,6 +248,26 @@ void MainWindow::createLayout()
         history->setObjectName(QStringLiteral("history"));
         history->setEmptyLabel(tr("(the project as opened)"));
         tabs->addTab(history, tr("History"));
+    }
+    {
+        // Every tab in a list at the end of the tab row (they don't all fit in a narrow panel).
+        auto* all = new QToolButton;
+        all->setObjectName(QStringLiteral("dockTabList"));
+        all->setText(QStringLiteral("\u25BE"));
+        all->setToolTip(tr("All the tabs"));
+        all->setAutoRaise(true);
+        all->setPopupMode(QToolButton::InstantPopup);
+        auto* menu = new QMenu(all);
+        connect(menu, &QMenu::aboutToShow, tabs, [tabs, menu] {
+            menu->clear();
+            for (int i = 0; i < tabs->count(); ++i) {
+                QAction* a = menu->addAction(tabs->tabText(i), tabs, [tabs, i] { tabs->setCurrentIndex(i); });
+                a->setCheckable(true);
+                a->setChecked(i == tabs->currentIndex());
+            }
+        });
+        all->setMenu(menu);
+        tabs->setCornerWidget(all, Qt::TopRightCorner);
     }
     tabs->addTab(new StoryPanel(m_project,m_timeline,[this](const std::vector<Caption>& caps,const QJsonObject& options){narrationStudio(caps,options);}),tr("Story"));
     connect(m_timeline,&TimelineWidget::sequenceRequested,this,[this](int id){editCompound(id);});

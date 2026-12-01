@@ -35,7 +35,7 @@ looping a section.
 
 1. Select the plasma event.
 2. **Tools > Split Selected Events at Markers**: it is cut on every bar.
-3. Drag different effects from the Video FX tab onto alternate pieces, for example **Invert** and
+3. Drag different effects from the Video FX list onto alternate pieces, for example **Invert** and
    **Kaleidoscope**: the look changes on every bar.
 
 ## 5. A beat montage

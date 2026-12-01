@@ -296,6 +296,7 @@ add_executable(mvp WIN32
     src/ui/LivePadPanel.h        src/ui/LivePadPanel.cpp
     src/ui/LiveSequencer.h       src/ui/LiveSequencer.cpp
     src/ui/MediaBin.h            src/ui/MediaBin.cpp
+    src/ui/FileList.h            src/ui/FileList.cpp
     src/ui/RelinkDialog.h        src/ui/RelinkDialog.cpp
     src/ui/MixerWindow.h         src/ui/MixerWindow.cpp
     src/ui/AudioFinishingWindow.h src/ui/AudioFinishingWindow.cpp

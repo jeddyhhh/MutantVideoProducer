@@ -1,13 +1,14 @@
 #pragma once
 
+#include "ui/FileList.h"
+
 #include <QFileSystemWatcher>
-#include <QListWidget>
 #include <QTimer>
 
 // The Editor's "From Live" tab: every clip recorded on the Live tab (the
 // Mutant Video Producer Live folder), newest first, with thumbnails. Drag clips onto the
-// timeline, or double-click to add one at the cursor.
-class LiveClipsBrowser : public QListWidget {
+// timeline, or double-click to add one at the cursor. createFilterBar() makes its search and View button.
+class LiveClipsBrowser : public FileList {
     Q_OBJECT
 public:
     explicit LiveClipsBrowser(QWidget* parent = nullptr);
@@ -15,6 +16,7 @@ public:
     // A file being recorded right now is left out until it is finished.
     void setRecordingPath(const QString& path);
     void refresh();
+    QWidget* createFilterBar();
 
 signals:
     void addToTimelineRequested(const QString& path);
@@ -32,4 +34,6 @@ private:
     QFileSystemWatcher m_watcher;
     QTimer m_refreshTimer;
     QString m_recording;
+    QString m_search;
+    void applyFilter();
 };

@@ -31,7 +31,7 @@ track or the whole video at once.
 ## 3. Grade with Curves
 
 1. Click the *Original* event.
-2. Drag **Curves** from the Video FX tab (Color) onto it.
+2. Drag **Curves** from the Video FX list (Color) onto it.
 3. Lower **Shadows** and raise **Highlights**: an S-curve, more contrast. Watch the waveform spread out.
 4. Raise **Shadows** instead: a faded, milky look.
 5. Change only the blue **Shadows** for a cool tint in the dark parts.

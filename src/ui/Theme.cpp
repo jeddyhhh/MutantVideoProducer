@@ -588,12 +588,31 @@ void apply(QApplication& app, const QString& id)
     if (!styled)
         app.setStyle(new Style(QStyleFactory::create(QStringLiteral("Fusion"))));
     styled = true;
-    // Text Size: the theme's own (small for the retro ones), or small, normal or large everywhere.
-    const QString size = settings.value(QStringLiteral("ui/textSize")).toString(), own = look(want);
-    const QString pt = size == QLatin1String("small")    ? QStringLiteral("8pt")
-                       : size == QLatin1String("large")  ? QStringLiteral("10.5pt")
-                       : size == QLatin1String("normal") && !own.isEmpty() ? QStringLiteral("9pt")
-                                                                           : QString();
+    // The type: a retro look's own (its "* { font-family; font-size }" rule, taken out of the style sheet and set as the
+    // application's font: far quicker than a style sheet font on every widget), then Text Size: small, normal or large.
+    static const QFont standard = app.font(); // (the system's, before any theme)
+    static const QRegularExpression fontRule(QStringLiteral(R"(\* \{ font-family: ([^;]+); font-size: ([\d.]+)pt; \})"));
+    QString own = look(want);
+    QFont font = standard;
+    if (const auto m = fontRule.match(own); m.hasMatch()) {
+        QStringList families;
+        for (const QString& f : m.captured(1).split(QLatin1Char(',')))
+            families << f.trimmed().remove(QLatin1Char('"'));
+        font.setFamilies(families);
+        if (families.contains(QLatin1String("monospace")))
+            font.setStyleHint(QFont::Monospace);
+        font.setPointSizeF(m.captured(2).toDouble());
+        own.remove(m.capturedStart(), m.capturedLength());
+    }
+    const QString size = settings.value(QStringLiteral("ui/textSize")).toString();
+    if (size == QLatin1String("small"))
+        font.setPointSizeF(8);
+    else if (size == QLatin1String("normal"))
+        font.setPointSizeF(standard.pointSizeF());
+    else if (size == QLatin1String("large"))
+        font.setPointSizeF(10.5);
+    if (!(font == app.font()))
+        app.setFont(font);
     QPalette p;
     p.setColor(QPalette::Window, t.window);
     p.setColor(QPalette::WindowText, t.text);
@@ -630,7 +649,7 @@ void apply(QApplication& app, const QString& id)
         "QTabWidget::pane { border: 1px solid @deep; }"
         "QTabBar::tab { background: @panel; color: @dim; padding: 4px 12px; border: 1px solid @deep; }"
         "QTabBar::tab:selected { background: @raised; color: @bright; border-bottom: 2px solid @accent; }")
-        + own + (pt.isEmpty() ? QString() : QStringLiteral("* { font-size: %1; }").arg(pt))));
+        + own));
     // Widget style sheets made from the theme.
     for (QWidget* w : QApplication::allWidgets())
         if (const QVariant sheet = w->property(kSheetProperty); sheet.isValid())

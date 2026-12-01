@@ -9,13 +9,14 @@ real-time effects (see [Live](live.md)).
 
 The Editor has four areas. Drag the dividers between them to resize them.
 
-- **Top left: the browser tabs.**
-  - **Project Media**: the files in the project.
-  - **Video FX**, **Audio FX**: effects and their presets.
-  - **Transitions**.
-  - **Generators**: titles, backgrounds, overlays.
-  - **From Live**: clips recorded on the Live tab.
-  - **History**: every undo step.
+- **Top left: the browser tabs.** When they don't all fit, the **▾** button at the end of the row lists them all.
+  - **Project Media**: the files in the project. **View** shows them as icons, a list, details or tiles.
+  - **Profile Media**: the files of every project in your profile.
+  - **Sounds**: free sound effects.
+  - **Effects**: the buttons along its top pick **Video FX** or **Audio FX** (effects and their presets),
+    **Transitions** or **Generators** (titles, backgrounds, overlays).
+  - **From Live**: clips recorded on the Live tab. **From YouTube**: downloaded clips.
+  - **History**: every undo step. **Story**: chapters for a documentary.
 - **Top right: the Video Preview.** It shows the frame at the cursor, or the playing picture. The
   buttons over it switch **Proxies** and **Scopes** on and off. **Guides** (also **View > Guides**)
   draws lines over it to frame by, never rendered: the title and action safe areas (90% and 93%),
@@ -90,9 +91,9 @@ project. In short:
    every event under the cursor). Select a piece and press **Del** to remove it.
 5. **Trim.** Drag the left or right edge of an event to shorten or lengthen it.
 6. **Crossfade.** Drag one event so it overlaps another on the same track: the overlap becomes a
-   crossfade. Drop a transition from the Transitions tab onto the overlap to change it.
+   crossfade. Drop a transition from the Transitions list onto the overlap to change it.
 7. **Add a title.** Press **Ctrl+T** to put text at the cursor. Its settings open in the Properties tab.
-8. **Add an effect.** Drag an effect from the Video FX tab onto an event. Its controls appear in the
+8. **Add an effect.** Drag an effect from the Video FX list onto an event. Its controls appear in the
    device chain at the bottom.
 9. **Save.** Press **Ctrl+S**. Projects are `.mvp` files. Mutant Video Producer also keeps an autosaved copy while
    you work (see [Media](media.md#autosave-and-recovery)).

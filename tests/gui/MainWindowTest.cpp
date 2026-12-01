@@ -2373,7 +2373,7 @@ int MainWindow::runEditorTest(QStringList& log)
         auto* youtubeTabs = findChild<QTabWidget*>(QStringLiteral("dockTabs"));
         int liveTab = -1, youtubeTab = -1;
         for (int i = 0; i < youtubeTabs->count(); ++i) {
-            if (youtubeTabs->widget(i) == m_liveClips)
+            if (youtubeTabs->widget(i)->isAncestorOf(m_liveClips))
                 liveTab = i;
             if (youtubeTabs->widget(i)->isAncestorOf(m_youtubeBin))
                 youtubeTab = i;
@@ -2602,6 +2602,50 @@ int MainWindow::runEditorTest(QStringList& log)
         findCommand();
         check(listed > 80 && found == QStringLiteral("Ripple Delete") && menu == QStringLiteral("Edit"),
               QStringLiteral("Find a Command lists %1 commands; typing \"ripple del\" picks %2 (%3 menu)").arg(listed).arg(found, menu));
+    }
+
+    // ---- File views: Project Media lays its files out in every view; a Details column sorts them ----
+    {
+        const FileList::View viewBefore = m_bin->view();
+        const FileList::Column sortBefore = m_bin->sortColumn();
+        const Qt::SortOrder orderBefore = m_bin->sortOrder();
+        QStringList unlaid;
+        for (int v = 0; v <= int(FileList::View::Tiles); ++v) {
+            m_bin->setView(FileList::View(v));
+            QApplication::processEvents();
+            for (int i = 0; i < m_bin->count(); ++i)
+                if (!m_bin->item(i)->isHidden() && m_bin->visualItemRect(m_bin->item(i)).isEmpty())
+                    unlaid << FileList::viewName(FileList::View(v));
+        }
+        m_bin->setSort(sortBefore, orderBefore);
+        m_bin->setView(viewBefore);
+        // Sorting, on a list of its own: names in number order ("clip 2" before "clip 10"), sizes both ways.
+        FileList files(FileList::View::Details, FileList::Name, Qt::AscendingOrder);
+        for (const auto& [name, size] : {std::pair{"clip 10", 300}, std::pair{"clip 2", 100}, std::pair{"clip 1", 200}}) {
+            QListWidgetItem* it = FileList::newItem(QIcon(), QString::fromLatin1(name));
+            FileList::FileDetails d;
+            d.name = QString::fromLatin1(name);
+            d.size = size;
+            FileList::setDetails(it, d);
+            files.addItem(it);
+        }
+        auto order = [&files] {
+            QStringList names;
+            for (int i = 0; i < files.count(); ++i)
+                names << files.item(i)->text();
+            return names.join(QLatin1Char(','));
+        };
+        files.resort();
+        const QString byName = order();
+        files.setSort(FileList::Size, Qt::DescendingOrder);
+        const QString bySizeDown = order();
+        files.setSort(FileList::Size, Qt::AscendingOrder);
+        const QString bySizeUp = order();
+        check(unlaid.isEmpty() && byName == QLatin1String("clip 1,clip 2,clip 10") && bySizeDown == QLatin1String("clip 10,clip 1,clip 2")
+                  && bySizeUp == QLatin1String("clip 2,clip 1,clip 10"),
+              QStringLiteral("Project Media shows its %1 files in all six views (%2); a list sorts by name (%3) and by size (%4 / %5)")
+                  .arg(m_bin->count())
+                  .arg(unlaid.isEmpty() ? QStringLiteral("all laid out") : QStringLiteral("not in: ") + unlaid.join(QStringLiteral(", ")), byName, bySizeDown, bySizeUp));
     }
 
     // ---- Themes: View > Theme switches the palette, the widgets' style sheets and the icons at once ----

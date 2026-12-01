@@ -48,7 +48,7 @@ Three tracks, 14 seconds:
 
 ## 5. Add an effect
 
-1. Open the **Video FX** tab (top left).
+1. Open the **Effects** tab (top left); **Video FX** is the list it starts on.
 2. Drag **Glow** (in *Blur & Sharpen*) onto the *Aurora* event.
 3. Its controls appear in the device chain. Drag the **Intensity** knob up or down.
 

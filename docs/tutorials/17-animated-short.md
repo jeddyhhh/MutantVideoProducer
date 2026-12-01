@@ -30,7 +30,7 @@ Keep every character on their own track: that is what the lip sync follows.
 
 ## 3. A blank scene
 
-1. On the **Generators** tab, drag **Blank Graphics Canvas** (in the Graphics category) onto a video track and make it
+1. In the Effects tab's **Generators** list, drag **Blank Graphics Canvas** (in the Graphics category) onto a video track and make it
    as long as the shot.
 2. Select it and choose **Compose Graphics…** in Properties.
 

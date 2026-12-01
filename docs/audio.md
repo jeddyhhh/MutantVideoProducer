@@ -5,7 +5,7 @@ true peaks, mix checks and undoable master gain.
 
 ## Audio effects
 
-Drag an effect from the **Audio FX** tab:
+Drag an effect from the **Audio FX** list (in the **Effects** tab):
 
 - onto an audio event (event FX),
 - onto an audio track's header or empty space (track FX),
