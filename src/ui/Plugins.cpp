@@ -421,7 +421,8 @@ bool enabled(const QString& id) { return QSettings().value(QStringLiteral("plugi
 
 void setEnabled(const QString& id, bool on) { QSettings().setValue(QStringLiteral("plugins/enabled/%1").arg(id), on); }
 
-QString userFolder() { return brand::storageLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/plugins"); }
+// (under the program's own name: not the old Montage folder that brand::storageLocation keeps for big data)
+QString userFolder() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/plugins"); }
 
 QString bundledFolder() { return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins")); }
 
@@ -510,8 +511,11 @@ std::vector<Plugin> load(QStringList* problems)
 {
     std::vector<Plugin> out;
     std::map<QString, bool> seen;
-    for (const auto& [root, bundled] : {std::pair{userFolder(), false}, std::pair{bundledFolder(), true}})
-        for (const QFileInfo& dir : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+    // (plugins put in the old Montage folder still load, after the user's folder and before the bundled ones)
+    const QString legacy = brand::storageLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/plugins");
+    for (const auto& [root, bundled] : {std::pair{userFolder(), false}, std::pair{legacy == userFolder() ? QString() : legacy, false},
+                                        std::pair{bundledFolder(), true}})
+        for (const QFileInfo& dir : root.isEmpty() ? QFileInfoList() : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
             if (!QFileInfo::exists(QDir(dir.filePath()).filePath(QStringLiteral("plugin.json"))))
                 continue;
             Plugin p;

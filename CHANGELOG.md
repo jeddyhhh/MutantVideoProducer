@@ -13,6 +13,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 - **Every plugin starts off**, the ones that come with MVP too: a new install shows no plugin tabs or commands until
   you turn them on in Manage Plugins.
+- **Your plugins folder** (Tools > Plugins > Open Plugins Folder) is under Mutant Video Producer's own name in AppData,
+  not the old Montage folder (plugins already there still load). **Writing Plugins** left the menu (Help > User Guide > Plugins has it).
 
 ## 1.2.4 (2026-12-02)
 

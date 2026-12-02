@@ -57,7 +57,6 @@ void MainWindow::fillPluginsMenu(QMenu* menu)
         QDesktopServices::openUrl(QUrl::fromLocalFile(plugins::userFolder()));
     });
     folder->setObjectName(QStringLiteral("pluginsFolder"));
-    menu->addAction(tr("Writing Plugins..."), this, [this] { showHelp(QStringLiteral("plugins.md")); });
 }
 
 bool MainWindow::trustPlugin(const plugins::Plugin& plugin)
