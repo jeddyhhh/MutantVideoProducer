@@ -834,6 +834,7 @@ class DrawApi : public QObject {
     Q_OBJECT
 public:
     QPainter* painter = nullptr;
+    QJSEngine* engine = nullptr;
     QSize size;
     std::function<QImage()> source; // (the Live output)
     QString cursorName = QStringLiteral("default");
@@ -907,6 +908,17 @@ public:
         style(fill, stroke, width);
         painter->drawPolygon(poly);
     }
+    // A line through the points [x1, y1, x2, y2, ...] (a scope's trace: one call for the lot).
+    Q_INVOKABLE void polyline(const QVariantList& points, const QString& stroke, double width = 1)
+    {
+        if (!painter || points.size() < 4)
+            return;
+        QPolygonF poly;
+        for (int i = 0; i + 1 < points.size(); i += 2)
+            poly << QPointF(points[i].toDouble(), points[i + 1].toDouble());
+        style({}, stroke, width);
+        painter->drawPolyline(poly);
+    }
     // Words with their top-left at (x, y) (align "center" or "right": x is their middle or right end).
     Q_INVOKABLE void text(double x, double y, const QString& words, const QString& fill, double px = 14, const QString& align = {},
                           bool bold = false)
@@ -966,6 +978,44 @@ public:
     }
     // The mouse pointer over the canvas: default, pointer, grab, grabbing, cross, move, resize.
     Q_INVOKABLE void cursor(const QString& name) { cursorName = name; }
+    // A layer: what `fn` draws is kept as a picture and drawn again as it is, until `version` changes (or the canvas's
+    // size does). For the parts that don't move every frame: a frame then costs only what does. With a box (x, y, w, h)
+    // the layer is only that big (cheaper to draw again each frame than the whole canvas).
+    Q_INVOKABLE void layer(const QString& name, const QJSValue& version, QJSValue fn, double x = 0, double y = 0, double w = -1, double h = -1)
+    {
+        if (!painter || !fn.isCallable())
+            return;
+        const QRectF box = w < 0 || h < 0 ? QRectF(QPointF(), QSizeF(size)) : QRectF(x, y, std::max(1.0, w), std::max(1.0, h));
+        Layer& l = layers[name];
+        const QString v = version.toString() + QStringLiteral("|%1,%2,%3,%4").arg(box.x()).arg(box.y()).arg(box.width()).arg(box.height());
+        const qreal dpr = painter->device()->devicePixelRatioF();
+        const QSize pixels = (box.size() * dpr).toSize();
+        if (l.image.isNull() || l.version != v || l.image.size() != pixels) {
+            l.version = v;
+            l.image = QImage(pixels, QImage::Format_ARGB32_Premultiplied);
+            l.image.setDevicePixelRatio(dpr);
+            l.image.fill(Qt::transparent);
+            QPainter inner(&l.image);
+            inner.setRenderHint(QPainter::Antialiasing);
+            inner.setRenderHint(QPainter::SmoothPixmapTransform);
+            inner.translate(-box.topLeft());
+            QPainter* outer = painter;
+            painter = &inner;
+            const QJSValue result = fn.call();
+            painter = outer;
+            if (result.isError()) {
+                l.version.clear();
+                engine->throwError(result);
+                return;
+            }
+        }
+        painter->drawImage(box.topLeft(), l.image);
+    }
+    struct Layer {
+        QString version;
+        QImage image;
+    };
+    QHash<QString, Layer> layers;
 
 private:
     void style(const QString& fill, const QString& stroke, double width)
@@ -1150,6 +1200,8 @@ private:
                                           m_watchdog->running(on);
                                       });
         m_store.engine = m_engine.get();
+        m_draw.engine = m_engine.get();
+        m_draw.layers.clear();
         m_store.id = m_plugin.id;
         for (QObject* o : std::initializer_list<QObject*>{m_api.get(), &m_draw, &m_store})
             QJSEngine::setObjectOwnership(o, QJSEngine::CppOwnership);
@@ -1167,8 +1219,8 @@ private:
         mvp.setProperty(QStringLiteral("save"), store.property(QStringLiteral("save")));
         mvp.setProperty(QStringLiteral("load"), store.property(QStringLiteral("load")));
         mvp.setProperty(QStringLiteral("canvas"), bound(&m_draw, {"width", "height", "clear", "rect", "line", "curve", "circle", "arc",
-                                                                   "polygon", "text", "textWidth", "hasVideo", "video", "alpha", "blend",
-                                                                   "clip", "unclip", "cursor"}));
+                                                                   "polygon", "polyline", "text", "textWidth", "hasVideo", "video", "alpha",
+                                                                   "blend", "clip", "unclip", "cursor", "layer"}));
         mvp.setProperty(QStringLiteral("plugin"), fromJson(*m_engine, QJsonObject{{QStringLiteral("id"), m_plugin.id},
                                                                                  {QStringLiteral("version"), m_plugin.version},
                                                                                  {QStringLiteral("folder"), m_plugin.folder}}));
@@ -1207,7 +1259,9 @@ private:
         if (own)
             beginStep();
         m_watchdog->restart();
+        m_server.setOwnGesture(true); // (the mouse button that may be down is this canvas's own)
         const QJSValue result = fn.call(args);
+        m_server.setOwnGesture(false);
         m_watchdog->running(false);
         if (own)
             endStep();
@@ -1233,8 +1287,13 @@ private:
     void frame()
     {
         const double dt = m_clock.isValid() ? std::min(0.25, m_clock.restart() / 1000.0) : 0.033;
+        QElapsedTimer cost;
+        cost.start();
         handler("tick", {dt});
         redraw();
+        // (what a frame costs, smoothed: for tests, and to tell a slow script from a slow computer)
+        m_frameMs = m_frameMs * 0.9 + cost.nsecsElapsed() / 1e6 * 0.1;
+        setProperty("frameMs", m_frameMs);
     }
     // draw() onto a fresh frame (at the screen's pixel density), then show it.
     void redraw()
@@ -1280,6 +1339,7 @@ private:
     QImage m_frame;
     QString m_error;
     bool m_gesture = false, m_stepWanted = false, m_stepOpen = false;
+    double m_frameMs = 0;
 };
 
 } // namespace

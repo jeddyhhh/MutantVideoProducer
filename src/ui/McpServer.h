@@ -47,12 +47,16 @@ public:
     // these when Mutant Video Producer isn't running).
     static QJsonArray toolList();
     static QJsonObject initializeResult(const QString& requestedVersion);
+    // While on, the mouse button that's down is the caller's own (a plugin canvas acting on its click or drag): edits
+    // aren't refused as if the user were dragging something.
+    void setOwnGesture(bool on) { m_ownGesture = on; }
 
 signals:
     // A tool was called (for the status bar).
     void activity(const QString& tool);
 
 private:
+    bool m_ownGesture = false;
     void onConnection();
     void onReadable(QTcpSocket* socket);
     QJsonObject callTool(const QString& name, const QJsonObject& args);

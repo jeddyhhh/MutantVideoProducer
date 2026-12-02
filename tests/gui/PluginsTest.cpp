@@ -514,6 +514,7 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
             m_modes->setCurrentWidget(jam);
         waitFor(1500);
         const QString jamError = jam ? jam->property("canvasError").toString() : QStringLiteral("no Jam Box tab");
+        const double jamMs = jam ? jam->property("frameMs").toDouble() : 0;
         const int fxAfter = int(call(QStringLiteral("live_status"))[QStringLiteral("live_fx")].toArray().size());
         // Space takes the starting patch (CAM, VHS DECK, SYNC WOBBLE, OUT) off bypass: its two effects go on the Live tab.
         if (jam) {
@@ -540,10 +541,10 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         QDir(loopFolder).removeRecursively();
         check(jam && jamError.isEmpty() && fxAfter == fxBefore && patched.join(QLatin1Char(',')).endsWith(QStringLiteral("vhs,signal_jitter"))
                   && fxBypassed == fxBefore && loop && loopError.contains(QStringLiteral("ran over")),
-              QStringLiteral("canvas tabs: Jam Box runs and draws (%1; Live FX %2 -> %3), Space runs its patch (%4) and bypasses it again "
+              QStringLiteral("canvas tabs: Jam Box runs and draws (%1, %7 ms a frame; Live FX %2 -> %3), Space runs its patch (%4) and bypasses it again "
                              "(%5 left); a script stuck in draw() is stopped (%6)")
                   .arg(jamError.isEmpty() ? QStringLiteral("ok") : jamError).arg(fxBefore).arg(fxAfter).arg(patched.join(QStringLiteral(", ")))
-                  .arg(fxBypassed).arg(loopError));
+                  .arg(fxBypassed).arg(loopError).arg(jamMs, 0, 'f', 1));
     }
 
     // ---- The sandbox, with a plugin of the test's own in the plugins folder ----

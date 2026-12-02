@@ -327,7 +327,9 @@ x2, y2, colour, width)` (a cable), `circle(x, y, r, fill, stroke, width)`, `arc(
 align, bold)` (top left; `align` center or right), `textWidth(words, size, bold)`, `video(x, y, w, h)` (the Live output,
 fitted; false when Live isn't capturing) and `hasVideo()`, `alpha(0..1)`, `blend("normal" | "add" | "screen" |
 "multiply")`, `clip(x, y, w, h)` and `unclip()`, `cursor("default" | "pointer" | "grab" | "grabbing" | "cross" | "move" |
-"resize")`. Leave `fill` or `stroke` as `""` for none.
+"resize")`, `polyline([x1, y1, ...], colour, width)` (one call for a whole trace), and `layer(name, version, fn, x, y, w, h)`:
+what `fn` draws is kept as a picture and drawn again as it is until `version` changes, so a frame costs only what
+moves (the box is optional; a smaller layer is cheaper). Leave `fill` or `stroke` as `""` for none.
 
 `mvp.save(key, value)` and `mvp.load(key)` keep small values (up to 1 MB each, as JSON) between sessions: a patch, a
 layout. `mvp.call` works as in a command, in the same sandbox (a canvas has no form, so it opens no files of yours); what
