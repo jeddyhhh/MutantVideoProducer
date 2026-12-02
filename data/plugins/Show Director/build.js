@@ -177,7 +177,7 @@ if (songs[0].bpm)
 
 // ---- The plan
 const arcName = { build: "builds to the end", peak: "peaks in the middle", waves: "rises and falls", steady: "steady" }[args.arc];
-mvp.log("A " + look.name + " show, " + songs.length + " songs, " + arcName + "; the pads are timed to " + Math.round(tempo) + " BPM");
+mvp.log((/^[AEIOU]/.test(look.name) ? "An " : "A ") + look.name + " show, " + songs.length + " songs, " + arcName + "; the pads are timed to " + Math.round(tempo) + " BPM");
 for (const row of energyChart(list.map(s => Number(/Energy (\d)/.exec(s.notes)[1])), 0))
     mvp.log(row);
 mvp.log("");

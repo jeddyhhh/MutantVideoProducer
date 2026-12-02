@@ -95,16 +95,29 @@ const words = s => {
     return out.join(", ") || "plain";
 };
 
+// The captions are hidden while it looks (a thumbnail doesn't carry them), and come back with mvp.rollback().
+let hidden = 0;
+p.tracks.forEach((t, i) => {
+    if (t.type === "video" && !t.muted && /caption|subtitle/i.test(t.name)) {
+        mvp.call("edit_track", { track: i, muted: true });
+        hidden++;
+    }
+});
 const count = Math.round(args.frames), picks = [];
-for (let i = 0; i < count; ++i) {
-    const t = settle(end * (0.03 + 0.94 * (i + 0.5) / count));
-    const f = mvp.call("get_frame", { time: t, width: 320 });
-    if (!f || !f.rgb)
-        throw new Error("this version can't show a plugin the frames' pixels");
-    const s = score(f);
-    s.time = t;
-    s.frame = f;
-    picks.push(s);
+try {
+    for (let i = 0; i < count; ++i) {
+        const t = settle(end * (0.03 + 0.94 * (i + 0.5) / count));
+        const f = mvp.call("get_frame", { time: t, width: 320 });
+        if (!f || !f.rgb)
+            throw new Error("this version can't show a plugin the frames' pixels");
+        const s = score(f);
+        s.time = t;
+        s.frame = f;
+        picks.push(s);
+    }
+} finally {
+    if (hidden)
+        mvp.rollback();
 }
 picks.sort((a, b) => b.total - a.total);
 const best = [];

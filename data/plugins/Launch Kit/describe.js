@@ -132,7 +132,9 @@ const description = lines.join("\n");
 
 let tags = "";
 for (const k of phrases.concat(ranked.filter(k => k.indexOf(" ") < 0).slice(0, 20))) {
-    if (tags.split(", ").some(t => t === k || (" " + t + " ").indexOf(" " + k + " ") >= 0) || (tags + ", " + k).length > 480)
+    // (not a word already in a tag, or its plural there: "pool" beside "rock pools")
+    if (tags.split(", ").some(t => t === k || (" " + t + " ").indexOf(" " + k + " ") >= 0 || (" " + t + " ").indexOf(" " + k + "s ") >= 0)
+        || (tags + ", " + k).length > 480)
         continue;
     tags = tags ? tags + ", " + k : k;
 }

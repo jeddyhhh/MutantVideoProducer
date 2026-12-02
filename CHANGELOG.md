@@ -12,6 +12,10 @@ What changed in each version of Mutant Video Producer. The newest is first.
   energy curve, built from a list of songs, then run from its tab) and **Launch Kit** (Deliver: a pre-flight checklist,
   a title, description and tags written from the video's own words, a thumbnail picked by scoring the frames, and the
   release with its loudness set for the platform).
+- **Launch Kit's Make the Release** puts a limiter on the master when the mix's peaks would stop it short of the
+  platform's loudness (or are over its ceiling), uses the Deliver tab's own ceilings, measures the mix for the Deliver
+  tab's checks too, and adds no second gain to a mix that is already as loud as it can be. **Find a Thumbnail** looks
+  at the frames without the captions on them.
 - **Plugins can see a frame's pixels**: get_frame and get_live_frame give a script a small grid of the picture.
 - **A plugin tab's output is in a fixed-width font**, so a script's maps and tables line up.
 
