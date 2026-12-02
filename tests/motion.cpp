@@ -120,6 +120,23 @@ int main(int argc, char **argv) {
               has(built.scene, "say_1") && vars["mara_mood"].toObject().contains("keyframes") &&
               built.staged["layers"].toArray().size() < built.scene["layers"].toArray().size() && problems.empty(),
           "the script builds a valid scene: the set, both characters, a speech bubble and Mara's surprised face");
+    // A prop keeps its own shape in a hand: the mug (0.04 x 0.05 of the picture) standing still and in a shrug
+    // (a turned arm in its tall, thin box used to shear it into a long line).
+    {
+      const QSizeF frame(1920, 1080);
+      const QRectF still = motion::bounds(built.scene, "gus_mug", scene_script::end(beats) + .5, frame);
+      double pointing = 0;
+      for (const auto &b : beats)
+        if (b.what == "shrug")
+          pointing = b.start + b.length * .4; // (in the middle of the shrug: the arms turned out)
+      const QRectF turned = motion::bounds(built.scene, "gus_mug", pointing, frame);
+      const double want = std::hypot(.04 * frame.width(), .05 * frame.height());
+      check(std::abs(std::hypot(still.width(), still.height()) - want) < want * .35 &&
+                std::hypot(turned.width(), turned.height()) < want * 1.5,
+            QString("a held mug keeps its size: %1 x %2 px standing, %3 x %4 px while shrugging (about %5 x %6)")
+                .arg(still.width(), 0, 'f', 0).arg(still.height(), 0, 'f', 0).arg(turned.width(), 0, 'f', 0)
+                .arg(turned.height(), 0, 'f', 0).arg(.04 * frame.width(), 0, 'f', 0).arg(.05 * frame.height(), 0, 'f', 0));
+    }
     // A hand edit (Gus's hat colour, a new layer) stays when the base is made again; what the beats made goes back.
     QJsonObject edited = built.scene;
     QJsonArray layers = edited["layers"].toArray();

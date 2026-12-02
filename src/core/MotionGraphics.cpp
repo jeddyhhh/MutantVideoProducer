@@ -1133,11 +1133,21 @@ public:
                  size.width(),
              std::clamp(number(o, "height", group ? 1 : .1, t, scene), 0., 4.) *
                  size.height());
-    QTransform parent;
-    if (ids.contains(nodes[i].parent))
-      parent = childSpace(pose(ids[nodes[i].parent], t, depth + 1));
+    // Inside a parent, its box is in the parent's box (frame: stretched with it, like a picture in a picture), and it
+    // goes where the parent goes (parentWorld). Its scale works there too; its turn is on the picture itself, about its
+    // pivot: turning it in the parent's stretched space would shear it (an arm in a tall, thin box turned into a sliver,
+    // and the prop in its hand into a long line).
+    QTransform frame, parentWorld;
+    if (ids.contains(nodes[i].parent)) {
+      const Pose up = pose(ids[nodes[i].parent], t, depth + 1);
+      frame.translate(up.box.x(), up.box.y());
+      frame.scale(up.box.width() / size.width(), up.box.height() / size.height());
+      parentWorld = up.world;
+    }
+    const QTransform parent = frame * parentWorld;
     auto follow = o["follow"_L1].toObject();
     double angle = number(o, "rotation", 0, t, scene);
+    QPointF heading; // (following a path: the way it goes, on the picture)
     auto ref = follow["path"_L1].toString();
     if (!ref.isEmpty() && ids.contains(ref)) {
       auto target = pose(ids[ref], t, depth + 1);
@@ -1154,23 +1164,31 @@ public:
                   number(follow, "offset_y", 0, t, scene) * size.height()));
       if (follow["orient"_L1].toBool(true)) {
         double du = progress >= .999 ? -1e-4 : 1e-4;
-        QPointF next =
-            parent.inverted().map(route.pointAtPercent(route.percentAtLength(
-                route.length() * std::clamp(progress + du, 0., 1.))));
-        QPointF tangent = (next - at) * (du < 0 ? -1 : 1);
-        angle += std::atan2(tangent.y(), tangent.x()) * 180 / pi +
-                 number(follow, "angle_offset", 0, t, scene);
+        heading = (route.pointAtPercent(route.percentAtLength(route.length() * std::clamp(progress + du, 0., 1.))) -
+                   route.pointAtPercent(u)) * (du < 0 ? -1 : 1);
+        angle += number(follow, "angle_offset", 0, t, scene);
       }
     }
-    QPointF pivot(b.x() + b.width() * number(o, "anchor_x", .5, t, scene),
-                  b.y() + b.height() * number(o, "anchor_y", .5, t, scene));
-    QTransform local;
-    local.translate(pivot.x(), pivot.y());
-    local.rotate(angle);
-    local.scale(std::clamp(number(o, "scale_x", 1, t, scene), -100., 100.),
-                std::clamp(number(o, "scale_y", 1, t, scene), -100., 100.));
-    local.translate(-pivot.x(), -pivot.y());
-    return {b, local * parent};
+    const QPointF pivot(b.x() + b.width() * number(o, "anchor_x", .5, t, scene),
+                        b.y() + b.height() * number(o, "anchor_y", .5, t, scene));
+    QTransform scaled;
+    scaled.translate(pivot.x(), pivot.y());
+    scaled.scale(std::clamp(number(o, "scale_x", 1, t, scene), -100., 100.),
+                 std::clamp(number(o, "scale_y", 1, t, scene), -100., 100.));
+    scaled.translate(-pivot.x(), -pivot.y());
+    const QTransform base = scaled * parent;
+    if (!heading.isNull()) { // (turned to head that way, whatever way its parents turned it)
+      const QPointF x = base.map(QPointF(1, 0)) - base.map(QPointF(0, 0));
+      angle += (std::atan2(heading.y(), heading.x()) - std::atan2(x.y(), x.x())) * 180 / pi;
+    }
+    if (angle == 0)
+      return {b, base};
+    const QPointF centre = base.map(pivot);
+    QTransform turn;
+    turn.translate(centre.x(), centre.y());
+    turn.rotate(angle);
+    turn.translate(-centre.x(), -centre.y());
+    return {b, base * turn};
   }
   // A "fixed" layer (or one inside a fixed group) ignores the camera: lyrics, captions and logos stay put through
   // close-ups and pans.

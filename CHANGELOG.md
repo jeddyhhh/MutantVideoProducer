@@ -17,6 +17,12 @@ What changed in each version of Mutant Video Producer. The newest is first.
   and positions in pixels, opacity in % and turns in degrees, and shows only the settings the selected layer has (the
   rest under **More settings**).
 
+### Fixed
+
+- **Turned parts of an animation stay in shape**: a part turned inside a group (an arm pointing, shrugging or waving)
+  was sheared by the group's shape, so a pointing arm became a thin sliver and a prop in the hand (a mug, a phone) a
+  long stretched line. They now turn like solid things.
+
 ## 1.2.2 (2026-12-02)
 
 ### Added

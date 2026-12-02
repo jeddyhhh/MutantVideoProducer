@@ -477,7 +477,10 @@ int main(int argc, char **argv) {
           if (v.toObject()["id"] == "gus_phone")
             root = v.toObject();
         const QRectF before = motion::bounds(pointing, "gus_phone", 0.5, QSizeF(1, 1)), up = motion::bounds(pointing, "gus_phone", 1.8, QSizeF(1, 1));
-        check(root["parent"] == "gus_armR_t" && std::abs(before.width() - phone->character["width"].toDouble()) < 0.01 && up.center().y() < before.center().y() - 0.02 &&
+        // (its box on the picture: the phone's own width, a little wider as the resting arm tilts it)
+        const double pw = phone->character["width"].toDouble(), ph = phone->character["height"].toDouble();
+        check(root["parent"] == "gus_armR_t" && before.width() > pw - 0.01 && before.width() < pw + ph * std::sin(15 * 3.14159265 / 180) + 0.01 &&
+                  up.center().y() < before.center().y() - 0.02 &&
                   motion::withProp(scene, phone->character, "bg", "R", &error).isEmpty(),
               QStringLiteral("a prop is held in the hand at its own size and moves with the arm (%1, width %2, y %3 then %4)")
                   .arg(root["parent"].toString()).arg(before.width()).arg(before.center().y()).arg(up.center().y()));
