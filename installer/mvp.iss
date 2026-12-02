@@ -2,7 +2,7 @@
 ; Program Files (or the user's own programs folder, without admin rights),
 ; Start menu and optional desktop shortcuts, .mvp projects opened by Mutant Video Producer,
 ; and an uninstaller. The release workflow builds it:
-;   iscc /DAppVersion=1.2.3 /DSourceDir=MutantVideoProducer-1.2.3-win64 installer\mvp.iss
+;   iscc /DAppVersion=1.2.4 /DSourceDir=MutantVideoProducer-1.2.4-win64 installer\mvp.iss
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
