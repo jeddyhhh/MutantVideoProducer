@@ -2,6 +2,15 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## Unreleased
+
+### Fixed
+
+- **The animated-scene example showed nothing on the timeline** until its Director scene was applied once; it comes
+  built now (and casts Gus as the man).
+- **A character the script doesn't CAST took the bear** when it was next in the library, who has no arms, so pointing,
+  waving or shrugging failed; they take the next character with arms first.
+
 ## 1.2.3 (2026-12-02)
 
 ### Added
