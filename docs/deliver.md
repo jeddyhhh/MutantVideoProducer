@@ -24,8 +24,8 @@ a note.
   details chosen before the first save carry over to the saved project, and the files take its name.
 - **Offline media.** Events whose file is missing. **Go There** moves the cursor to the first.
 - **Nothing on screen.** A second or more with no picture on any track. **Go There** shows it.
-- **Loudness.** Choose a target and press **Measure** to scan the final mix (as in
-  [Audio Finishing](audio-finishing.md)). The meter shows the integrated loudness against the
+- **Loudness.** The final mix is measured in the background when you open Deliver (as in
+  [Audio Finishing](audio-finishing.md)); choose a target, and press **Measure** to measure it again after changes. The meter shows the integrated loudness against the
   target: green when it is within 1 LU, amber when not, red when the true peak is over the ceiling.
   **Fix...** opens Audio Finishing.
 - **YouTube chapters.** From the story chapters or the markers. YouTube shows chapters only when

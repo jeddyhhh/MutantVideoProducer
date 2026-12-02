@@ -1174,6 +1174,11 @@ void TimelineWidget::wheelEvent(QWheelEvent* e)
 {
     const QPoint delta = e->angleDelta();
     const double x = e->position().x();
+    if ((e->modifiers() & Qt::ControlModifier) && x < kHeaderWidth && delta.y() != 0) { // over the headers: taller or shorter tracks
+        setTrackScale(m_trackScale + (delta.y() > 0 ? 15 : -15));
+        e->accept();
+        return;
+    }
     if (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier) || std::abs(delta.x()) > std::abs(delta.y())) {
         const int d = std::abs(delta.x()) > std::abs(delta.y()) ? delta.x() : delta.y();
         m_viewStart = std::max<TimeUs>(0, m_viewStart - TimeUs(d * visibleDuration() / 1200));

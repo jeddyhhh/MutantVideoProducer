@@ -11,8 +11,17 @@ What changed in each version of Mutant Video Producer. The newest is first.
   what they can do, and drag the beats on a board under it. Characters, sets and props come from the library; lines
   show as speech bubbles until **Make voices...** gives them voices and lip sync.
 
+- **View > Track Height** (Compact, Normal, Tall), and Ctrl + mouse wheel over the track headers.
+- **View > Layout**: Edit, Colour, Audio and Animation arrangements of the panels, and Reset.
+- **The status bar** sums up the selected events (how many, how long, from where to where) and says what each edit
+  did and that Ctrl+Z undoes it.
+- **Tooltips show keyboard shortcuts**: "Play / Stop (Space)".
+- **Deliver measures the loudness by itself** in the background when it opens.
+- **Live**: the pads' Transition and mix, Tempo and auto switch, and Sequencer fold away like the setup's sections.
+
 ### Changed
 
+- **Long instructions** over the effects chain and in the composer are a "?" to point at.
 - **The composer's Expert mode** names a character's parts in words and folds groups in the layer list, shows sizes
   and positions in pixels, opacity in % and turns in degrees, and shows only the settings the selected layer has (the
   rest under **More settings**).

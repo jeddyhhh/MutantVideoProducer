@@ -15,7 +15,9 @@ its colour (Neon Green, Amber, LED Red and others, or a custom one).
 - **M** and **S** in a track header mute and solo it.
 - **Level / Vol** and **Pan**: drag the bars in the header. Double-click a bar to reset it.
 - **Rename**: double-click the track name.
-- **Resize**: drag the bottom edge of the header.
+- **Resize**: drag the bottom edge of the header. **View > Track Height** (Compact, Normal, Tall) sizes them all, and
+  **Ctrl + mouse wheel** over the headers makes them all taller or shorter. A compact track shows its name, fx, M
+  and S; make it taller for its Level, Pan and Mode bars.
 - **Reorder**: drag a header up or down, or right-click > **Move Track Up / Down**.
 - **Lock**: right-click a header > **Lock Track**. A padlock shows in the header and the events
   are hatched. They can't be selected, moved, trimmed or dropped onto, Split at the cursor leaves
@@ -39,6 +41,8 @@ its colour (Neon Green, Amber, LED Red and others, or a custom one).
 - **Ctrl+drag** a box from empty track space to add every event it touches to the selection (click
   empty space first to start a new selection).
 - **Ctrl+A** selects everything.
+- The status bar sums up what's selected: how many events, how long they are, and where the selection starts and
+  ends.
 
 ### Moving and copying
 

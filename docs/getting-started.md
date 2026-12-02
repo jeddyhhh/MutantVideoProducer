@@ -30,12 +30,18 @@ The Editor has four areas. Drag the dividers between them to resize them.
   - **Effects** is the device chain: the effects of the selected event, its track, or the whole output.
   - **Properties** shows the settings of a title, a transition or Pan/Crop.
 
-**View > Theme** changes the colours: seven themes, from the neutral Classic to the cyberpunk Neon
-Grid and Night City, and a light one (see [Themes](options.md#themes)). It starts as Synthwave Sunset.
-The timecode in the timeline's top-left corner starts as neon green seven-segment digits: click it for
-another font, right-click it for another colour (or the theme's).
+**View > Theme** changes the colours: sixteen themes, from the neutral Classic to the cyberpunk Neon
+Grid and Night City, retro screens and old desktops (see [Themes](options.md#themes)). It starts as Synthwave
+Sunset. The timecode in the timeline's top-left corner takes the theme's colour: click it for another font,
+right-click it for another colour.
 
-The status bar at the bottom says what the computer is using, for example
+**View > Layout** arranges the panels for a kind of work: **Edit**, **Colour** (the scopes open beside the preview),
+**Audio** (tall tracks and the Mixer) or **Animation** (a big Properties panel); **Reset** puts every divider back.
+Hold the mouse over a button to see what it does and its keyboard shortcut; a **?** shows the instructions for a
+panel.
+
+The status bar at the bottom sums up the events selected on the timeline, says what an edit just did (and that
+**Ctrl+Z** undoes it), and says what the computer is using, for example
 `Render: GPU (NVIDIA GeForce RTX 5070) Decode: D3D11VA`, and how busy it is, once a second:
 `CPU 12%   RAM 9.1/31.9 GB   GPU 40% 61°C   VRAM 3.2/12.0 GB`. The GPU's temperature and memory
 show with an NVIDIA card; other cards show their load. Hold the mouse over it for the card's name

@@ -133,6 +133,30 @@
 #include <thread>
 #include <functional>
 
+// Every command with a keyboard shortcut says it in its tooltip ("Play (Space)"), and keeps saying it when the shortcut
+// or the command's words change (Undo Move Events).
+static void showShortcutsInTips(QWidget* window)
+{
+    for (QAction* a : window->findChildren<QAction*>()) {
+        if (a->isSeparator() || a->property("tipHooked").toBool())
+            continue;
+        const QString plain = QString(a->text()).remove(QLatin1Char('&')).remove(QStringLiteral("...")).trimmed();
+        a->setProperty("tipHooked", true);
+        a->setProperty("tipBase", a->toolTip() == plain || a->toolTip() == QString(a->text()).remove(QLatin1Char('&')) ? QString() : a->toolTip());
+        auto update = [a] {
+            const QString keys = a->shortcut().toString(QKeySequence::NativeText);
+            QString base = a->property("tipBase").toString();
+            if (base.isEmpty())
+                base = QString(a->text()).remove(QLatin1Char('&')).remove(QStringLiteral("...")).trimmed();
+            const QString tip = keys.isEmpty() ? base : QStringLiteral("%1 (%2)").arg(base, keys);
+            if (a->toolTip() != tip)
+                a->setToolTip(tip);
+        };
+        update();
+        QObject::connect(a, &QAction::changed, a, update);
+    }
+}
+
 void MainWindow::createLayout()
 {
     // Media/FX tabs and the preview on top, the transport bar and timeline
@@ -715,6 +739,64 @@ void MainWindow::createActions()
             theme::apply(*qApp);
         });
     }
+    heading(view, tr("Panels"));
+    QMenu* heights = view->addMenu(tr("Track &Height"));
+    heights->setObjectName(QStringLiteral("trackHeightMenu"));
+    heights->setToolTip(tr("Ctrl + mouse wheel over the track headers makes them taller or shorter"));
+    auto* heightGroup = new QActionGroup(heights);
+    for (const auto& [percent, name] : {std::pair{55, QT_TR_NOOP("Compact")}, std::pair{100, QT_TR_NOOP("Normal")}, std::pair{150, QT_TR_NOOP("Tall")}}) {
+        QAction* a = heights->addAction(tr(name), this, [this, p = percent] { m_timeline->setTrackScale(p); });
+        a->setCheckable(true);
+        a->setData(percent);
+        heightGroup->addAction(a);
+    }
+    connect(heights, &QMenu::aboutToShow, this, [this, heights] {
+        for (QAction* a : heights->actions())
+            a->setChecked(a->data().toInt() == m_timeline->trackScale());
+    });
+    QMenu* layouts = view->addMenu(tr("&Layout"));
+    layouts->setObjectName(QStringLiteral("layoutMenu"));
+    // Panel sizes (fractions of the window) for a kind of work: the top, the timeline and the bottom panel; the media
+    // panel, the preview and the scopes.
+    struct Preset {
+        const char* name;
+        double top, timeline, bottom, media, preview, scopes;
+        int trackScale;
+        int bottomTab; // (Effects, Properties)
+        bool mixer;
+    };
+    static const Preset presets[] = {
+        {QT_TR_NOOP("Edit"), .36, .40, .24, .25, .75, 0, 100, 0, false},
+        {QT_TR_NOOP("Colour"), .48, .26, .26, .2, .5, .3, 55, 0, false},
+        {QT_TR_NOOP("Audio"), .26, .56, .18, .25, .75, 0, 150, 0, true},
+        {QT_TR_NOOP("Animation"), .40, .26, .34, .22, .78, 0, 55, 1, false},
+    };
+    auto applyLayout = [this](const Preset& p) {
+        m_modes->setCurrentIndex(0);
+        m_scopesAction->setChecked(p.scopes > 0);
+        const auto fit = [](QSplitter* s, std::initializer_list<double> parts) {
+            const QList<int> now = s->sizes();
+            int total = 0;
+            for (int v : now)
+                total += v;
+            QList<int> sizes;
+            for (double f : parts)
+                sizes << int(total * f);
+            s->setSizes(sizes);
+        };
+        fit(m_mainSplit, {p.top, p.timeline, p.bottom});
+        fit(m_topSplit, {p.media, p.preview, p.scopes});
+        m_timeline->setTrackScale(p.trackScale);
+        m_bottomTabs->setCurrentIndex(std::min(p.bottomTab, m_bottomTabs->count() - 1));
+        if (p.mixer)
+            showMixer();
+    };
+    for (const Preset& p : presets)
+        layouts->addAction(tr(p.name), this, [applyLayout, &p] { applyLayout(p); });
+    layouts->addSeparator();
+    layouts->addAction(tr("Reset"), this, [applyLayout] {
+        applyLayout({"", 330. / 960, 360. / 960, 270. / 960, .25, .75, 0, 100, 0, false});
+    });
     heading(view, tr("Windows and overlays"));
     view->addAction(act(tr("Audio &Mixer..."), QKeySequence(QStringLiteral("Ctrl+Shift+M")), [this] { showMixer(); }));
     view->addAction(m_scopesAction);
@@ -1026,6 +1108,7 @@ void MainWindow::createActions()
     QAction* shortcuts = options->addAction(tr("&Keyboard Shortcuts..."), this, [this] {
         ShortcutsDialog dlg(ShortcutsDialog::commands(this), this);
         dlg.exec();
+        showShortcutsInTips(this);
     });
     // Automatic crossfades on overlaps (off: an edit cuts what it lands on).
     QAction* crossfades = options->addAction(tr("Automatic &Crossfades"));
@@ -1425,6 +1508,53 @@ void MainWindow::connectSignals()
     connect(m_bin, &MediaBin::proxyDeleteRequested, this, &MainWindow::deleteProxies);
     connect(m_project->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
 
+    // The selection, summed up in the status bar: how many events, how long, from where to where.
+    auto* selectionLabel = new QLabel;
+    selectionLabel->setObjectName(QStringLiteral("selectionStatus"));
+    theme::style(selectionLabel, QStringLiteral("color: @text; padding: 0 8px;"));
+    selectionLabel->setVisible(false);
+    statusBar()->insertPermanentWidget(0, selectionLabel);
+    auto summarize = [this, selectionLabel] {
+        const auto& ids = m_timeline->selection();
+        const Timeline& tl = m_project->timeline();
+        int n = 0;
+        TimeUs total = 0, from = std::numeric_limits<TimeUs>::max(), to = 0;
+        for (const Track& t : tl.tracks)
+            for (const Clip& c : t.clips)
+                if (ids.count(c.id)) {
+                    ++n;
+                    total += c.length;
+                    from = std::min(from, c.start);
+                    to = std::max(to, c.start + c.length);
+                }
+        selectionLabel->setVisible(n > 0);
+        if (n == 0)
+            return;
+        const auto seconds = [](TimeUs t) {
+            const double s = double(t) / kUsPerSecond;
+            return s >= 60 ? QStringLiteral("%1:%2").arg(int(s) / 60).arg(s - 60 * (int(s) / 60), 4, 'f', 1, QLatin1Char('0'))
+                           : QStringLiteral("%1 s").arg(s, 0, 'f', 1);
+        };
+        selectionLabel->setText(n == 1 ? tr("1 event \u00B7 %1 \u00B7 %2 to %3").arg(seconds(total), seconds(from), seconds(to))
+                                       : tr("%1 events \u00B7 %2 in all \u00B7 %3 to %4").arg(n).arg(seconds(total), seconds(from), seconds(to)));
+    };
+    connect(m_timeline, &TimelineWidget::selectionChanged, this, summarize);
+    connect(m_project, &Project::changed, this, summarize);
+
+    // What an edit did, with how to take it back (or put it back), while the status bar has nothing else to say.
+    connect(m_project->undoStack(), &QUndoStack::indexChanged, this, [this, last = std::make_shared<int>(m_project->undoStack()->index())](int index) {
+        QUndoStack* stack = m_project->undoStack();
+        const bool forward = index > *last;
+        *last = index;
+        const QUndoCommand* cmd = stack->command(forward ? index - 1 : index);
+        if (!cmd || cmd->text().isEmpty() || !statusBar()->currentMessage().isEmpty())
+            return;
+        const QString undoKey = QKeySequence(QKeySequence::Undo).toString(QKeySequence::NativeText), redoKey = QKeySequence(QStringLiteral("Ctrl+Y")).toString(QKeySequence::NativeText);
+        statusBar()->showMessage(forward ? tr("%1 \u00B7 %2 undoes it").arg(cmd->text(), undoKey)
+                                         : tr("Undid %1 \u00B7 %2 does it again").arg(cmd->text(), redoKey),
+                                 4000);
+    });
+
     // Moving the cursor while playing carries on from there, or (Click While Playing
     // Jumps There off) only sets where Space stops and starts next; a shuttle stops.
     connect(m_timeline, &TimelineWidget::cursorMoved, this, [this](TimeUs t) {
@@ -1600,4 +1730,5 @@ void MainWindow::connectSignals()
         updatePreviewInfo();
         refreshPreview();
     });
+    showShortcutsInTips(this);
 }

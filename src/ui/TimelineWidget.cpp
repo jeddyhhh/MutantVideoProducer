@@ -58,6 +58,7 @@ TimelineWidget::TimelineWidget(Project* project, MediaCache* cache, QWidget* par
     // (A fresh install: seven segments in neon green. A colour set back to the theme's is kept as "".)
     m_clockStyle = std::clamp(settings.value(Profiles::instance().settingsKey(QStringLiteral("timeline/clockStyle")), int(ClockSegment)).toInt(), 0,
                               ClockStyles - 1);
+    m_trackScale = std::clamp(settings.value(QStringLiteral("timeline/trackScale"), 100).toInt(), 45, 200);
     m_clockColor = QColor(settings.value(Profiles::instance().settingsKey(QStringLiteral("timeline/clockColor"))).toString()); // (none: the theme's colour)
 
     m_session = m_project->snapshot()->session;
@@ -103,7 +104,20 @@ int TimelineWidget::trackHeight(const Track& t) const
     auto it = m_trackHeights.find(t.id);
     if (it != m_trackHeights.end())
         return it->second;
-    return isVisualTrack(t.type) ? kVideoTrackH : kAudioTrackH;
+    return std::max(30, (isVisualTrack(t.type) ? kVideoTrackH : kAudioTrackH) * m_trackScale / 100);
+}
+
+void TimelineWidget::setTrackScale(int percent)
+{
+    percent = std::clamp(percent, 45, 200);
+    m_trackHeights.clear();
+    if (percent == m_trackScale)
+        return viewport()->update();
+    m_trackScale = percent;
+    QSettings().setValue(QStringLiteral("timeline/trackScale"), percent);
+    updateScrollBars();
+    viewport()->update();
+    emit trackScaleChanged(percent);
 }
 
 int TimelineWidget::trackTop(int index) const

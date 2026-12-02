@@ -2604,6 +2604,35 @@ int MainWindow::runEditorTest(QStringList& log)
               QStringLiteral("Find a Command lists %1 commands; typing \"ripple del\" picks %2 (%3 menu)").arg(listed).arg(found, menu));
     }
 
+    // ---- Comforts: track height, layouts, the selection in the status bar, shortcuts in tooltips ----
+    {
+        const int scaleBefore = m_timeline->trackScale();
+        const int tallBefore = m_timeline->verticalScrollBar()->maximum() + m_timeline->viewport()->height();
+        m_timeline->setTrackScale(55);
+        QApplication::processEvents();
+        const int compact = m_timeline->verticalScrollBar()->maximum() + m_timeline->viewport()->height();
+        m_timeline->setTrackScale(scaleBefore);
+        int layouts = 0;
+        for (QMenu* m : findChildren<QMenu*>(QStringLiteral("layoutMenu")))
+            for (QAction* a : m->actions())
+                layouts += a->isSeparator() ? 0 : 1;
+        int firstClip = 0;
+        for (const Track& t : m_project->timeline().tracks)
+            if (!t.clips.empty() && !firstClip)
+                firstClip = t.clips.front().id;
+        const auto before = m_timeline->selection();
+        m_timeline->selectClips({firstClip});
+        QApplication::processEvents();
+        auto* summary = findChild<QLabel*>(QStringLiteral("selectionStatus"));
+        const QString said = summary ? summary->text() : QString();
+        const bool shown = summary && !summary->isHidden();
+        m_timeline->setSelection(before);
+        check((compact <= tallBefore || m_project->timeline().tracks.empty()) && layouts == 5 && (!firstClip || (shown && said.startsWith(QLatin1String("1 event"))))
+                  && m_playAction->toolTip().contains(QKeySequence(Qt::Key_Space).toString(QKeySequence::NativeText)),
+              QStringLiteral("compact tracks take less room (%1 then %2 px), 5 layouts, the status bar sums up the selection (\"%3\"), Play's tooltip has its shortcut (%4)")
+                  .arg(tallBefore).arg(compact).arg(said, m_playAction->toolTip()));
+    }
+
     // ---- File views: Project Media lays its files out in every view; a Details column sorts them ----
     {
         const FileList::View viewBefore = m_bin->view();

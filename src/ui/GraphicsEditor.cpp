@@ -8,6 +8,7 @@
 #include "core/Profiles.h"
 #include "core/Project.h"
 #include "ui/DirectorView.h"
+#include "ui/Help.h"
 #include <QApplication>
 #include <QButtonGroup>
 #include <QLocale>
@@ -455,9 +456,8 @@ public:
         top->addWidget(saveTemplate);
         connect(openTemplate, &QPushButton::clicked, this, [this] { openScene(); });
         connect(saveTemplate, &QPushButton::clicked, this, [this] { saveScene(); });
-        top->addWidget(new QLabel(tr("Drag to move. Drag the corner to resize. "
-                                     "Dashed guides show title-safe margins.")),
-                       1);
+        top->addStretch(1);
+        top->addWidget(help::hintButton(tr("Drag to move. Drag the corner to resize.\nDashed guides show the title-safe margins.")));
         root->addLayout(top);
         installWorkflow(root);
         auto* row = new QHBoxLayout;

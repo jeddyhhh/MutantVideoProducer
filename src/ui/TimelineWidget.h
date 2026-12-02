@@ -35,6 +35,9 @@ public:
     void setRegion(TimeUs a, TimeUs b);
 
     const std::set<int>& selection() const { return m_selection; }
+    // Every track's height, % of normal (55 compact, 100 normal, 150 tall): tracks sized by hand go back to it.
+    int trackScale() const { return m_trackScale; }
+    void setTrackScale(int percent);
     void selectClips(const std::set<int>& ids) { setSelection(ids); }
     bool snapping() const { return m_snapping; }
     // The timecode in the top-left corner: its style (a click there moves to the next) and colour (right-click; invalid
@@ -204,6 +207,7 @@ signals:
     // The cursor was dragged on the ruler or stepped by a frame (for audio scrubbing).
     void scrubbed(TimeUs t);
     void message(const QString& text); // for the status bar
+    void trackScaleChanged(int percent);
     void angleKey(int angle);          // 1-9 pressed on the timeline (a multicam angle)
 
 protected:
@@ -394,6 +398,7 @@ private:
     std::set<int> m_selection;
     int m_selectedTrack = 0;
     std::map<int, int> m_trackHeights; // by track id
+    int m_trackScale = 100;            // the tracks' height, % of normal (View > Track Height, Ctrl+wheel over the headers)
     std::map<int, std::pair<float, float>> m_meters; // shown audio levels by track id (decaying)
     bool m_snapping = true;
     RippleMode m_ripple = RippleMode::Off;

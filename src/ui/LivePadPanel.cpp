@@ -1,4 +1,5 @@
 #include "ui/LivePadPanel.h"
+#include "ui/LiveSection.h"
 
 #include "ui/Theme.h"
 
@@ -227,8 +228,10 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     blackRow->addWidget(m_blackout);
     form->addLayout(blackRow, 3, 2);
 
-    // ---- Auto switch ----
-    form->addWidget(new QLabel(tr("Auto")), 4, 0);
+    // ---- Auto switch and the tempo ----
+    auto* tempo = new QGridLayout;
+    tempo->setHorizontalSpacing(6);
+    tempo->addWidget(new QLabel(tr("Auto")), 0, 0);
     m_auto = new QComboBox;
     m_auto->addItems({tr("Off"), tr("Tempo"), tr("Follow music"), tr("MIDI clock")});
     m_auto->setToolTip(tr("Switch pads by themselves while capturing.\n"
@@ -236,12 +239,12 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
                           "Audio input while it plays.\n"
                           "Follow music: on the beats heard on the Audio input, its tempo changes and all.\n"
                           "Uses the transition above; empty pads are skipped."));
-    form->addWidget(m_auto, 4, 1);
+    tempo->addWidget(m_auto, 0, 1);
     m_every = new QComboBox;
     for (int n : {1, 2, 4, 8, 16})
         m_every->addItem(n == 1 ? tr("every beat") : tr("every %1").arg(n), n);
     m_every->setToolTip(tr("Beats between switches"));
-    form->addWidget(m_every, 4, 2);
+    tempo->addWidget(m_every, 0, 2);
     auto* tempoRow = new QHBoxLayout;
     tempoRow->setSpacing(4);
     m_bpm = new QDoubleSpinBox;
@@ -285,8 +288,8 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     adjustRow->addWidget(m_tap);
     adjustRow->addWidget(m_downbeat);
     adjustRow->addStretch(1);
-    form->addLayout(tempoRow, 5, 1, 1, 2);
-    form->addLayout(adjustRow, 6, 1, 1, 2);
+    tempo->addLayout(tempoRow, 1, 1, 1, 2);
+    tempo->addLayout(adjustRow, 2, 1, 1, 2);
     auto* beatRow = new QHBoxLayout;
     beatRow->setSpacing(4);
     beatRow->addWidget(m_random);
@@ -315,18 +318,26 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     tempoRow->addStretch(1);
     tempoRow->addWidget(m_led);
     beatRow->addStretch(1);
-    form->addLayout(beatRow, 7, 1, 1, 2);
-    form->addWidget(new QLabel(tr("Launch")), 8, 0);
+    tempo->addLayout(beatRow, 3, 1, 1, 2);
+    tempo->addWidget(new QLabel(tr("Launch")), 4, 0);
     m_launch = new QComboBox;
     m_launch->addItems({tr("At once"), tr("On the next beat"), tr("On the next bar (the 1)")});
     m_launch->setToolTip(tr("With Auto on, when a pressed pad switches: straight away, or on the next beat or bar of the beat\n"
                             "clock, so switches land in time even if you press a little early. With Auto off pads switch at\n"
                             "once (momentary pads always do)."));
-    form->addWidget(m_launch, 8, 1, 1, 2);
-    form->setColumnStretch(1, 1);
-    layout->addLayout(form);
+    tempo->addWidget(m_launch, 4, 1, 1, 2);
+    for (QGridLayout* g : {form, tempo}) {
+        g->setColumnStretch(1, 1);
+        g->setColumnMinimumWidth(0, 58); // (the two sections' labels in line)
+    }
+    // Sections that fold away (remembered), for a set that doesn't use them.
+    layout->addWidget(new LiveSection(tr("Transition and mix"), QStringLiteral("pads_mix"), form));
+    layout->addWidget(new LiveSection(tr("Tempo and auto switch"), QStringLiteral("pads_tempo"), tempo));
     m_sequencer = new LiveSequencer(project, this);
-    layout->addWidget(m_sequencer);
+    auto* sequence = new QVBoxLayout;
+    sequence->setContentsMargins(0, 0, 0, 0);
+    sequence->addWidget(m_sequencer);
+    layout->addWidget(new LiveSection(tr("Sequencer"), QStringLiteral("pads_sequencer"), sequence));
     layout->addStretch(1);
     connect(this, &LivePadPanel::beatTicked, m_sequencer, &LiveSequencer::beat);
     connect(m_sequencer, &LiveSequencer::padPressed, this, &LivePadPanel::pressPad);

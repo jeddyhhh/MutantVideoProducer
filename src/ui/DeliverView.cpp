@@ -13,6 +13,8 @@
 #include "ui/Theme.h"
 
 #include <QApplication>
+#include <QPointer>
+#include <thread>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -501,6 +503,10 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     checks->addWidget(m_meter);
     connect(again, &QToolButton::clicked, this, [this] { refresh(); });
     connect(measure, &QPushButton::clicked, this, [this] {
+        if (m_measuring) { // (measuring now, in front, instead)
+            m_measuring->store(true);
+            m_measuring.reset();
+        }
         const auto snap = m_project->snapshot();
         if (snap->timeline.duration() <= 0)
             return;
@@ -774,6 +780,8 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
 DeliverView::~DeliverView()
 {
     delete m_renderClock;
+    if (m_measuring) // (the background measuring stops)
+        m_measuring->store(true);
 }
 
 QString DeliverView::baseName() const
@@ -800,10 +808,42 @@ void DeliverView::showEvent(QShowEvent* e)
 {
     QWidget::showEvent(e);
     refresh();
+    measureInBackground();
+}
+
+// The final mix measured while the tab is open, so the loudness check has its answer without pressing Measure.
+void DeliverView::measureInBackground()
+{
+    if (m_loudness || m_measuring)
+        return;
+    const auto snap = m_project->snapshot();
+    if (snap->timeline.duration() <= 0)
+        return;
+    auto stop = std::make_shared<std::atomic<bool>>(false);
+    m_measuring = stop;
+    runChecks();
+    std::thread([self = QPointer<DeliverView>(this), snap, stop] {
+        finishing::Report report = finishing::analyze(*snap, [stop](double) { return !stop->load(); });
+        QMetaObject::invokeMethod(qApp, [self, stop, report] {
+            if (!self || self->m_measuring != stop)
+                return;
+            self->m_measuring.reset();
+            if (!stop->load() && !report.cancelled && !self->m_loudness)
+                self->m_loudness = report;
+            self->runChecks();
+        });
+    }).detach();
 }
 
 void DeliverView::refresh()
 {
+    if (m_project->filePath() != m_shownPath) { // (another project: its own loudness, measured afresh)
+        m_loudness.reset();
+        if (m_measuring) {
+            m_measuring->store(true);
+            m_measuring.reset();
+        }
+    }
     // Projects from before 0.8.0 kept these in this computer's settings: they come into the project (and its file, on
     // the next save).
     if (m_project->deliver().isEmpty() && !m_project->filePath().isEmpty()) {
@@ -1187,7 +1227,7 @@ void DeliverView::runChecks()
                 });
         }
     } else
-        row(Note, tr("Loudness not measured yet."));
+        row(Note, m_measuring ? tr("Measuring the loudness of the final mix...") : tr("Loudness not measured yet."));
     m_meter->update();
 
     // YouTube chapters.

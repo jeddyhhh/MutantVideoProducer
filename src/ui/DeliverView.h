@@ -16,6 +16,7 @@
 
 #include <functional>
 #include <map>
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -99,6 +100,9 @@ private:
     Project* m_project;
     Hooks m_hooks;
     std::optional<finishing::Report> m_loudness;
+    // Measuring in the background (started when the tab is shown and the loudness isn't known): set to stop it.
+    std::shared_ptr<std::atomic<bool>> m_measuring;
+    void measureInBackground();
     std::map<QString, TimeUs> m_trim; // template name -> render only the first part
     std::vector<std::unique_ptr<OutputRow>> m_rows;
     int m_problems = 0;

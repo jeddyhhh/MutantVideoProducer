@@ -13,6 +13,8 @@ or send the picture to other programs.
 - **Scenes and the setlist** sit under the picture.
 - The **setup** (Input, Layer, Output, Send, MIDI) is in sections that fold away. It is chosen
   before a set. The cue appears over it when something is cued.
+- Under the pads, **Transition and mix**, **Tempo and auto switch** and **Sequencer** fold away too: click a section's
+  title. The Live tab remembers which are open.
 - The **effects** section underneath has the Video FX list and the **Live FX** device chain. It
   works like the Editor's (racks, presets, knobs, undo) and is saved with the project.
 

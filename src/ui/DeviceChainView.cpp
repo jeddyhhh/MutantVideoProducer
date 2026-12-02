@@ -1353,12 +1353,9 @@ DeviceChainView::DeviceChainView(Project* project, std::function<TimeUs()> curso
             editRoot([](EffectChain& chain, Timeline&) { chain.clear(); }, tr("Clear Live FX"));
     });
     hl->addWidget(m_clearLiveButton);
-    auto* hint = new QLabel(tr("Drag effects in front of / behind a device or into a rack · drop on a rack's chain list for a "
-                               "parallel chain · Ctrl+drag copies · ◇ keyframes"));
-    theme::style(hint, QStringLiteral("color: @faint; font-size: 8pt;"));
-    hint->setToolTip(hint->text());
-    hint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // clipped in narrow panels, not widening them
-    hl->addWidget(hint, 1);
+    hl->addStretch(1);
+    hl->addWidget(help::hintButton(tr("Drag effects in front of or behind a device, or into a rack.\nDrop one on a rack's chain list for a "
+                                      "parallel chain.\nCtrl+drag copies. ◇ sets a keyframe.")));
     l->addWidget(header);
 
     m_scroll = new QScrollArea;
