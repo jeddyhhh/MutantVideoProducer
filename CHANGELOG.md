@@ -6,11 +6,22 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
+- **Three plugins with tabs that do a lot more**: **Cut Doctor** (Editor: a health score, a pace map and every flash
+  frame, jump cut, gap, repeat and long hold; moves the cuts onto the beat; takes flash frames out and closes gaps),
+  **Show Director** (Live: 16 tempo-timed pads in four energy tiers, 8 scenes from calm to peak and a setlist on an
+  energy curve, built from a list of songs, then run from its tab) and **Launch Kit** (Deliver: a pre-flight checklist,
+  a title, description and tags written from the video's own words, a thumbnail picked by scoring the frames, and the
+  release with its loudness set for the platform).
+- **Plugins can see a frame's pixels**: get_frame and get_live_frame give a script a small grid of the picture.
+- **A plugin tab's output is in a fixed-width font**, so a script's maps and tables line up.
+
 - **Tools > Plugins > Manage Plugins**: every plugin with a tick box to turn it on or off (its menu commands and its
   tab come and go at once), Turn All On / Off, and the plugins folder.
 
 ### Changed
 
+- **Batch Effects, Restyle Captions, Marker Board and Quick Titles are gone**: each only did what a menu command or
+  a right-click already does.
 - **Every plugin starts off**, the ones that come with MVP too: a new install shows no plugin tabs or commands until
   you turn them on in Manage Plugins.
 - **Your plugins folder** (Tools > Plugins > Open Plugins Folder) is under Mutant Video Producer's own name in AppData,

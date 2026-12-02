@@ -50,22 +50,21 @@ What a plugin can't do:
 | **Chapters from a List** | `00:00 Intro` lines (like a YouTube description) become named markers; Deliver turns them into YouTube chapters. | A `.txt` file |
 | **Music Video in One Click** | Finds the song's beats, cuts a montage of your footage on them (a new track on top) and rolls Director's Dice over it. | A song on the timeline, videos in Project Media, a look |
 | **Fill the Gaps** | Fills every empty stretch of a video track with random pieces of the videos in Project Media. | Which track |
-| **Batch Effects** | Puts an effect or a preset on many events at once (the selected ones, or a whole track), or takes every effect off them. | An effect or preset name |
 | **Countdown or Timer** | A countdown (10 ... 1, then "GO!") or a running clock, one title a second, on a new track. | When, how long, a style and colour |
 | **Podcast Clean-up** | Evens out the voices, ducks the music under them, can take out long pauses, and sets the loudness for podcasts, YouTube or broadcast. | Which track is the music |
 | **Vertical Cut-down** (Social Cut-downs) | Renders part of the edit as a 9:16 video for Shorts, Reels or TikTok (Auto Reframe follows the subject) through the Render Queue, then leaves the edit as it was. | Where and how long, the file to save |
 | **Brand Kit** | Your intro at the start (the edit moves along), your outro at the end and your logo in a corner in between. | A logo, an intro, an outro (any of them) |
 | **Scoreboard from CSV** | A score that changes through a match: one title per row of `time,home,away,note`. | A `.csv` file, the team names |
 | **Edit List from CSV** | Lays out a cut from rows of `file,in,out,name`, one shot after another, at the end of the edit. | A `.csv` file |
-| **Restyle Captions** | One font, size, colour, box and position for every caption on the captions tracks. | The look |
 | **Setlist from CSV** | The Live tab's setlist for a gig from rows of `song,bpm,scene,notes,pad set`. | A `.csv` file |
 | **Genre Pads** | Fills eight Live pads with named effect chains for a style: ambient, techno, punk, retro games or psychedelic. | A style |
 | **Photo Slideshow** | Every picture in a folder, slowly zooming and crossfading, at the end of the edit, with a song if you like. | A folder, seconds per picture |
 | **Shot List Export** | Writes a CSV of every event (track, times, file, effects) for a cue sheet or a spreadsheet. The edit isn't changed. | The file to save |
 | **Stream Highlights** | Cuts the moments of a stream recording where the chat was busiest into a highlight reel. | The recording and its chat log |
 | **Project Overview** (the **Overview** tab) | Sums up the project each time you open its tab: tracks and events, files used, unused and missing, the effects used most, markers, the selection. Can take the unused files out of Project Media. | Nothing |
-| **Marker Board** (the **Markers** tab) | Every marker and region with its time; adds one at the cursor or a time, jumps to one by its number, saves them as YouTube chapter lines. | A name, a number, the file to save |
-| **Quick Titles** (the **Titles** tab) | Every title in the project with its times; adds a title at the cursor on a **Titles** track of its own, so it never cuts into the footage. | The words, a style, how long, a colour |
+| **Cut Doctor** (the **Cut Doctor** tab) | Looks over the edit like a second editor: a health score, a map of the pace along the whole edit, and every flash frame, jump cut, gap, black hole, repeated shot, long hold and silence with its time. Moves every cut on a track onto the music's beat (only where it's close and the footage has frames to spare), and takes out flash frames and closes small gaps. | Nothing; for the beat: a track, every beat / other beat / bar, how far a cut may move |
+| **Show Director** (the **Show** tab) | Builds a whole Live show from a setlist: 16 pads in four energy tiers (glow, motion, drive, and momentary drops) whose strobes, spins and glitches are timed to the music's tempo, 8 scenes from calm to peak, and the setlist with each song on an energy curve (its scene, tempo and cue notes). Then runs it: next, previous, first, or straight to the peak. | Songs as `Name @ BPM; ...`, an energy curve, a look, a variation number |
+| **Launch Kit** (the **Launch** tab) | A pre-flight checklist; a title, description (hook, chapters, music credits, hashtags) and tags written from the video's own captions, titles and markers; a thumbnail found by scoring frames for colour, contrast, sharpness, exposure and faces; and the release: the loudness set for YouTube, social, a podcast or broadcast, the outputs added and rendered. | A platform; optionally a title |
 
 To try **Lyric Video from LRC**, put a song on the timeline and pick `example.lrc` from its folder (`plugins/Lyric
 Video` next to the program).
@@ -178,7 +177,7 @@ commented. Here are the ways of working they use; copy from them freely.
 `media_id` and `source_in` (a file) or `generator` and `text` (a title), plus `effects` (each with `effect_id` and
 `type`) and `selected: true` when it's selected on the timeline.
 
-**Batch Effects** works on the selected events:
+An effect on every selected event:
 
 ```javascript
 for (const t of mvp.call("get_project").tracks)
@@ -283,18 +282,19 @@ another has sound, `cut_time` with `action: "silences"` takes out pauses, and `a
 
 ### A tab of its own
 
-Give `plugin.json` a `"tab": "Markers"` and the plugin gets a tab after **Deliver**: each command's form down the left
+Give `plugin.json` a `"tab": "Launch"` and the plugin gets a tab after **Deliver**: each command's form down the left
 with a **Run** button, and what the scripts write with `mvp.log` on the right (an error too). The commands stay in
 **Tools > Plugins** as well. A command with `"runOnShow": true` runs each time the tab is shown (its button says
-**Refresh**), which suits one that reports: **Project Overview**'s summary, **Marker Board**'s list. A run that changes
-nothing leaves no step in **Edit > Undo**.
+**Refresh**), which suits one that reports: **Project Overview**'s summary, **Cut Doctor**'s check, **Launch Kit**'s
+pre-flight. A run that changes nothing leaves no step in **Edit > Undo**. The right side is in a fixed-width font, so a
+script can draw with letters: **Cut Doctor**'s pace map, **Launch Kit**'s thumbnail in characters.
 
 ```json
 {
-  "id": "marker-board", "name": "Marker Board", "version": "1.0", "tab": "Markers",
+  "id": "launch-kit", "name": "Launch Kit", "version": "1.0", "tab": "Launch",
   "commands": [
-    { "label": "Markers", "script": "list.js", "runOnShow": true },
-    { "label": "Add a Marker...", "script": "add.js", "fields": [ { "id": "name", "label": "Name", "type": "text" } ] }
+    { "label": "Pre-flight", "script": "preflight.js", "runOnShow": true },
+    { "label": "Write the Description...", "script": "describe.js", "fields": [ { "id": "title", "label": "Title", "type": "text" } ] }
   ]
 }
 ```
@@ -332,7 +332,7 @@ Every field has an `id` (how the script reads it: `mvp.args.<id>`), a `label`, a
 | `folder` | a folder; its files may be listed and read | its path | `optional` |
 | `save` | a "save as" box; that file may be written | its path | `filter`, `optional` |
 | `choice` | a drop-down list | the chosen value | `choices` (the values), `labels` (what the list shows instead) |
-| `number` | a number box | a number | `min`, `max` |
+| `number` | a number box | a number | `min`, `max`, `decimals` (digits after the point, default 2; 0 for a count or a track number) |
 | `bool` | a tick box | `true` or `false` | |
 | `text` | a line of text | the text | |
 | `color` | a colour button | `"#rrggbb"` | |
@@ -347,7 +347,7 @@ folder (an edit list that names clips next to it). A `save` path typed without a
 | | |
 |---|---|
 | `mvp.args` | What was entered in the form, by field id. |
-| `mvp.call(name, args)` | Runs a command and gives back its answer as an object. Throws an `Error` with the reason when it fails (catch it with `try` / `catch` to carry on). See [Plugin Commands](plugin-commands.md). |
+| `mvp.call(name, args)` | Runs a command and gives back its answer as an object. Throws an `Error` with the reason when it fails (catch it with `try` / `catch` to carry on). See [Plugin Commands](plugin-commands.md). A picture (`get_frame`, `get_live_frame`) comes back as `{caption, width, height, rgb}`: the picture at most 64 pixels across, `rgb` its red, green and blue values (0-255) row by row, for a script to judge brightness, colour or where things are (**Launch Kit** scores thumbnails this way). |
 | `mvp.readText(path)` | A text file's contents (UTF-8): a file chosen in a `file` or `files` field, or one inside a chosen `folder`. Up to 16 MB. |
 | `mvp.listFolder(path, patterns)` | The files in a chosen `folder` (full paths, sorted by name), those matching `patterns` such as `["*.jpg"]`. |
 | `mvp.writeText(path, text)` | Writes a text file: only the one a `save` field named. |

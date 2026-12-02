@@ -10,6 +10,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QFontDatabase>
 #include <QGroupBox>
 #include <QListWidget>
 #include <QHBoxLayout>
@@ -233,6 +234,8 @@ void MainWindow::refreshPluginTabs()
         auto* output = new QPlainTextEdit;
         output->setObjectName(QStringLiteral("pluginOutput:%1").arg(p.id));
         output->setReadOnly(true);
+        output->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont)); // (so a script's maps and tables line up)
+        output->setLineWrapMode(QPlainTextEdit::NoWrap);
         output->setPlaceholderText(tr("What %1 says shows here.").arg(p.name));
         auto forms = std::make_shared<std::vector<plugins::Form>>();
         auto run = [this, p, forms, output](int i) {

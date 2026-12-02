@@ -20,6 +20,7 @@ struct Field {
     QStringList choices, choiceLabels;
     QString filter;          // file, files, save: the dialog's filter
     double min = -1e9, max = 1e9;
+    int decimals = 2;        // number: digits after the point (0: whole numbers, a count or a track)
     bool optional = false;   // file, files, folder, save: may be left empty
     bool withFolder = false; // file, files: the script may also read (and list) the files in the chosen file's folder
 };

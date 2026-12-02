@@ -88,7 +88,7 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
 
     QStringList problems;
     const auto bundled = plugins::load(&problems);
-    check(problems.isEmpty() && bundled.size() >= 17,
+    check(problems.isEmpty() && bundled.size() >= 19,
           QStringLiteral("the bundled plugins load (%1, problems: %2)").arg(bundled.size()).arg(problems.join(QStringLiteral("; "))));
 
     {   // Lyric Video, onto the beat of the song.
@@ -159,38 +159,6 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         check(error.isEmpty() && longestGap < 0.05 && !overlap && spans.size() > 3,
               QStringLiteral("Fill the Gaps: the track is covered to the end (longest gap %1 s, %2 events, overlap %3) (%4: %5)")
                   .arg(longestGap, 0, 'f', 2).arg(spans.size()).arg(overlap ? "yes" : "no").arg(ok(error), log));
-    }
-    {   // Batch Effects: VHS on the selected event, then every effect off its track.
-        fresh();
-        m_timeline->selectClips({clipEvent});
-        const QString error = run(QStringLiteral("batch-effects"),
-                                  {{QStringLiteral("scope"), QStringLiteral("selected")}, {QStringLiteral("track"), 1},
-                                   {QStringLiteral("action"), QStringLiteral("effect")}, {QStringLiteral("name"), QStringLiteral("VHS")}},
-                                  {});
-        int vhs = 0, index = -1;
-        for (const QJsonValue t : tracks())
-            for (const QJsonValue e : t[QStringLiteral("events")].toArray())
-                for (const QJsonValue fx : e[QStringLiteral("effects")].toArray())
-                    if (fx[QStringLiteral("type")].toString() == QLatin1String("vhs")) {
-                        ++vhs;
-                        index = t[QStringLiteral("index")].toInt();
-                    }
-        const QString strip = run(QStringLiteral("batch-effects"),
-                                  {{QStringLiteral("scope"), QStringLiteral("track")}, {QStringLiteral("track"), index + 1},
-                                   {QStringLiteral("action"), QStringLiteral("strip")}, {QStringLiteral("name"), QString()}},
-                                  {});
-        int left = 0;
-        for (const QJsonValue e : tracks().at(std::max(0, index))[QStringLiteral("events")].toArray())
-            left += e[QStringLiteral("effects")].toArray().size();
-        m_timeline->selectClips({});
-        const QString none = run(QStringLiteral("batch-effects"),
-                                 {{QStringLiteral("scope"), QStringLiteral("selected")}, {QStringLiteral("track"), 1},
-                                  {QStringLiteral("action"), QStringLiteral("effect")}, {QStringLiteral("name"), QStringLiteral("VHS")}},
-                                 {});
-        check(error.isEmpty() && vhs == 1 && strip.isEmpty() && left == 0 && none.contains(QStringLiteral("no events are selected")),
-              QStringLiteral("Batch Effects: VHS on the one selected event (%1, %2), every effect off its track (%3 left, %4), and "
-                             "nothing selected is refused (%5)")
-                  .arg(vhs).arg(ok(error)).arg(left).arg(ok(strip), none));
     }
     {   // Countdown and Timer.
         fresh();
@@ -293,20 +261,6 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         check(error.isEmpty() && placed.size() == 2 && placed.contains(QStringLiteral("First@0.0+1.5")),
               QStringLiteral("Edit List from CSV: two shots after the edit, trimmed and named (%1) (%2)").arg(placed.join(QStringLiteral(", ")), ok(error)));
     }
-    {   // Restyle Captions, on captions imported from an SRT.
-        fresh();
-        const QString srt = write(QStringLiteral("plugins/captions.srt"),
-                                  "1\n00:00:00,500 --> 00:00:02,000\nHello there\n\n2\n00:00:02,500 --> 00:00:04,000\nSecond line\n");
-        call(QStringLiteral("captions"), {{QStringLiteral("action"), QStringLiteral("import")}, {QStringLiteral("path"), srt}});
-        QString log;
-        const QString error = run(QStringLiteral("restyle-captions"),
-                                  {{QStringLiteral("tracks"), QStringLiteral("Caption")}, {QStringLiteral("font"), QStringLiteral("Arial")}, {QStringLiteral("size"), 6},
-                                   {QStringLiteral("color"), QStringLiteral("#ffcc00")}, {QStringLiteral("box"), QStringLiteral("dark")},
-                                   {QStringLiteral("position"), QStringLiteral("top")}},
-                                  {}, &log);
-        check(error.isEmpty() && log.contains(QStringLiteral("Restyled 2 captions")),
-              QStringLiteral("Restyle Captions: both imported captions restyled (%1: %2)").arg(ok(error), log));
-    }
     {   // Setlist from CSV (through live_setlist).
         fresh();
         const QString csv = write(QStringLiteral("plugins/setlist.csv"), "song,bpm,scene,notes\nOpener,128,1,Big start\nBallad,0,0\n");
@@ -390,7 +344,7 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         cuts.sort();
         check(error.isEmpty() && cuts.size() == 2, QStringLiteral("Stream Highlights: 2 clips from the busiest chat (from %1 s) (%2)").arg(cuts.join(QStringLiteral(", ")), ok(error)));
     }
-    {   // The plugins with a tab of their own: Overview, Markers and Titles after Deliver.
+    {   // The plugins with a tab of their own (Overview, Cut Doctor, Show, Launch), after Deliver.
         fresh();
         // Every plugin off (as on a new install): no commands in the menu, no tabs.
         for (const plugins::Plugin& p : bundled)
@@ -402,19 +356,22 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         for (QAction* a : menu.actions())
             commandsShown += a->objectName().startsWith(QLatin1String("plugin:"));
         const int tabsWhenOff = m_modes->count() - 3;
-        for (const QString& id : {QStringLiteral("project-overview"), QStringLiteral("marker-board"), QStringLiteral("quick-titles")})
+        const QStringList tabbed{QStringLiteral("project-overview"), QStringLiteral("cut-doctor"), QStringLiteral("show-director"),
+                                 QStringLiteral("launch-kit")};
+        for (const QString& id : tabbed)
             plugins::setEnabled(id, true);
         refreshPluginTabs();
         fillPluginsMenu(&menu);
         int commandsOn = 0;
         for (QAction* a : menu.actions())
             commandsOn += a->objectName().startsWith(QLatin1String("plugin:"));
-        check(commandsShown == 0 && tabsWhenOff == 0 && commandsOn == 8 && menu.findChild<QAction*>(QStringLiteral("managePlugins")),
-              QStringLiteral("plugins start off (%1 commands, %2 tabs); three turned on give their 8 commands (%3) and tabs")
-                  .arg(commandsShown).arg(tabsWhenOff).arg(commandsOn));
         QStringList tabs;
         for (int i = 3; i < m_modes->count(); ++i)
             tabs << m_modes->tabText(i);
+        check(commandsShown == 0 && tabsWhenOff == 0 && commandsOn == 12 && menu.findChild<QAction*>(QStringLiteral("managePlugins"))
+                  && tabs.size() == 4,
+              QStringLiteral("plugins start off (%1 commands, %2 tabs); four turned on give their 12 commands (%3) and tabs (%4)")
+                  .arg(commandsShown).arg(tabsWhenOff).arg(commandsOn).arg(tabs.join(QStringLiteral(", "))));
         QString log;
         QStringList lines;
         auto runCommand = [&](const QString& id, int command, const QJsonObject& args, const plugins::Access& access = {}) {
@@ -423,62 +380,105 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
             log = lines.join(QStringLiteral(" | "));
             return error;
         };
-        const QString one = runCommand(QStringLiteral("marker-board"), 1,
-                                       {{QStringLiteral("name"), QStringLiteral("Intro")}, {QStringLiteral("where"), QStringLiteral("time")},
-                                        {QStringLiteral("time"), 0}, {QStringLiteral("length"), 0}});
-        const QString two = runCommand(QStringLiteral("marker-board"), 1,
-                                       {{QStringLiteral("name"), QStringLiteral("Middle")}, {QStringLiteral("where"), QStringLiteral("time")},
-                                        {QStringLiteral("time"), 20}, {QStringLiteral("length"), 0}});
-        const QString listed = log;
-        const QString go = runCommand(QStringLiteral("marker-board"), 2, {{QStringLiteral("number"), 2}});
-        const double cursor = call(QStringLiteral("get_project"))[QStringLiteral("cursor")].toDouble();
-        const QString out = work.filePath(QStringLiteral("plugins/chapters.txt"));
-        QFile::remove(out);
-        const QString saved = runCommand(QStringLiteral("marker-board"), 3, {{QStringLiteral("output"), out}}, {{}, {}, {out}});
-        QFile f(out);
-        f.open(QIODevice::ReadOnly);
-        const QString chapters = QString::fromUtf8(f.readAll());
-        check(tabs.contains(QStringLiteral("Overview")) && tabs.contains(QStringLiteral("Markers")) && tabs.contains(QStringLiteral("Titles"))
-                  && one.isEmpty() && two.isEmpty() && listed.contains(QStringLiteral("2.  0:20.00  Middle")) && go.isEmpty()
-                  && std::abs(cursor - 20) < 0.01 && saved.isEmpty() && chapters == QStringLiteral("0:00 Intro\r\n0:20 Middle\r\n"),
-              QStringLiteral("Marker Board: tabs (%1), two markers added and listed (%2), the cursor to the second (%3 s), saved as chapters "
-                             "(%4: %5)")
-                  .arg(tabs.join(QStringLiteral(", ")), listed).arg(cursor).arg(ok(one + two + go + saved), chapters.trimmed()));
+        auto videoEvents = [&] {
+            QJsonArray out;
+            for (const QJsonValue t : tracks())
+                if (t[QStringLiteral("type")].toString() == QLatin1String("video"))
+                    for (const QJsonValue e : t[QStringLiteral("events")].toArray())
+                        out.append(e);
+            return out;
+        };
 
-        const QString titled = runCommand(QStringLiteral("quick-titles"), 1,
-                                          {{QStringLiteral("text"), QStringLiteral("Hello there")}, {QStringLiteral("style"), QStringLiteral("title")},
-                                           {QStringLiteral("length"), 3}, {QStringLiteral("color"), QStringLiteral("#ffcc00")},
-                                           {QStringLiteral("where"), QStringLiteral("time")}, {QStringLiteral("time"), 5}});
-        const int onTitles = int(events(QStringLiteral("Titles")).size());
-        const QString again = runCommand(QStringLiteral("quick-titles"), 1,
-                                         {{QStringLiteral("text"), QStringLiteral("Again")}, {QStringLiteral("style"), QStringLiteral("lower_third")},
-                                          {QStringLiteral("length"), 2}, {QStringLiteral("color"), QStringLiteral("#ffffff")},
-                                          {QStringLiteral("where"), QStringLiteral("time")}, {QStringLiteral("time"), 9}});
-        int titleTracks = 0;
-        for (const QJsonValue t : tracks())
-            titleTracks += t[QStringLiteral("name")].toString() == QLatin1String("Titles");
-        check(titled.isEmpty() && again.isEmpty() && onTitles == 1 && events(QStringLiteral("Titles")).size() == 2 && titleTracks == 1
-                  && log.contains(QStringLiteral("0:05-0:08  Titles  Hello there")),
-              QStringLiteral("Quick Titles: two titles on one Titles track, listed (%1, %2)").arg(log, ok(titled + again)));
+        // Cut Doctor: a flash frame and a jump cut are found; the flash goes and its gap closes; cuts move onto the beat.
+        const double fps = call(QStringLiteral("get_project"))[QStringLiteral("fps")].toDouble(30);
+        call(QStringLiteral("split"), {{QStringLiteral("event_ids"), QJsonArray{clipEvent}}, {QStringLiteral("time"), 2.0}});
+        call(QStringLiteral("split"), {{QStringLiteral("time"), 2.0 + 1.0 / fps}});
+        call(QStringLiteral("split"), {{QStringLiteral("time"), 3.13}});
+        const QString checked = runCommand(QStringLiteral("cut-doctor"), 0, {});
+        const QString checkLog = log;
+        const QString fixed = runCommand(QStringLiteral("cut-doctor"), 2, {{QStringLiteral("flash"), 3}, {QStringLiteral("gap"), 1}});
+        const QString fixLog = log;
+        bool flashLeft = false;
+        for (const QJsonValue e : videoEvents())
+            flashLeft = flashLeft || e[QStringLiteral("length")].toDouble() < 2.5 / fps;
+        const int markersBefore = int(call(QStringLiteral("get_project"))[QStringLiteral("markers")].toArray().size());
+        const QString beat = runCommand(QStringLiteral("cut-doctor"), 1,
+                                        {{QStringLiteral("track"), 1}, {QStringLiteral("grid"), QStringLiteral("beat")}, {QStringLiteral("window"), 30}});
+        const QString beatLog = log;
+        const int markersAfter = int(call(QStringLiteral("get_project"))[QStringLiteral("markers")].toArray().size());
+        check(checked.isEmpty() && checkLog.contains(QStringLiteral("Cut health")) && checkLog.contains(QStringLiteral("flash frame"))
+                  && fixed.isEmpty() && !flashLeft && fixLog.contains(QStringLiteral("Took out 1 flash"))
+                  && (beat.isEmpty() || beat.contains(QStringLiteral("beat"))) && markersAfter == markersBefore,
+              QStringLiteral("Cut Doctor: the check finds the flash frame (%1), the fix takes it out (%2), the beat pass leaves no markers "
+                             "(%3 -> %4: %5)")
+                  .arg(ok(checked) + QStringLiteral(": ") + checkLog.left(160), ok(fixed) + QStringLiteral(": ") + fixLog.right(140))
+                  .arg(markersBefore).arg(markersAfter).arg(beat.isEmpty() ? beatLog.right(160) : beat));
+
+        // Show Director: sixteen pads, a three-song setlist on the curve, then the next song.
+        const QString built = runCommand(QStringLiteral("show-director"), 1,
+                                         {{QStringLiteral("songs"), QStringLiteral("Opener @ 100; Peak @ 128; Closer @ 140")},
+                                          {QStringLiteral("arc"), QStringLiteral("peak")}, {QStringLiteral("look"), QStringLiteral("ice")},
+                                          {QStringLiteral("seed"), 7}});
+        const QString builtLog = log;
+        const QJsonObject live = call(QStringLiteral("live_status"));
+        int named = 0, momentary = 0;
+        for (const QJsonValue pad : live[QStringLiteral("pads")].toArray()) {
+            named += !pad[QStringLiteral("name")].toString().isEmpty() && !pad[QStringLiteral("effects")].toArray().isEmpty();
+            momentary += pad[QStringLiteral("momentary")].toBool();
+        }
+        const QJsonArray setlist = call(QStringLiteral("live_setlist"), {})[QStringLiteral("songs")].toArray();
+        const QString ran = runCommand(QStringLiteral("show-director"), 2, {{QStringLiteral("go"), QStringLiteral("peak")}});
+        const int current = call(QStringLiteral("live_status"))[QStringLiteral("current_song")].toInt();
+        check(built.isEmpty() && named == 16 && momentary == 2 && setlist.size() == 3
+                  && setlist.at(1)[QStringLiteral("notes")].toString().startsWith(QStringLiteral("Energy 8")) && ran.isEmpty() && current == 2,
+              QStringLiteral("Show Director: 16 pads (%1, %2 momentary), 3 songs peaking in the middle (%3), the peak song cued (%4) (%5: %6)")
+                  .arg(named).arg(momentary).arg(setlist.size() > 1 ? setlist.at(1)[QStringLiteral("notes")].toString() : QString())
+                  .arg(current).arg(ok(built + ran), builtLog.right(200)));
+
+        // Launch Kit: the description from the captions' words, a thumbnail from the frames, the release set up, and the pre-flight.
+        const QString srt = write(QStringLiteral("plugins/launch.srt"),
+                                  "1\n00:00:00,500 --> 00:00:02,000\nTide pools are full of life.\n\n"
+                                  "2\n00:00:02,500 --> 00:00:04,000\nEvery tide pool hides crabs and anemones.\n\n"
+                                  "3\n00:00:04,500 --> 00:00:06,000\nThe tide pools empty twice a day.\n");
+        call(QStringLiteral("captions"), {{QStringLiteral("action"), QStringLiteral("import")}, {QStringLiteral("path"), srt}});
+        const QString described = runCommand(QStringLiteral("launch-kit"), 1,
+                                             {{QStringLiteral("title"), QString()}, {QStringLiteral("hashtags"), 2}, {QStringLiteral("credit"), true}});
+        const QString describeLog = log;
+        const QString thumb = runCommand(QStringLiteral("launch-kit"), 2, {{QStringLiteral("frames"), 8}, {QStringLiteral("faces"), true}});
+        const QString thumbLog = log;
+        const QString release = runCommand(QStringLiteral("launch-kit"), 3,
+                                           {{QStringLiteral("platform"), QStringLiteral("podcast")}, {QStringLiteral("loudness"), true},
+                                            {QStringLiteral("render"), false}});
+        const QString releaseLog = log;
+        const QString preflight = runCommand(QStringLiteral("launch-kit"), 0, {});
+        const QJsonObject pack = call(QStringLiteral("deliver"), {{QStringLiteral("action"), QStringLiteral("check")}});
+        check(described.isEmpty() && pack[QStringLiteral("tags")].toString().contains(QStringLiteral("tide pools"))
+                  && pack[QStringLiteral("description")].toString().contains(QStringLiteral("#TidePools"))
+                  && thumb.isEmpty() && pack.contains(QStringLiteral("thumbnail_time")) && thumbLog.contains(QStringLiteral("/100"))
+                  && release.isEmpty() && releaseLog.contains(QStringLiteral("Outputs:"))
+                  && preflight.isEmpty() && log.contains(QStringLiteral("Ready: ")),
+              QStringLiteral("Launch Kit: tags and hashtags from the captions (%1; %2), a thumbnail (%3), the release (%4), the pre-flight (%5)")
+                  .arg(ok(described), pack[QStringLiteral("tags")].toString().left(80), ok(thumb) + QStringLiteral(": ") + thumbLog.right(120),
+                       ok(release) + QStringLiteral(": ") + releaseLog.left(200), ok(preflight) + QStringLiteral(": ") + log.right(60)));
 
         // A command that only reports leaves nothing in Edit > Undo; its tab runs it when the tab is shown.
         const int steps = m_project->undoStack()->count();
         const QString summary = runCommand(QStringLiteral("project-overview"), 0, {});
         const int after = m_project->undoStack()->count();
-        QPlainTextEdit* shown = findChild<QPlainTextEdit*>(QStringLiteral("pluginOutput:project-overview"));
-        QWidget* page = findChild<QWidget*>(QStringLiteral("pluginTab:project-overview"));
+        QPlainTextEdit* shown = findChild<QPlainTextEdit*>(QStringLiteral("pluginOutput:cut-doctor"));
+        QWidget* page = findChild<QWidget*>(QStringLiteral("pluginTab:cut-doctor"));
         if (page)
             m_modes->setCurrentWidget(page);
         QElapsedTimer wait;
         wait.start();
-        while (shown && !shown->toPlainText().contains(QStringLiteral("Tracks")) && wait.elapsed() < 10000)
+        while (shown && !shown->toPlainText().contains(QStringLiteral("Cut health")) && wait.elapsed() < 10000)
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         m_modes->setCurrentIndex(0);
-        for (const QString& id : {QStringLiteral("project-overview"), QStringLiteral("marker-board"), QStringLiteral("quick-titles")})
+        for (const QString& id : tabbed)
             plugins::setEnabled(id, false);
         refreshPluginTabs();
-        check(summary.isEmpty() && steps == after && log.contains(QStringLiteral("Markers: 2")) && shown && shown->toPlainText().contains(QStringLiteral("Tracks")),
-              QStringLiteral("Project Overview: a summary with no undo step (%1 -> %2), shown on its tab (%3; %4)")
+        check(summary.isEmpty() && steps == after && log.contains(QStringLiteral("Tracks")) && shown && shown->toPlainText().contains(QStringLiteral("Cut health")),
+              QStringLiteral("a summary leaves no undo step (%1 -> %2); Cut Doctor's tab checks the cut when shown (%3; %4)")
                   .arg(steps).arg(after).arg(shown ? shown->toPlainText().left(60) : QStringLiteral("no tab"), ok(summary)));
     }
 

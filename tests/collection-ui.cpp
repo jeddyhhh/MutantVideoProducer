@@ -94,8 +94,13 @@ int runCollectionUiTests(MainWindow* window, QStringList& log)
         next.waitForConnected(1000);
         next.write(packet(R"({"jsonrpc":"2.0","id":903,"method":"ping"})"));
         next.flush();
-        wait(80);
-        check(next.readAll().startsWith("HTTP/1.1 200"), "MCP transport remains responsive after a disconnected collection client");
+        // (up to 3 s for the answer: under a full test run's load it can take longer than a few frames)
+        QByteArray answer;
+        for (int i = 0; i < 60 && !answer.startsWith("HTTP/1.1"); ++i) {
+            wait(50);
+            answer += next.readAll();
+        }
+        check(answer.startsWith("HTTP/1.1 200"), "MCP transport remains responsive after a disconnected collection client");
         server->stop();
     } else
         check(false, "collection HTTP fixture: " + networkError);

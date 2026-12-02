@@ -146,9 +146,10 @@ with GPU encoding and smart rendering. See [Deliver](docs/deliver.md) and [Rende
 <img src="docs/screenshots/readme/plugin.png" alt="The form of the Music Video in One Click plugin" align="right" width="400">
 
 **Plugins** add your own commands to **Tools > Plugins**: a small form and a script in JavaScript that edits the
-project as one undo step. Twenty come with MVP, from **Music Video in One Click** and **Lyric Video** to
+project as one undo step. Nineteen come with MVP, from **Music Video in One Click** and **Lyric Video** to
 **Podcast Clean-up** and **Stream Highlights**. A plugin can have a tab of its own beside Editor, Live and Deliver:
-**Overview**, **Markers** and **Titles** come that way. Every plugin starts off: turn the ones you want on in
+**Cut Doctor** checks the edit and moves cuts onto the beat, **Show Director** builds a
+whole Live show from a setlist, and **Launch Kit** writes the description and picks the thumbnail by looking at the frames. Every plugin starts off: turn the ones you want on in
 **Tools > Plugins > Manage Plugins**. They run in a sandbox: they open and write only the files you pick,
 and can't go online. See [Plugins](docs/plugins.md).
 

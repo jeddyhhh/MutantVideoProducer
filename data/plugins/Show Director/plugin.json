@@ -1,0 +1,39 @@
+{
+  "id": "show-director",
+  "name": "Show Director",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Show",
+  "description": "Builds a whole Live show from a setlist: sixteen pads in four energy tiers (glow, motion, drive and momentary drops) whose flashes, spins and glitches are timed to the music's tempo, eight scenes from calm to peak, and a setlist where every song sits on an energy curve with its scene, tempo and cues. Then it runs the show from here.",
+  "commands": [
+    {
+      "label": "Show Status",
+      "script": "status.js",
+      "runOnShow": true,
+      "description": "The song playing, the tempo, which pad is on, and the show's running order with its energy curve."
+    },
+    {
+      "label": "Build the Show...",
+      "script": "build.js",
+      "description": "Replaces the sixteen pads (locked pads stay), the eight scenes and the setlist. One step in Edit > Undo.",
+      "fields": [
+        { "id": "songs", "label": "Setlist (name @ BPM; name @ BPM; ...)", "type": "text",
+          "default": "Opener @ 96; Neon Run @ 124; Midnight Drive @ 128; Pulse @ 140; Breakdown @ 118; Last Light @ 132" },
+        { "id": "arc", "label": "Energy", "type": "choice", "choices": ["build", "peak", "waves", "steady"],
+          "labels": ["Builds to the end", "Peaks in the middle", "Rises and falls", "Steady"], "default": "peak" },
+        { "id": "look", "label": "Look", "type": "choice", "choices": ["neon", "ice", "fire", "acid", "noir", "rainbow"],
+          "labels": ["Neon", "Ice", "Fire", "Acid", "Noir (black and white)", "Rainbow"], "default": "neon" },
+        { "id": "seed", "label": "Variation (another number, another show)", "type": "number", "default": 1, "min": 1, "max": 9999, "decimals": 0 }
+      ]
+    },
+    {
+      "label": "Run the Show...",
+      "script": "run.js",
+      "description": "Moves through the setlist: its scene, tempo and cue come up with each song.",
+      "fields": [
+        { "id": "go", "label": "Go to", "type": "choice", "choices": ["next", "previous", "first", "peak"],
+          "labels": ["The next song", "The previous song", "The first song", "The song with the most energy"], "default": "next" }
+      ]
+    }
+  ]
+}

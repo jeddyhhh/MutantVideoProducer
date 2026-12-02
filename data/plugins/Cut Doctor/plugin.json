@@ -1,0 +1,36 @@
+{
+  "id": "cut-doctor",
+  "name": "Cut Doctor",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Cut Doctor",
+  "description": "Looks over the edit like a second editor would: how the pace rises and falls, and the flash frames, jump cuts, holes, repeated footage and long holds in it. Then it can move every cut onto the beat of the music, and tidy the flash frames and gaps away.",
+  "commands": [
+    {
+      "label": "Check the Cut",
+      "script": "check.js",
+      "runOnShow": true,
+      "description": "A health score, a pace map of the whole edit, and every problem with its time."
+    },
+    {
+      "label": "Cut to the Beat...",
+      "script": "beat.js",
+      "description": "Finds the music's beat, then slides each cut on a track to the nearest beat (the shot before gets longer or shorter, the shot after starts earlier or later in its file), only where it's close and the footage has the frames to spare. One step in Edit > Undo.",
+      "fields": [
+        { "id": "track", "label": "Video track (1: the top one)", "type": "number", "default": 1, "min": 1, "max": 99, "decimals": 0 },
+        { "id": "grid", "label": "Cut on", "type": "choice", "choices": ["beat", "half", "bar"],
+          "labels": ["Every beat", "Every other beat", "Every bar (4 beats)"], "default": "beat" },
+        { "id": "window", "label": "Move a cut at most (frames)", "type": "number", "default": 6, "min": 1, "max": 30, "decimals": 0 }
+      ]
+    },
+    {
+      "label": "Fix Flash Frames and Gaps...",
+      "script": "fix.js",
+      "description": "Takes out shots too short to see and closes small holes between shots (the shot before runs on, or the shot after starts earlier). One step in Edit > Undo.",
+      "fields": [
+        { "id": "flash", "label": "Take out shots shorter than (frames; 0: keep them)", "type": "number", "default": 3, "min": 0, "max": 12, "decimals": 0 },
+        { "id": "gap", "label": "Close gaps shorter than (seconds; 0: leave them)", "type": "number", "default": 1, "min": 0, "max": 10 }
+      ]
+    }
+  ]
+}

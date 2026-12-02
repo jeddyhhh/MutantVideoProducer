@@ -1,0 +1,46 @@
+{
+  "id": "launch-kit",
+  "name": "Launch Kit",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Launch",
+  "description": "Gets a finished edit ready to go out: a pre-flight checklist, a title, description and tags written from what is said and shown in the video, a thumbnail picked by looking at the frames themselves, and the release itself: the loudness set for where it's going, the outputs chosen and rendered.",
+  "commands": [
+    {
+      "label": "Pre-flight",
+      "script": "preflight.js",
+      "runOnShow": true,
+      "description": "Everything that's ready and everything that isn't, from the Deliver tab's checks and the publish pack."
+    },
+    {
+      "label": "Write the Description...",
+      "script": "describe.js",
+      "description": "Reads the captions, titles, markers and chapters for what the video is about: suggests titles, writes the description (with its chapters and music credits) and the tags into the Deliver tab's publish pack.",
+      "fields": [
+        { "id": "title", "label": "Title (empty: the best suggestion)", "type": "text", "default": "" },
+        { "id": "hashtags", "label": "Hashtags at the end", "type": "number", "default": 3, "min": 0, "max": 10, "decimals": 0 },
+        { "id": "credit", "label": "Credit the music (from the audio tracks' file names)", "type": "bool", "default": true }
+      ]
+    },
+    {
+      "label": "Find a Thumbnail...",
+      "script": "thumbnail.js",
+      "description": "Looks at frames from across the edit and scores each one the way a thumbnail is judged small: colourful, contrasty, sharp, well exposed, something in the middle, a face. The best becomes the publish pack's thumbnail, and the cursor goes to it.",
+      "fields": [
+        { "id": "frames", "label": "Frames to look at", "type": "number", "default": 32, "min": 8, "max": 120, "decimals": 0 },
+        { "id": "faces", "label": "Prefer frames with a face in them", "type": "bool", "default": true }
+      ]
+    },
+    {
+      "label": "Make the Release...",
+      "script": "release.js",
+      "description": "Measures the mix and sets its loudness for the platform, adds the outputs for it, and renders them all through the Render Queue.",
+      "fields": [
+        { "id": "platform", "label": "Going to", "type": "choice", "choices": ["youtube", "social", "podcast", "broadcast"],
+          "labels": ["YouTube (-14 LUFS)", "Shorts, Reels, TikTok (-14 LUFS)", "A podcast (-16 LUFS)", "Broadcast (-23 LUFS)"], "default": "youtube" },
+        { "id": "loudness", "label": "Set the loudness (a master gain, one step in Edit > Undo)", "type": "bool", "default": true },
+        { "id": "render", "label": "Render now", "type": "bool", "default": false }
+      ]
+    }
+  ]
+}

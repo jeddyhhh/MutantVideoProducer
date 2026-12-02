@@ -18,6 +18,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QImage>
 #include <QHBoxLayout>
 #include <QJSEngine>
 #include <QJsonDocument>
@@ -32,6 +33,7 @@
 #include <QVersionNumber>
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -244,6 +246,27 @@ private:
         }
         if (result.contains(QStringLiteral("structuredContent")))
             return result[QStringLiteral("structuredContent")];
+        // A picture (get_frame, get_live_frame): what it says, and the picture as a small grid of pixels a script can
+        // look at (64 across at most: brightness, colour, where things are), as {caption, width, height, rgb: [r, g, b, ...]}.
+        for (const QJsonValue c : result[QStringLiteral("content")].toArray())
+            if (c[QStringLiteral("type")].toString() == QLatin1String("image")) {
+                QImage picture = QImage::fromData(QByteArray::fromBase64(c[QStringLiteral("data")].toString().toLatin1()));
+                if (picture.isNull())
+                    break;
+                if (picture.width() > 64)
+                    picture = picture.scaledToWidth(64, Qt::SmoothTransformation);
+                picture = picture.convertToFormat(QImage::Format_RGB888);
+                QJsonArray rgb;
+                for (int y = 0; y < picture.height(); ++y) {
+                    const uchar* line = picture.constScanLine(y);
+                    for (int x = 0; x < picture.width() * 3; ++x)
+                        rgb.append(int(line[x]));
+                }
+                return QJsonObject{{QStringLiteral("caption"), text},
+                                   {QStringLiteral("width"), picture.width()},
+                                   {QStringLiteral("height"), picture.height()},
+                                   {QStringLiteral("rgb"), rgb}};
+            }
         QJsonParseError err;
         const QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8(), &err);
         if (err.error == QJsonParseError::NoError)
@@ -484,6 +507,7 @@ bool read(const QString& folder, Plugin* out, QString* error)
             f.filter = fv[QStringLiteral("filter")].toString();
             f.min = fv[QStringLiteral("min")].toDouble(-1e9);
             f.max = fv[QStringLiteral("max")].toDouble(1e9);
+            f.decimals = std::clamp(fv[QStringLiteral("decimals")].toInt(2), 0, 6);
             f.optional = fv[QStringLiteral("optional")].toBool(false);
             f.withFolder = fv[QStringLiteral("withFolder")].toBool(false);
             for (const QJsonValue v : fv[QStringLiteral("choices")].toArray())
@@ -635,7 +659,7 @@ Form form(const Plugin& plugin, int command)
         } else if (f.type == QLatin1String("number")) {
             auto* spin = new QDoubleSpinBox;
             spin->setRange(f.min, f.max);
-            spin->setDecimals(2);
+            spin->setDecimals(f.decimals);
             spin->setValue(start.toDouble());
             form->addRow(f.label, spin);
             values.push_back([spin] { return QJsonValue(spin->value()); });
