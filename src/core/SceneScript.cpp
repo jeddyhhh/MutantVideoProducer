@@ -3,6 +3,7 @@
 #include "core/MotionGraphics.h"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
@@ -475,12 +476,12 @@ Built build(const QJsonObject& base, const std::vector<Beat>& beats, const Libra
                     who = &c;
                     break;
                 }
-        if (!who)
+        // (the next one not used yet: one with arms first, since most scripts have someone point, wave or shrug)
+        for (const bool needArms : {true, false})
             for (const auto& c : library.characters)
-                if (!taken.contains(&c)) {
+                if (!who && !taken.contains(&c) &&
+                    (!needArms || QJsonDocument(c).toJson(QJsonDocument::Compact).contains("armR_pose")))
                     who = &c;
-                    break;
-                }
         if (!who && !library.characters.empty())
             who = &library.characters[size_t(i) % library.characters.size()];
         if (!who) {

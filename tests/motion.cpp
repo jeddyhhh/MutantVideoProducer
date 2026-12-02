@@ -137,6 +137,18 @@ int main(int argc, char **argv) {
                 .arg(still.width(), 0, 'f', 0).arg(still.height(), 0, 'f', 0).arg(turned.width(), 0, 'f', 0)
                 .arg(turned.height(), 0, 'f', 0).arg(.04 * frame.width(), 0, 'f', 0).arg(.05 * frame.height(), 0, 'f', 0));
     }
+    // Someone not cast takes a character with arms before the bear (who can't point).
+    {
+      scene_script::Library zoo = library;
+      zoo.characters.insert(zoo.characters.begin(), file("data/characters/bear.json"));
+      auto pointBeats = scene_script::parse("GUS points.");
+      scene_script::time(pointBeats, {}, {});
+      std::vector<scene_script::Problem> pointProblems;
+      scene_script::build(QJsonObject{{"version", 2}, {"layers", QJsonArray{}}}, pointBeats, zoo, &pointProblems);
+      check(!zoo.characters.front().isEmpty() && pointProblems.empty(),
+            "an uncast character who points got the bear (no arms): " +
+                (pointProblems.empty() ? QString() : pointProblems.front().message));
+    }
     // The camera and putting a prop down.
     {
       const QString shot = "GUS walks in.\nCAMERA: close on Gus\nGUS holds a mug.\nGUS: Hello.\nGUS puts the mug down.\nCAMERA: wide\n"

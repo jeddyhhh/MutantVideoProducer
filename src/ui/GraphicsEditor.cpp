@@ -961,6 +961,7 @@ public:
         layout->addWidget(director, 1);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
         buttons->button(QDialogButtonBox::Ok)->setText(tr("Apply"));
+        buttons->button(QDialogButtonBox::Ok)->setObjectName("directorApply");
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, this, [this] { finish(); });
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
