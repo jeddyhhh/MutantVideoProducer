@@ -296,6 +296,8 @@ private:
     // Tools > Plugins (MainWindowPlugins.cpp).
     void fillPluginsMenu(QMenu* menu);
     void runPluginCommand(const plugins::Plugin& plugin, int command);
+    bool trustPlugin(const plugins::Plugin& plugin); // asks before a user's plugin runs (again after it changes)
+    void addPluginTabs();                            // the tabs plugins ask for ("tab"), after Deliver
     QString runPlugin(const plugins::Plugin& plugin, int command, const QJsonObject& args, const plugins::Access& access, QStringList* log);
     AudioMeter* m_meter = nullptr;
     class MixerWindow* m_mixer = nullptr;

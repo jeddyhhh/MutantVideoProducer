@@ -1,0 +1,24 @@
+{
+  "id": "project-overview",
+  "name": "Project Overview",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Overview",
+  "description": "A tab that sums up the open project each time you look at it: its tracks and events, the files it uses and the ones it doesn't, the effects used most, markers and what's selected.",
+  "commands": [
+    {
+      "label": "Project Summary",
+      "script": "summary.js",
+      "runOnShow": true,
+      "description": "Counts what's in the project."
+    },
+    {
+      "label": "Remove Unused Media...",
+      "script": "unused.js",
+      "description": "Takes every file that nothing on the timeline uses out of Project Media (the files stay on the disk). One step in Edit > Undo.",
+      "fields": [
+        { "id": "offline", "label": "Only the missing (offline) ones", "type": "bool", "default": false }
+      ]
+    }
+  ]
+}

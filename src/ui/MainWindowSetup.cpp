@@ -461,6 +461,7 @@ void MainWindow::createLayout()
                                             [this](TimeUs t) { m_modes->setCurrentIndex(0); seekTo(t); }, [this] { return save(); },
                                             [this] { showAudioFinishing(this, m_project); }});
     m_modes->addTab(m_deliver, tr("Deliver"));
+    addPluginTabs();
     m_modes->setTabToolTip(2, tr("Check the edit, render every output at once, and make the title, description, thumbnail and captions"));
     connect(m_modes, &QTabWidget::currentChanged, this, [this](int index) {
         const bool live = index == 1;

@@ -16,6 +16,8 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QPlainTextEdit>
+#include <QTabWidget>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -386,6 +388,74 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
                         cuts << QString::number(e[QStringLiteral("source_in")].toDouble(), 'f', 1);
         cuts.sort();
         check(error.isEmpty() && cuts.size() == 2, QStringLiteral("Stream Highlights: 2 clips from the busiest chat (from %1 s) (%2)").arg(cuts.join(QStringLiteral(", ")), ok(error)));
+    }
+    {   // The plugins with a tab of their own: Overview, Markers and Titles after Deliver.
+        fresh();
+        QStringList tabs;
+        for (int i = 3; i < m_modes->count(); ++i)
+            tabs << m_modes->tabText(i);
+        QString log;
+        QStringList lines;
+        auto runCommand = [&](const QString& id, int command, const QJsonObject& args, const plugins::Access& access = {}) {
+            lines.clear();
+            const QString error = runPluginForTests(id, command, args, access, &lines);
+            log = lines.join(QStringLiteral(" | "));
+            return error;
+        };
+        const QString one = runCommand(QStringLiteral("marker-board"), 1,
+                                       {{QStringLiteral("name"), QStringLiteral("Intro")}, {QStringLiteral("where"), QStringLiteral("time")},
+                                        {QStringLiteral("time"), 0}, {QStringLiteral("length"), 0}});
+        const QString two = runCommand(QStringLiteral("marker-board"), 1,
+                                       {{QStringLiteral("name"), QStringLiteral("Middle")}, {QStringLiteral("where"), QStringLiteral("time")},
+                                        {QStringLiteral("time"), 20}, {QStringLiteral("length"), 0}});
+        const QString listed = log;
+        const QString go = runCommand(QStringLiteral("marker-board"), 2, {{QStringLiteral("number"), 2}});
+        const double cursor = call(QStringLiteral("get_project"))[QStringLiteral("cursor")].toDouble();
+        const QString out = work.filePath(QStringLiteral("plugins/chapters.txt"));
+        QFile::remove(out);
+        const QString saved = runCommand(QStringLiteral("marker-board"), 3, {{QStringLiteral("output"), out}}, {{}, {}, {out}});
+        QFile f(out);
+        f.open(QIODevice::ReadOnly);
+        const QString chapters = QString::fromUtf8(f.readAll());
+        check(tabs.contains(QStringLiteral("Overview")) && tabs.contains(QStringLiteral("Markers")) && tabs.contains(QStringLiteral("Titles"))
+                  && one.isEmpty() && two.isEmpty() && listed.contains(QStringLiteral("2.  0:20.00  Middle")) && go.isEmpty()
+                  && std::abs(cursor - 20) < 0.01 && saved.isEmpty() && chapters == QStringLiteral("0:00 Intro\r\n0:20 Middle\r\n"),
+              QStringLiteral("Marker Board: tabs (%1), two markers added and listed (%2), the cursor to the second (%3 s), saved as chapters "
+                             "(%4: %5)")
+                  .arg(tabs.join(QStringLiteral(", ")), listed).arg(cursor).arg(ok(one + two + go + saved), chapters.trimmed()));
+
+        const QString titled = runCommand(QStringLiteral("quick-titles"), 1,
+                                          {{QStringLiteral("text"), QStringLiteral("Hello there")}, {QStringLiteral("style"), QStringLiteral("title")},
+                                           {QStringLiteral("length"), 3}, {QStringLiteral("color"), QStringLiteral("#ffcc00")},
+                                           {QStringLiteral("where"), QStringLiteral("time")}, {QStringLiteral("time"), 5}});
+        const int onTitles = int(events(QStringLiteral("Titles")).size());
+        const QString again = runCommand(QStringLiteral("quick-titles"), 1,
+                                         {{QStringLiteral("text"), QStringLiteral("Again")}, {QStringLiteral("style"), QStringLiteral("lower_third")},
+                                          {QStringLiteral("length"), 2}, {QStringLiteral("color"), QStringLiteral("#ffffff")},
+                                          {QStringLiteral("where"), QStringLiteral("time")}, {QStringLiteral("time"), 9}});
+        int titleTracks = 0;
+        for (const QJsonValue t : tracks())
+            titleTracks += t[QStringLiteral("name")].toString() == QLatin1String("Titles");
+        check(titled.isEmpty() && again.isEmpty() && onTitles == 1 && events(QStringLiteral("Titles")).size() == 2 && titleTracks == 1
+                  && log.contains(QStringLiteral("0:05-0:08  Titles  Hello there")),
+              QStringLiteral("Quick Titles: two titles on one Titles track, listed (%1, %2)").arg(log, ok(titled + again)));
+
+        // A command that only reports leaves nothing in Edit > Undo; its tab runs it when the tab is shown.
+        const int steps = m_project->undoStack()->count();
+        const QString summary = runCommand(QStringLiteral("project-overview"), 0, {});
+        const int after = m_project->undoStack()->count();
+        QPlainTextEdit* shown = findChild<QPlainTextEdit*>(QStringLiteral("pluginOutput:project-overview"));
+        QWidget* page = findChild<QWidget*>(QStringLiteral("pluginTab:project-overview"));
+        if (page)
+            m_modes->setCurrentWidget(page);
+        QElapsedTimer wait;
+        wait.start();
+        while (shown && !shown->toPlainText().contains(QStringLiteral("Tracks")) && wait.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        m_modes->setCurrentIndex(0);
+        check(summary.isEmpty() && steps == after && log.contains(QStringLiteral("Markers: 2")) && shown && shown->toPlainText().contains(QStringLiteral("Tracks")),
+              QStringLiteral("Project Overview: a summary with no undo step (%1 -> %2), shown on its tab (%3; %4)")
+                  .arg(steps).arg(after).arg(shown ? shown->toPlainText().left(60) : QStringLiteral("no tab"), ok(summary)));
     }
 
     // ---- The sandbox, with a plugin of the test's own in the plugins folder ----

@@ -4,6 +4,18 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ## Unreleased
 
+### Added
+
+- **Plugins can have a tab of their own** beside Editor, Live and Deliver (`"tab"` in plugin.json): each command's form
+  with a **Run** button, and what it reports beside them; a command with `"runOnShow"` runs each time the tab is shown.
+- **Three plugins that come with tabs**: **Project Overview** (a summary of the project, and taking out unused files),
+  **Marker Board** (the markers listed, added, jumped to and saved as YouTube chapters) and **Quick Titles** (the
+  titles listed, and a quick title at the cursor on a Titles track).
+
+### Changed
+
+- **A plugin run that changes nothing** (one that only reports) leaves no empty step in Edit > Undo.
+
 ### Fixed
 
 - **The animated-scene example showed nothing on the timeline** until its Director scene was applied once; it comes

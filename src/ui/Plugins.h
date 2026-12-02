@@ -27,11 +27,13 @@ struct Field {
 struct Command {
     QString label, script, description;
     std::vector<Field> fields;
+    bool onShow = false; // on its plugin's tab: runs each time the tab is shown ("runOnShow")
 };
 
 struct Plugin {
     QString id, name, version, author, description, folder;
     bool bundled = false; // shipped with the program (trusted); else the user's own, run only once they say so
+    QString tab;          // "tab": the commands also get a tab of their own beside Editor, Live and Deliver
     std::vector<Command> commands;
 };
 
@@ -49,6 +51,14 @@ QString fingerprint(const Plugin& plugin);
 struct Access {
     QStringList read, folders, write;
 };
+// A command's fields as a widget (the last values filled in): `check` says what is wrong (empty: nothing), `collect`
+// gives the arguments and the access they grant (and remembers them for next time).
+struct Form {
+    QWidget* widget = nullptr;
+    std::function<QString()> check;
+    std::function<void(QJsonObject*, Access*)> collect;
+};
+Form form(const Plugin& plugin, int command);
 // The command's form (fields remembered from the last time). False: cancelled.
 bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, Access* access);
 // Runs a command's script with these arguments. Empty on success, otherwise what went wrong

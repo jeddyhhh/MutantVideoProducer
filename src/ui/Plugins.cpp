@@ -28,6 +28,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
+#include <QVBoxLayout>
 #include <QVersionNumber>
 
 #include <algorithm>
@@ -441,6 +442,7 @@ bool read(const QString& folder, Plugin* out, QString* error)
     p.version = o[QStringLiteral("version")].toString();
     p.author = o[QStringLiteral("author")].toString();
     p.description = o[QStringLiteral("description")].toString();
+    p.tab = o[QStringLiteral("tab")].toString().trimmed().left(40);
     static const QRegularExpression idShape(QStringLiteral("^[a-z0-9][a-z0-9._-]{0,63}$"));
     if (!idShape.match(p.id).hasMatch()) {
         *error = QStringLiteral("plugin.json: \"id\" must be lower-case letters, digits, '.', '-' or '_'");
@@ -459,6 +461,7 @@ bool read(const QString& folder, Plugin* out, QString* error)
         c.label = cv[QStringLiteral("label")].toString();
         c.script = cv[QStringLiteral("script")].toString();
         c.description = cv[QStringLiteral("description")].toString();
+        c.onShow = cv[QStringLiteral("runOnShow")].toBool(false);
         if (c.label.isEmpty() || c.script.isEmpty()) {
             *error = QStringLiteral("plugin.json: every command needs a \"label\" and a \"script\"");
             return false;
@@ -541,20 +544,13 @@ QString fingerprint(const Plugin& plugin)
     return QString::fromLatin1(hash.result().toHex());
 }
 
-bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, Access* access)
+Form form(const Plugin& plugin, int command)
 {
     const Command& c = plugin.commands[size_t(command)];
     const QJsonObject last = QJsonDocument::fromJson(QSettings().value(settingsKey(plugin, command)).toByteArray()).object();
-    QDialog dlg(parent);
-    dlg.setObjectName(QStringLiteral("pluginForm"));
-    dlg.setWindowTitle(QString(c.label).remove(QStringLiteral("...")));
-    dlg.setMinimumWidth(480);
-    auto* form = new QFormLayout(&dlg);
-    if (!c.description.isEmpty() || !plugin.description.isEmpty()) {
-        auto* about = new QLabel(c.description.isEmpty() ? plugin.description : c.description);
-        about->setWordWrap(true);
-        form->addRow(about);
-    }
+    auto* box = new QWidget;
+    auto* form = new QFormLayout(box);
+    form->setContentsMargins(0, 0, 0, 0);
     std::vector<std::function<QJsonValue()>> values;
     std::vector<std::function<QString()>> problems;
     for (const Field& f : c.fields) {
@@ -577,17 +573,17 @@ bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, 
             h->setContentsMargins(0, 0, 0, 0);
             h->addWidget(line, 1);
             h->addWidget(browse);
-            QObject::connect(browse, &QPushButton::clicked, &dlg, [&dlg, line, f] {
+            QObject::connect(browse, &QPushButton::clicked, box, [box, line, f] {
                 const QString at = line->text().section(QLatin1Char(';'), 0, 0).trimmed();
                 QStringList chosen;
                 if (f.type == QLatin1String("file"))
-                    chosen << QFileDialog::getOpenFileName(&dlg, f.label, at, f.filter);
+                    chosen << QFileDialog::getOpenFileName(box, f.label, at, f.filter);
                 else if (f.type == QLatin1String("files"))
-                    chosen = QFileDialog::getOpenFileNames(&dlg, f.label, at, f.filter);
+                    chosen = QFileDialog::getOpenFileNames(box, f.label, at, f.filter);
                 else if (f.type == QLatin1String("folder"))
-                    chosen << QFileDialog::getExistingDirectory(&dlg, f.label, at);
+                    chosen << QFileDialog::getExistingDirectory(box, f.label, at);
                 else
-                    chosen << QFileDialog::getSaveFileName(&dlg, f.label, at, f.filter);
+                    chosen << QFileDialog::getSaveFileName(box, f.label, at, f.filter);
                 chosen.removeAll(QString());
                 if (!chosen.isEmpty()) {
                     for (QString& p : chosen)
@@ -649,8 +645,8 @@ bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, 
             };
             const QColor first(start.toString());
             show(first.isValid() ? first : QColor(Qt::white));
-            QObject::connect(button, &QPushButton::clicked, &dlg, [&dlg, button, show, label = f.label] {
-                const QColor chosen = QColorDialog::getColor(QColor(button->text()), &dlg, label);
+            QObject::connect(button, &QPushButton::clicked, box, [box, button, show, label = f.label] {
+                const QColor chosen = QColorDialog::getColor(QColor(button->text()), box, label);
                 if (chosen.isValid())
                     show(chosen);
             });
@@ -664,41 +660,69 @@ bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, 
         if (problems.size() < values.size())
             problems.push_back([] { return QString(); });
     }
+    Form out;
+    out.widget = box;
+    out.check = [problems] {
+        for (const auto& problem : problems)
+            if (const QString p = problem(); !p.isEmpty())
+                return p;
+        return QString();
+    };
+    out.collect = [values, fields = c.fields, key = settingsKey(plugin, command)](QJsonObject* args, Access* access) {
+        *args = {};
+        *access = {};
+        for (size_t i = 0; i < fields.size(); ++i) {
+            const Field& f = fields[i];
+            QJsonValue v = values[i]();
+            // (a save path typed without an extension gets the filter's first, as the file dialog would give it)
+            static const QRegularExpression firstExtension(QStringLiteral("\\*\\.(\\w+)"));
+            if (const auto m = firstExtension.match(f.filter);
+                f.type == QLatin1String("save") && m.hasMatch() && !v.toString().isEmpty() && QFileInfo(v.toString()).suffix().isEmpty())
+                v = v.toString() + QLatin1Char('.') + m.captured(1);
+            (*args)[f.id] = v;
+            if (f.type == QLatin1String("file") && !v.toString().isEmpty())
+                access->read << v.toString();
+            else if (f.type == QLatin1String("files"))
+                for (const QJsonValue p : v.toArray())
+                    access->read << p.toString();
+            else if (f.type == QLatin1String("folder") && !v.toString().isEmpty())
+                access->folders << v.toString();
+            else if (f.type == QLatin1String("save") && !v.toString().isEmpty())
+                access->write << v.toString();
+        }
+        QSettings().setValue(key, QJsonDocument(*args).toJson(QJsonDocument::Compact));
+    };
+    return out;
+}
+
+bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, Access* access)
+{
+    const Command& c = plugin.commands[size_t(command)];
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("pluginForm"));
+    dlg.setWindowTitle(QString(c.label).remove(QStringLiteral("...")));
+    dlg.setMinimumWidth(480);
+    auto* layout = new QVBoxLayout(&dlg);
+    if (!c.description.isEmpty() || !plugin.description.isEmpty()) {
+        auto* about = new QLabel(c.description.isEmpty() ? plugin.description : c.description);
+        about->setWordWrap(true);
+        layout->addWidget(about);
+    }
+    const Form f = form(plugin, command);
+    layout->addWidget(f.widget);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    form->addRow(buttons);
+    layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {
-        for (const auto& problem : problems)
-            if (const QString p = problem(); !p.isEmpty()) {
-                QMessageBox::warning(&dlg, dlg.windowTitle(), p);
-                return;
-            }
+        if (const QString p = f.check(); !p.isEmpty()) {
+            QMessageBox::warning(&dlg, dlg.windowTitle(), p);
+            return;
+        }
         dlg.accept();
     });
     if (dlg.exec() != QDialog::Accepted)
         return false;
-    *args = {};
-    *access = {};
-    for (size_t i = 0; i < c.fields.size(); ++i) {
-        const Field& f = c.fields[i];
-        QJsonValue v = values[i]();
-        // (a save path typed without an extension gets the filter's first, as the file dialog would give it)
-        static const QRegularExpression firstExtension(QStringLiteral("\\*\\.(\\w+)"));
-        if (const auto m = firstExtension.match(f.filter);
-            f.type == QLatin1String("save") && m.hasMatch() && !v.toString().isEmpty() && QFileInfo(v.toString()).suffix().isEmpty())
-            v = v.toString() + QLatin1Char('.') + m.captured(1);
-        (*args)[f.id] = v;
-        if (f.type == QLatin1String("file") && !v.toString().isEmpty())
-            access->read << v.toString();
-        else if (f.type == QLatin1String("files"))
-            for (const QJsonValue p : v.toArray())
-                access->read << p.toString();
-        else if (f.type == QLatin1String("folder") && !v.toString().isEmpty())
-            access->folders << v.toString();
-        else if (f.type == QLatin1String("save") && !v.toString().isEmpty())
-            access->write << v.toString();
-    }
-    QSettings().setValue(settingsKey(plugin, command), QJsonDocument(*args).toJson(QJsonDocument::Compact));
+    f.collect(args, access);
     return true;
 }
 

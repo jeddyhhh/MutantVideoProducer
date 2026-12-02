@@ -2,7 +2,8 @@
 
 A plugin adds commands to **Tools > Plugins**. Choose one, fill in its small form, press **OK**, and it does a job
 on the open project: lays out lyrics, cuts a music video, cleans up a podcast, exports a shot list. Everything a plugin
-does can be undone with one **Ctrl+Z**.
+does can be undone with one **Ctrl+Z**. A plugin can also have a tab of its own beside Editor, Live and Deliver, with
+its commands' forms on it and what they report beside them.
 
 A plugin is just a folder with two small text files: `plugin.json` (its name and its form) and a script in
 JavaScript (what it does). The script works through the same commands [AI Control](ai-control.md) gives an assistant,
@@ -59,6 +60,9 @@ What a plugin can't do:
 | **Photo Slideshow** | Every picture in a folder, slowly zooming and crossfading, at the end of the edit, with a song if you like. | A folder, seconds per picture |
 | **Shot List Export** | Writes a CSV of every event (track, times, file, effects) for a cue sheet or a spreadsheet. The edit isn't changed. | The file to save |
 | **Stream Highlights** | Cuts the moments of a stream recording where the chat was busiest into a highlight reel. | The recording and its chat log |
+| **Project Overview** (the **Overview** tab) | Sums up the project each time you open its tab: tracks and events, files used, unused and missing, the effects used most, markers, the selection. Can take the unused files out of Project Media. | Nothing |
+| **Marker Board** (the **Markers** tab) | Every marker and region with its time; adds one at the cursor or a time, jumps to one by its number, saves them as YouTube chapter lines. | A name, a number, the file to save |
+| **Quick Titles** (the **Titles** tab) | Every title in the project with its times; adds a title at the cursor on a **Titles** track of its own, so it never cuts into the footage. | The words, a style, how long, a colour |
 
 To try **Lyric Video from LRC**, put a song on the timeline and pick `example.lrc` from its folder (`plugins/Lyric
 Video` next to the program).
@@ -274,6 +278,27 @@ another has sound, `cut_time` with `action: "silences"` takes out pauses, and `a
 `set_pad` fills a pad with a named chain of effects (each `{type, params}`); **Genre Pads** has five sets of eight.
 `live_setlist` replaces the setlist (**Setlist from CSV**). `live_status` reads it all back.
 
+### A tab of its own
+
+Give `plugin.json` a `"tab": "Markers"` and the plugin gets a tab after **Deliver**: each command's form down the left
+with a **Run** button, and what the scripts write with `mvp.log` on the right (an error too). The commands stay in
+**Tools > Plugins** as well. A command with `"runOnShow": true` runs each time the tab is shown (its button says
+**Refresh**), which suits one that reports: **Project Overview**'s summary, **Marker Board**'s list. A run that changes
+nothing leaves no step in **Edit > Undo**.
+
+```json
+{
+  "id": "marker-board", "name": "Marker Board", "version": "1.0", "tab": "Markers",
+  "commands": [
+    { "label": "Markers", "script": "list.js", "runOnShow": true },
+    { "label": "Add a Marker...", "script": "add.js", "fields": [ { "id": "name", "label": "Name", "type": "text" } ] }
+  ]
+}
+```
+
+A command run from the tab works as from the menu: the same sandbox, the same question before your own plugin runs the
+first time, one undo step. Tabs appear when the program starts, so restart it after adding a plugin with a tab.
+
 ### Random, but the same each time
 
 `Math.random()` can't be given a seed, so **Fill the Gaps** has a few-line `randomFrom(seed)` that gives the same
@@ -289,7 +314,8 @@ numbers for the same seed: the user can try another seed for another result, and
 | `name` | Its name (shown when it asks to run). |
 | `version`, `author`, `description` | Shown in the menu's tooltip and at the top of its forms. |
 | `mvp` | Optional: the oldest version of Mutant Video Producer it works in, e.g. `"1.2"`. |
-| `commands` | Required: one or more. Each has a `label` (its menu entry), a `script` (a `.js` file in the plugin's folder), and optionally a `description` (for its form) and `fields`. |
+| `tab` | Optional: a tab of its own after Deliver, with this name (up to 40 characters). See [A tab of its own](#a-tab-of-its-own). |
+| `commands` | Required: one or more. Each has a `label` (its menu entry), a `script` (a `.js` file in the plugin's folder), and optionally a `description` (for its form), `fields`, and `runOnShow` (`true`: on the plugin's tab, it runs each time the tab is shown). |
 
 ### Fields
 
