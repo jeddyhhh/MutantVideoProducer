@@ -22,6 +22,8 @@ MARA looks surprised.
 MARA: Already? It's not even lunch.
 GUS points, then shrugs.
 GUS holds a mug.
+CAMERA: close on Mara
+GUS drops the mug.
 ```
 
 - **SET:** puts a set from the library behind everything (by its name, or a word of it: `SET: classroom`).
@@ -36,6 +38,9 @@ GUS holds a mug.
   face; **holds a mug** puts a prop in their hand. Join moves with *and*, *then* or a comma (`GUS walks in and waves`),
   and make them slower, bigger or smaller with *slowly*, *quickly*, *a lot* or *a little*. **Words it knows** lists
   them and puts one in.
+- **CAMERA:** moves the camera: **wide**, **close on Gus**, **cut to Mara** (at once), **on Gus and Mara** (both in
+  the shot), or **follows whoever talks** (it frames each speaker in turn, for the whole scene).
+- **GUS drops the mug** (or **puts the mug down**) takes a prop out of their hand again.
 - A line it doesn't understand is underlined, with what it can do instead under the script.
 
 **The stage.** Click a character for what they can do: a move, a look, a line to say, a prop to hold, or someone else
@@ -53,7 +58,7 @@ characters act) from the scene's start; after it, every character's mouth follow
 timed by it (hatched on the board: move those on the timeline). **Use voice tracks** does the same with tracks you made
 yourself, named after the characters.
 
-The script is kept with the scene, so it opens as you left it. Changes made in Expert mode (a colour, a new layer,
+The example project `animated-scene` has a scene written this way. The script is kept with the scene, so it opens as you left it. Changes made in Expert mode (a colour, a new layer,
 a moved prop) are kept when you come back to Director: the script's moves are made again on top of them.
 
 ## Expert

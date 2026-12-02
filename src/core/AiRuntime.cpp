@@ -115,6 +115,32 @@ QString aiRuntimeCudaLibraries() {
     }
     return {};
 }
+QStringList aiRuntimeUnused() {
+    const QString root=aiRuntimeRoot();
+    QLockFile guard(QDir(root).filePath("setup.lock"));
+    if(!QDir(root).exists() || !guard.tryLock(0))return {};
+    static const QRegularExpression generation(QStringLiteral("^(speech|rvc|stems)-[0-9a-f-]{36}$"));
+    QStringList unused;
+    for(const QString& name:QDir(root).entryList(QDir::Dirs|QDir::NoDotAndDotDot)) {
+        const auto m=generation.match(name);
+        if(m.hasMatch() && readMarker(m.captured(1))["generation"].toString()!=name)unused<<QDir(root).filePath(name);
+    }
+    return unused;
+}
+bool removeUnusedAiRuntimes(bool downloads,QString* error) {
+    const QString root=aiRuntimeRoot();
+    QLockFile guard(QDir(root).filePath("setup.lock"));
+    if(!guard.tryLock(0)) {
+        if(error)*error="An AI engine is being installed: wait for it to finish.";
+        return false;
+    }
+    guard.unlock();
+    bool ok=true;
+    for(const QString& dir:aiRuntimeUnused())ok=QDir(dir).removeRecursively() && ok; // (a file in use stays, for next time)
+    if(downloads)ok=QDir(QDir(root).filePath("cache")).removeRecursively() && ok;
+    if(!ok && error)*error="Some files were in use and stay until the next clean-up.";
+    return ok;
+}
 bool installAiRuntime(const AiRuntime& r,const QString& device,const AiRuntimeProgress& progress,QString* error) {
     auto fail=[&](const QString& message){if(error)*error=message;return false;};
 #ifndef _WIN32
@@ -181,6 +207,7 @@ bool installAiRuntime(const AiRuntime& r,const QString& device,const AiRuntimePr
         "import torch,numpy,scipy,librosa,faiss,parselmouth,soundfile,transformers; import sys; sys.path.insert(0,sys.argv[1]); from infer.module.models import SynthesizerTrnMs768NSFsid; from infer.vc.pipeline import Pipeline; import infer.hubert; print(torch.__version__)";
     if(ok)ok=run(python,{"-I","-c",smoke,QCoreApplication::applicationDirPath()+(r.id=="stems"?"/stems/vendor":"/voice/rvc/vendor")},.92,"Checking the installed engine");
     if(ok && progress && !progress(.98,"Finishing AI setup"))ok=fail("Cancelled");
+    const QString replaced=readMarker(r.id)["generation"].toString(); // (the engine this one replaces)
     if(ok) {
         const QString hash=hashFile(python);
         QSaveFile f(markerPath(r.id));const QByteArray bytes=QJsonDocument(QJsonObject{{"generation",generation},{"fingerprint",fingerprint(r)},{"device",device},{"python_sha256",hash}}).toJson();
@@ -189,6 +216,9 @@ bool installAiRuntime(const AiRuntime& r,const QString& device,const AiRuntimePr
     }
     // An immediate child generated above. Windows venv launchers contain absolute paths.
     if(!ok)QDir(destination).removeRecursively();
+    // The engine it replaces goes: each install left the last one behind, gigabytes at a time.
+    static const QRegularExpression earlier(QStringLiteral("^(speech|rvc|stems)-[0-9a-f-]{36}$"));
+    if(ok && replaced!=generation && earlier.match(replaced).hasMatch())QDir(QDir(root).filePath(replaced)).removeRecursively();
     if(ok && progress)progress(1,"AI engine installed — ready for offline use");
     return ok;
 #endif

@@ -26,7 +26,7 @@ your own.
 | 11 | [Media, Proxies and YouTube](11-media-proxies-youtube.md) | Importing, Project Media, in / out marks, proxies, Create Clip from YouTube, relinking, recovery | any |
 | 12 | [Masks, Stabilising and Removing Backgrounds](12-masks-stabilize-background.md) | Freehand masks, rotoscoping, Track Motion, Stabilize, Remove Background (AI), Pan/Crop | effects-and-keyframes |
 | 13 | [Rendering and Sharing](13-rendering.md) | Render As, templates, other shapes, size limits, GPU encoding, frames | first-edit |
-| 17 | [An Animated Short with Lip Sync](17-animated-short.md) | Voice tracks per character, building characters, lip sync from a track, blinking, camera cuts, finishing | any |
+| 17 | [An Animated Short with Lip Sync](17-animated-short.md) | Voice tracks per character, building characters, lip sync from a track, blinking, camera cuts, finishing; the Director | animated-scene |
 | 18 | [Delivering a Finished Edit](18-delivering.md) | The Deliver tab: checks, loudness, packs of outputs, rendering them all, the publish pack | first-edit |
 
 ## Live

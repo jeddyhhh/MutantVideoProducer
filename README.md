@@ -46,15 +46,19 @@ A multitrack timeline that keeps up with you, from the first rough cut to the la
   changes, **Detect Beats** and **Make Beat Montage**, **Auto Reframe for Vertical** and **Director's Dice** for a
   fresh take on a sequence.
 - **Any footage**: proxies for heavy 4K, HEVC and 10-bit files, **Create Clip from YouTube**, multicam, speed ramps,
-  freeze frames and reverse. **Open in Explorer** is a right-click away.
+  freeze frames and reverse. Files show as icons, a list, details or tiles, and **Open in Explorer** is a right-click
+  away.
 - **Keyframe anything**: every setting animates, with a dope sheet and a curve graph (bezier, bounce, elastic...).
 
 ### Titles and animation
 
-![Compose Animation: a scene with a character, a porthole and a depth gauge](docs/screenshots/readme/animation.png)
+![The animation Director: a scene written as a script, played on the stage, its beats on a board](docs/screenshots/readme/animation.png)
 
-Titles, lower thirds, kinetic captions, charts, and whole **animation scenes**: 2D layers with keyframed motion,
-characters that lip-sync to the voices, sets, props and a camera that cuts to whoever is talking. See
+Titles, lower thirds, kinetic captions, charts, and whole **animation scenes**. In the **Director**, write the scene
+like a screenplay (`SET: Mission control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`,
+`CAMERA: close on Mara`) and it's built for you: characters, sets and props from the library, their moves and faces,
+voices with lip sync, and a camera that cuts to whoever is talking. Click a character on the stage for what they can do,
+and drag the beats about on the board. The **Expert** mode has every layer, keyframe and setting. See
 [Animation Scenes](docs/animation-scenes.md).
 
 ### Sound
@@ -160,8 +164,9 @@ node effects, write and voice dialogue, caption, mix and render, all visible on 
 
 Sixteen themes, from **Synthwave Sunset**, **Neon Grid** and **Night City** to the retro **Terminal**, **Amber Monitor**,
 **DOS Blue** and **Teletext** and the old desktops of **Ninety-Five**, **Luna**, **Platinum**, **Workbench**, **Workstation**
-and **Tracker** (plus **Classic**, **Arctic** and **Studio Light**), a text size of your choice, your own keyboard shortcuts, profiles with their own home folders, and GPU acceleration for the
-preview, effects, Live and renders, with a CPU fallback. See [Options](docs/options.md) and
+and **Tracker** (plus **Classic**, **Arctic** and **Studio Light**), a text size of your choice, panel layouts for editing,
+colour, sound and animation, your own keyboard shortcuts, profiles with their own home folders, and GPU acceleration for
+the preview, effects, Live and renders, with a CPU fallback. See [Options](docs/options.md) and
 [GPU acceleration](docs/gpu-acceleration.md).
 
 ---

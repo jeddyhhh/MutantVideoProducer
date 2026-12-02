@@ -14,7 +14,7 @@
 
 #include <QApplication>
 #include <QPointer>
-#include <thread>
+#include <QThread>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -822,7 +822,8 @@ void DeliverView::measureInBackground()
     auto stop = std::make_shared<std::atomic<bool>>(false);
     m_measuring = stop;
     runChecks();
-    std::thread([self = QPointer<DeliverView>(this), snap, stop] {
+    // (at the lowest priority: it must not slow the editing it runs beside)
+    QThread* worker = QThread::create([self = QPointer<DeliverView>(this), snap, stop] {
         finishing::Report report = finishing::analyze(*snap, [stop](double) { return !stop->load(); });
         QMetaObject::invokeMethod(qApp, [self, stop, report] {
             if (!self || self->m_measuring != stop)
@@ -832,7 +833,9 @@ void DeliverView::measureInBackground()
                 self->m_loudness = report;
             self->runChecks();
         });
-    }).detach();
+    });
+    QObject::connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start(QThread::LowestPriority);
 }
 
 void DeliverView::refresh()

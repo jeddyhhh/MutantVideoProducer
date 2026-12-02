@@ -195,6 +195,7 @@ std::vector<Beat> parse(const QString& script, std::vector<Problem>* problems)
     static const QRegularExpression setLine(QStringLiteral("^set\\s*:\\s*(.+)$"), QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression castLine(QStringLiteral("^cast\\s*:\\s*(.+?)\\s+(?:is|as)\\s+(?:the\\s+|a\\s+|an\\s+)?(.+?)\\.?$"),
                                              QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression cameraLine(QStringLiteral("^camera\\s*:\\s*(.+)$"), QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression sayLine(
         QStringLiteral("^([A-Za-z][\\w'-]*(?:\\s[A-Za-z][\\w'-]*){0,2})\\s*(?:\\(([^)]*)\\))?\\s*:\\s*(.+)$"));
     static const QRegularExpression saysLine(QStringLiteral("^(.+?)\\s+says\\s*[\"“](.+?)[\"”]?\\.?$"), QRegularExpression::CaseInsensitiveOption);
@@ -204,7 +205,7 @@ std::vector<Beat> parse(const QString& script, std::vector<Problem>* problems)
     QStringList names;
     for (const QString& raw : lines) {
         const QString line = raw.trimmed();
-        if (const auto m = setLine.match(line); m.hasMatch())
+        if (setLine.match(line).hasMatch() || cameraLine.match(line).hasMatch())
             continue;
         if (const auto m = castLine.match(line); m.hasMatch())
             names << titled(m.captured(1));
@@ -222,6 +223,37 @@ std::vector<Beat> parse(const QString& script, std::vector<Problem>* problems)
             b.line = n;
             b.kind = QStringLiteral("set");
             b.what = m.captured(1).trimmed().remove(QRegularExpression(QStringLiteral("\\.$")));
+            beats.push_back(b);
+            continue;
+        }
+        if (const auto m = cameraLine.match(line); m.hasMatch()) {
+            // CAMERA: wide / close on Gus / cut to Mara / on Gus and Mara / follows whoever talks
+            Beat b;
+            b.line = n;
+            b.who = QStringLiteral("Camera");
+            b.kind = QStringLiteral("camera");
+            QString how = m.captured(1).trimmed().toLower();
+            while (how.endsWith(QLatin1Char('.')))
+                how.chop(1);
+            how = modifiers(how, &b.speed, &b.amount);
+            static const QRegularExpression onTwo(QStringLiteral("^(?:two shot |two-shot )?(?:close(?:-up| up)? on |on |of )?(.+?) and (.+)$"));
+            static const QRegularExpression onOne(
+                QStringLiteral("^(?:(cut)s? to|close(?:-up| up)? on|zooms? in on|closes in on|goes to|on|cut to)\\s+(.+)$"));
+            if (how.contains(QLatin1String("follow")) || how.contains(QLatin1String("whoever"))) {
+                b.what = QStringLiteral("follow");
+            } else if (how.startsWith(QLatin1String("wide")) || how.contains(QLatin1String("zooms out")) || how == QLatin1String("pulls back")) {
+                b.what = QStringLiteral("wide");
+            } else if (const auto two = onTwo.match(how); two.hasMatch()) {
+                b.what = QStringLiteral("two");
+                b.text = titled(two.captured(1)) + QLatin1Char('|') + titled(two.captured(2));
+            } else if (const auto one = onOne.match(how); one.hasMatch()) {
+                b.what = one.captured(1).isEmpty() ? QStringLiteral("close") : QStringLiteral("cut");
+                b.text = titled(one.captured(2));
+            } else {
+                problem(n, QStringLiteral("Line %1: the camera can go wide, close on someone, cut to someone, be on two people "
+                                          "(on Gus and Mara) or follow whoever talks.").arg(n + 1));
+                continue;
+            }
             beats.push_back(b);
             continue;
         }
@@ -297,9 +329,16 @@ std::vector<Beat> parse(const QString& script, std::vector<Problem>* problems)
             action = modifiers(action, &b.speed, &b.amount);
             static const QRegularExpression face(QStringLiteral("^(?:looks|is|gets|seems|feels|becomes|turns)\\s+(?:very\\s+|really\\s+)?([a-z]+)$"));
             static const QRegularExpression hold(QStringLiteral("^(?:holds|picks up|grabs|takes|has)\\s+(?:a|an|the|some)?\\s*(.+)$"));
+            static const QRegularExpression drop(QStringLiteral("^(?:drops|puts down|puts away|lets go of)\\s+(?:a|an|the|their|his|her)?\\s*(.+)$"));
             if (const auto f = face.match(action); f.hasMatch() && !moodOf(f.captured(1)).isEmpty()) {
                 b.kind = QStringLiteral("face");
                 b.what = moodOf(f.captured(1));
+            } else if (const auto d = drop.match(QString(action).replace(QLatin1String("puts the"), QLatin1String("puts down the"))); d.hasMatch()) {
+                b.kind = QStringLiteral("drop");
+                b.what = d.captured(1).trimmed();
+                for (const char* end : {" down", " away"})
+                    if (b.what.endsWith(QLatin1String(end)))
+                        b.what.chop(qstrlen(end));
             } else if (const auto h = hold.match(action); h.hasMatch()) {
                 b.kind = QStringLiteral("hold");
                 b.what = h.captured(1).trimmed();
@@ -332,7 +371,7 @@ QStringList cast(const std::vector<Beat>& beats)
 {
     QStringList names;
     for (const Beat& b : beats)
-        if (!b.who.isEmpty() && b.kind != QLatin1String("set") && !names.contains(b.who))
+        if (!b.who.isEmpty() && b.kind != QLatin1String("set") && b.kind != QLatin1String("camera") && !names.contains(b.who))
             names << b.who;
     return names;
 }
@@ -366,6 +405,8 @@ void time(std::vector<Beat>& beats, const QJsonObject& overrides, const QHash<QS
             b.length = std::max(1.2, double(words) * .4);
         } else if (b.kind == QLatin1String("move")) {
             b.length = (b.what == QLatin1String("wave") ? 1.6 : motion::naturalLength(b.what)) * b.speed;
+        } else if (b.kind == QLatin1String("camera")) {
+            b.length = (b.what == QLatin1String("cut") || b.what == QLatin1String("follow") ? .1 : 1.2) * b.speed; // (it moves while the next beat plays)
         } else {
             b.length = .5; // (a face or a prop changes at once: shown half a second long)
         }
@@ -467,6 +508,59 @@ Built build(const QJsonObject& base, const std::vector<Beat>& beats, const Libra
         const Beat& b = *bp;
         if (b.kind == QLatin1String("set") || b.kind == QLatin1String("cast"))
             continue;
+        if (b.kind == QLatin1String("camera")) {
+            if (b.what == QLatin1String("follow")) { // (for the whole scene: the speaker camera)
+                QJsonObject camera = s.value("camera").toObject();
+                camera["speaker"] = QJsonObject{{"zoom", 1.7}};
+                s["camera"] = camera;
+                continue;
+            }
+            // Where to look: the picture's middle (wide), someone's head and shoulders, or between two people.
+            double x = .5, y = .5, zoom = 1;
+            QStringList who = b.text.split(QLatin1Char('|'), Qt::SkipEmptyParts);
+            bool found = b.what == QLatin1String("wide");
+            if (!who.isEmpty()) {
+                double sx = 0, sy = 0, lo = 1e9, hi = -1e9;
+                int n = 0;
+                for (const QString& w : who)
+                    if (const QJsonObject g = layerById(s, characterId(w)); !g.isEmpty()) {
+                        const double gx = motion::evaluate(g.value("x"), b.start, s).toDouble(.4), gy = motion::evaluate(g.value("y"), b.start, s).toDouble(.4);
+                        const double gw = g.value("width").toDouble(.15), gh = g.value("height").toDouble(.5);
+                        sx += gx + gw / 2;
+                        sy += gy + gh * .3;
+                        lo = std::min(lo, gx);
+                        hi = std::max(hi, gx + gw);
+                        ++n;
+                    }
+                if (n == 0) {
+                    problem(b.line, QStringLiteral("Line %1: %2 isn't in the scene.").arg(b.line + 1).arg(who.join(QStringLiteral(" and "))));
+                    continue;
+                }
+                found = true;
+                x = sx / n;
+                y = sy / n;
+                zoom = n > 1 ? std::clamp(.8 / std::max(.1, hi - lo), 1.1, 2.5) : 2.2 * std::clamp(b.amount, .5, 2.);
+            }
+            if (!found)
+                continue;
+            // From where it is at that moment to there, over the beat (a cut: at once).
+            const QJsonObject camera = s.value("camera").toObject();
+            const bool cut = b.what == QLatin1String("cut");
+            QJsonObject next = s;
+            for (const auto& [property, to, fallback] : {std::tuple{"x", x, .5}, std::tuple{"y", y, .5}, std::tuple{"zoom", zoom, 1.}}) {
+                const double from = motion::evaluate(camera.value(QLatin1String(property)), b.start, s).toDouble(fallback);
+                if (!next.isEmpty())
+                    next = motion::withKeyframe(next, QStringLiteral("$camera"), QLatin1String(property), b.start, cut ? to : from,
+                                                cut ? QStringLiteral("hold") : QStringLiteral("ease_in_out"), &error);
+                if (!next.isEmpty() && !cut)
+                    next = motion::withKeyframe(next, QStringLiteral("$camera"), QLatin1String(property), b.start + b.length, to, QStringLiteral("hold"), &error);
+            }
+            if (next.isEmpty())
+                problem(b.line, QStringLiteral("Line %1: %2").arg(b.line + 1).arg(error));
+            else
+                s = next;
+            continue;
+        }
         const QString id = characterId(b.who);
         const QJsonObject group = layerById(s, id);
         if (group.isEmpty()) {
@@ -474,6 +568,27 @@ Built build(const QJsonObject& base, const std::vector<Beat>& beats, const Libra
             continue;
         }
         QJsonObject next;
+        if (b.kind == QLatin1String("drop")) {
+            // The prop in their hand (id: theirs, then the prop's name) is gone from then on.
+            const QString prefix = id + QLatin1Char('_') + characterId(b.what);
+            QString prop;
+            for (const auto& v : s.value("layers").toArray()) {
+                const QJsonObject o = v.toObject();
+                const QString lid = o.value("id").toString();
+                if ((lid == prefix || lid.startsWith(prefix + QLatin1Char('_'))) && o.value("parent").toString().startsWith(id + QStringLiteral("_arm")))
+                    prop = lid;
+            }
+            if (prop.isEmpty()) {
+                problem(b.line, QStringLiteral("Line %1: %2 isn't holding a %3.").arg(b.line + 1).arg(b.who, b.what));
+                continue;
+            }
+            next = motion::withKeyframe(s, prop, QStringLiteral("opacity"), b.start, 0, QStringLiteral("hold"), &error);
+            if (next.isEmpty())
+                problem(b.line, QStringLiteral("Line %1: %2").arg(b.line + 1).arg(error));
+            else
+                s = next;
+            continue;
+        }
         if (b.kind == QLatin1String("move")) {
             const QString arm = id + QStringLiteral("_armR_pose"), eyes = id + QStringLiteral("_eyes");
             if (b.what == QLatin1String("wave") && !layerById(s, arm).isEmpty()) {
@@ -591,6 +706,8 @@ QJsonObject rebase(const QJsonObject& edited, const QJsonObject& built, const QJ
     QJsonObject out = edited;
     out["layers"] = layers;
     out["variables"] = undo(edited.value("variables").toObject(), built.value("variables").toObject(), staged.value("variables").toObject());
+    if (edited.contains("camera") || built.contains("camera")) // (the camera's moves, as the variables)
+        out["camera"] = undo(edited.value("camera").toObject(), built.value("camera").toObject(), staged.value("camera").toObject());
     if (out.value("variables").toObject().isEmpty() && !edited.contains("variables"))
         out.remove("variables");
     return out;
@@ -603,6 +720,11 @@ QStringList actionWords()
             QStringLiteral("jumps"),     QStringLiteral("hops"),      QStringLiteral("nods"),              QStringLiteral("shakes"),
             QStringLiteral("spins"),     QStringLiteral("sits down"), QStringLiteral("stands up"),         QStringLiteral("falls over"),
             QStringLiteral("gets up"),   QStringLiteral("floats"),    QStringLiteral("blinks"),            QStringLiteral("pops up")};
+}
+
+QStringList cameraWords()
+{
+    return {QStringLiteral("wide"), QStringLiteral("close on"), QStringLiteral("cut to"), QStringLiteral("follows whoever talks")};
 }
 
 QStringList moodWords()

@@ -16,6 +16,8 @@
 //     GUS (excited): We have liftoff!
 //     MARA looks surprised.
 //     GUS points, then shrugs.
+//     CAMERA: close on Mara.
+//     GUS drops the mug.
 //
 // The beats play one after another (or where they were dragged to), and are built into a scene on top of a starting
 // scene (its base): the set, the characters (from the library, if the base doesn't have them), their moves, faces and
@@ -26,7 +28,7 @@ struct Beat {
     int line = 0; // the script line (from 0)
     int part = 0; // its place among the beats of that line
     QString who;  // a character's name as it reads ("Gus"); empty for SET and CAST
-    QString kind; // set, cast, say, move, face, hold
+    QString kind; // set, cast, say, move, face, hold, drop, camera ("Camera" is its who)
     QString what; // the move, mood, set, prop or library character
     QString text; // say: the words
     double start = 0, length = 0;
@@ -70,6 +72,8 @@ QJsonObject rebase(const QJsonObject& edited, const QJsonObject& built, const QJ
 // The script's words, for a cheat sheet and the stage's menu.
 QStringList actionWords();
 QStringList moodWords();
+// CAMERA: wide / close on NAME / cut to NAME / on NAME and NAME / follows whoever talks.
+QStringList cameraWords();
 // A line for an action picked on the stage: ("Gus", "waves") -> "GUS waves."
 QString actionLine(const QString& who, const QString& phrase);
 

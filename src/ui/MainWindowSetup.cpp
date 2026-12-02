@@ -35,6 +35,7 @@
 #include "ui/Help.h"
 #include "ui/LiveClipsBrowser.h"
 #include "ui/DirectorView.h"
+#include "ui/CleanUpDialog.h"
 #include "ui/LiveView.h"
 #include "engine/LiveEngine.h"
 #include "ui/MediaBin.h"
@@ -1062,6 +1063,14 @@ void MainWindow::createActions()
         m_bin->refreshIcons();
         refreshPreview();
     }));
+    {
+        auto* cleanUp = act(tr("Clean Up Disk Space..."), QKeySequence(), [this] {
+            showCleanUp(this, m_engine->preRenderStore().dir(), [this] { m_engine->preRenderStore().clear(); });
+        });
+        cleanUp->setObjectName(QStringLiteral("cleanUpDiskSpace"));
+        cleanUp->setToolTip(tr("Old AI engines, download and preview caches, thumbnails, proxies and crash reports: their sizes, to take away"));
+        tools->addAction(cleanUp);
+    }
 #ifdef _WIN32
     heading(tools, tr("AI"));
     auto* aiAction = act(tr("AI Components..."), QKeySequence(), [this] { aiComponents(); });

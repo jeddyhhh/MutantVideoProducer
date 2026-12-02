@@ -15,5 +15,9 @@ QString aiRuntimeInstalledPath(const AiRuntime&);
 QString aiRuntimeWorkerPath(const QString& id, const QString& bundled);
 QStringList aiRuntimeWorkerArguments(const QString& id, const QString& program);
 QString aiRuntimeCudaLibraries();
+// Engine folders nothing uses any more (one installed again leaves the last one), none while a setup is running.
+QStringList aiRuntimeUnused();
+// Takes them away, and the download cache with `downloads`; false (with why) while a setup is running.
+bool removeUnusedAiRuntimes(bool downloads, QString* error = nullptr);
 // Venvs stay at their permanent location; only the active pointer is published.
 bool installAiRuntime(const AiRuntime&, const QString& device, const AiRuntimeProgress&, QString* error);

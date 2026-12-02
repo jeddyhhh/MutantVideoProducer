@@ -18,6 +18,10 @@ What changed in each version of Mutant Video Producer. The newest is first.
 - **Tooltips show keyboard shortcuts**: "Play / Stop (Space)".
 - **Deliver measures the loudness by itself** in the background when it opens.
 - **Live**: the pads' Transition and mix, Tempo and auto switch, and Sequencer fold away like the setup's sections.
+- **Tools > Clean Up Disk Space**: old AI engines, the AI download cache, preview frames, thumbnails, stabilization
+  analysis, proxies and crash reports, each with its size, to take away.
+- **Director**: `CAMERA:` lines (wide, close on, cut to, two people, follows whoever talks) and putting props down
+  (`GUS drops the mug`). An example project, **animated-scene**, has a scene written that way.
 
 ### Changed
 
@@ -28,6 +32,9 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Fixed
 
+- **Installing an AI engine again left the old one on the disk** (a few gigabytes each time): it goes now.
+- **Repeater copies turned with Rotation step** were sheared by the repeater's shape; they turn like solid things.
+- **Deliver's background loudness measuring** runs at the lowest priority, so it doesn't slow the editing beside it.
 - **Turned parts of an animation stay in shape**: a part turned inside a group (an arm pointing, shrugging or waving)
   was sheared by the group's shape, so a pointing arm became a thin sliver and a prop in the hand (a mug, a phone) a
   long stretched line. They now turn like solid things.

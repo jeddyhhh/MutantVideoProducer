@@ -318,6 +318,7 @@ add_executable(mvp WIN32
     src/ui/EffectEditor.h        src/ui/EffectEditor.cpp
     src/ui/GraphicsEditor.h      src/ui/GraphicsEditor.cpp
     src/ui/DirectorView.h        src/ui/DirectorView.cpp
+    src/ui/CleanUpDialog.h       src/ui/CleanUpDialog.cpp
     src/ui/FxTarget.h
     src/ui/Knob.h                src/ui/Knob.cpp
     src/ui/ParamDisplay.h        src/ui/ParamDisplay.cpp

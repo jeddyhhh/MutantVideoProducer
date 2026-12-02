@@ -1981,11 +1981,17 @@ public:
                 number(o, "spacing_y", at.box.height() / size.height(), t,
                        scene) *
                 size.height());
-        transform.rotate(j * number(o, "rotation_step", 0, t, scene));
+        // Each copy turned on the picture about its corner (in the repeater's stretched box it would be sheared).
+        const QTransform place = transform * childSpace(at);
+        const QPointF corner = place.map(QPointF(0, 0));
+        QTransform turn;
+        turn.translate(corner.x(), corner.y());
+        turn.rotate(j * number(o, "rotation_step", 0, t, scene));
+        turn.translate(-corner.x(), -corner.y());
         Graph graph(sub, size, budget);
         graph.drawRoots(
             p, std::max(0., t - j * number(o, "stagger", 0, t, scene)),
-            childSpace(at) * transform * camera, p.opacity(), depth + 1);
+            place * turn * camera, p.opacity(), depth + 1);
       }
     } else if (type == "particles")
       drawParticles(p, o, at.box, t);

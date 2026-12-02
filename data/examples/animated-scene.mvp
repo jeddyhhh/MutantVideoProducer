@@ -1,0 +1,58 @@
+{
+ "version": 1,
+ "format": "mutant-video-producer-project",
+ "settings": {
+  "fpsDen": 1,
+  "fpsNum": 30,
+  "height": 1080,
+  "sampleRate": 48000,
+  "width": 1920
+ },
+ "audioMasterEffects": [],
+ "outputEffects": [],
+ "media": [],
+ "tracks": [
+  {
+   "id": 2,
+   "level": 1,
+   "muted": false,
+   "name": "Animation",
+   "pan": 0,
+   "solo": false,
+   "type": "video",
+   "clips": [
+    {
+     "fadeIn": "0",
+     "fadeOut": "0",
+     "gain": 1,
+     "generator": {
+      "type": "animation",
+      "params": {},
+      "data": {
+       "version": 2,
+       "layers": [],
+       "director": {
+        "script": "SET: Mission control\nCAST: Mara is the woman\nGUS walks in from the left and waves.\nCAMERA: close on Gus\nGUS (excited): We have liftoff!\nCAMERA: wide\nMARA looks surprised.\nMARA: Already? It's not even lunch.\nGUS points, then shrugs.\nGUS holds a mug.",
+        "timing": {},
+        "base": {
+         "version": 2,
+         "layers": []
+        }
+       }
+      }
+     },
+     "group": 0,
+     "id": 1,
+     "length": "14000000",
+     "media": 0,
+     "muted": false,
+     "name": "",
+     "sourceIn": "0",
+     "start": "0",
+     "stream": -1
+    }
+   ]
+  }
+ ],
+ "nextId": 3
+}

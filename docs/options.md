@@ -80,3 +80,11 @@ Hardware encoders (NVIDIA NVENC, AMD AMF, Intel Quick Sync) show up as templates
 - The welcome window: **Show this window when Mutant Video Producer starts** (see [The welcome window](getting-started.md#the-welcome-window)).
 - **Tools > Proxy Size** and **Tools > Make Proxies on Import**: see [Proxies](media.md#proxies).
 - **File > Properties** (**Alt+Enter**): the project's frame size, frame rate and sample rate.
+
+## Clean up disk space
+
+**Tools > Clean Up Disk Space...** lists what Mutant Video Producer keeps on the disk, each with its size: AI engine
+installs nothing uses any more (an engine installed again used to leave its last one, a few gigabytes each), the AI
+engines' download cache, pre-rendered preview frames, thumbnails, stabilization analysis, proxies and crash reports.
+Tick what to take away and press **Clean Up**. Nothing in your projects is touched, and everything is made again when
+it's needed (proxies only when you make them again, so they start unticked).

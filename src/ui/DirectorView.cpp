@@ -154,7 +154,7 @@ public:
         const int row = int(rows.indexOf(b.who));
         if (row < 0 || b.kind == QLatin1String("set") || b.kind == QLatin1String("cast"))
             return {};
-        const bool small = b.kind == QLatin1String("face") || b.kind == QLatin1String("hold");
+        const bool small = b.kind == QLatin1String("face") || b.kind == QLatin1String("hold") || b.kind == QLatin1String("drop");
         const double top = kRuler + row * kRow + (small ? kRow / 2 + 1 : 2);
         return QRectF(x(b.start), top, std::max(8., x(b.start + b.length) - x(b.start)), small ? kRow / 2 - 4 : kRow / 2 - 2);
     }
@@ -190,7 +190,9 @@ public:
                 continue;
             const Beat& b = (*beats)[size_t(i)];
             const QColor c = b.kind == QLatin1String("say") ? t.raised : b.kind == QLatin1String("face") ? t.warn
-                           : b.kind == QLatin1String("hold") ? t.good : t.accent;
+                           : b.kind == QLatin1String("hold") || b.kind == QLatin1String("drop") ? t.good
+                           : b.kind == QLatin1String("camera")                                   ? t.info
+                                                                                                 : t.accent;
             QColor fill = c;
             if (b.kind != QLatin1String("say"))
                 fill.setAlpha(110);
@@ -204,7 +206,10 @@ public:
             }
             const QString label = b.kind == QLatin1String("say") ? QStringLiteral("“%1”").arg(b.text)
                                 : b.kind == QLatin1String("hold") ? tr("holds %1").arg(b.what)
-                                                                  : b.what;
+                                : b.kind == QLatin1String("drop") ? tr("drops %1").arg(b.what)
+                                : b.kind == QLatin1String("camera")
+                                    ? (b.text.isEmpty() ? b.what : b.what + QLatin1Char(' ') + QString(b.text).replace(QLatin1Char('|'), QStringLiteral(" & ")))
+                                    : b.what;
             p.setPen(b.kind == QLatin1String("say") ? t.text : t.bright);
             p.drawText(r.adjusted(4, 0, -2, 0), Qt::AlignVCenter | Qt::AlignLeft, p.fontMetrics().elidedText(label, Qt::ElideRight, int(r.width()) - 6));
         }
@@ -334,6 +339,12 @@ DirectorView::DirectorView(Project* project, double duration, double eventStart,
             faces->addAction(tr("looks %1").arg(m), this, [this, who, m] { insertLine(scene_script::actionLine(who, QStringLiteral("looks ") + m)); });
         wordMenu->addAction(tr("A line of dialogue"), this, [this, who] { insertLine(who.toUpper() + QStringLiteral(": Hello there.")); });
         wordMenu->addAction(tr("A mood on a line"), this, [this, who] { insertLine(who.toUpper() + QStringLiteral(" (angry): Who took my lunch?")); });
+        QMenu* camera = wordMenu->addMenu(tr("Camera"));
+        camera->addAction(tr("wide"), this, [this] { insertLine(QStringLiteral("CAMERA: wide")); });
+        camera->addAction(tr("close on %1").arg(who), this, [this, who] { insertLine(QStringLiteral("CAMERA: close on %1").arg(who)); });
+        camera->addAction(tr("cut to %1").arg(who), this, [this, who] { insertLine(QStringLiteral("CAMERA: cut to %1").arg(who)); });
+        camera->addAction(tr("follows whoever talks"), this, [this] { insertLine(QStringLiteral("CAMERA: follows whoever talks")); });
+        wordMenu->addAction(tr("Put a prop down"), this, [this, who] { insertLine(scene_script::actionLine(who, QStringLiteral("drops the mug"))); });
         wordMenu->addSeparator();
         auto* tip = wordMenu->addAction(tr("Join moves: \"walks in and waves\". Slower or bigger: \"slowly\", \"a lot\", \"a little\"."));
         tip->setEnabled(false);
@@ -607,6 +618,9 @@ void DirectorView::showBeats()
     for (const QString& who : castInScene())
         if (!rows.contains(who))
             rows << who;
+    for (const Beat& b : m_beats)
+        if (b.kind == QLatin1String("camera") && !rows.contains(b.who))
+            rows << b.who; // ("Camera": its own row)
     m_board->rows = rows;
     m_board->span = std::max(m_duration, scene_script::end(m_beats) + .5);
     m_board->time = m_time;
@@ -732,6 +746,14 @@ void DirectorView::stageMenu(const QString& id, QPoint global)
             const QString name = p.value("name").toString().toLower();
             hold->addAction(name, this, [this, who, name] { insertLine(scene_script::actionLine(who, QStringLiteral("holds a ") + name)); });
         }
+        menu.addAction(tr("Put down what they hold"), this, [this, who] {
+            QString held;
+            for (const Beat& b : m_beats)
+                if (b.who == who && b.kind == QLatin1String("hold"))
+                    held = b.what;
+            if (!held.isEmpty())
+                insertLine(scene_script::actionLine(who, QStringLiteral("drops the ") + held));
+        });
         QMenu* look = menu.addMenu(tr("Change who they are"));
         for (const auto& c : m_library.characters) {
             const QString name = c.value("name").toString();
@@ -782,6 +804,13 @@ void DirectorView::stageMenu(const QString& id, QPoint global)
                 rebuild();
             });
         }
+        QMenu* camera = menu.addMenu(tr("Camera"));
+        camera->addAction(tr("Wide"), this, [this] { insertLine(QStringLiteral("CAMERA: wide")); });
+        for (const QString& who : castInScene()) {
+            camera->addAction(tr("Close on %1").arg(who), this, [this, who] { insertLine(QStringLiteral("CAMERA: close on %1").arg(who)); });
+            camera->addAction(tr("Cut to %1").arg(who), this, [this, who] { insertLine(QStringLiteral("CAMERA: cut to %1").arg(who)); });
+        }
+        camera->addAction(tr("Follow whoever talks"), this, [this] { insertLine(QStringLiteral("CAMERA: follows whoever talks")); });
         QMenu* add = menu.addMenu(tr("Add a character"));
         for (const auto& c : m_library.characters) {
             const QString look = c.value("name").toString();

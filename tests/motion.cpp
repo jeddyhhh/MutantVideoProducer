@@ -137,6 +137,33 @@ int main(int argc, char **argv) {
                 .arg(still.width(), 0, 'f', 0).arg(still.height(), 0, 'f', 0).arg(turned.width(), 0, 'f', 0)
                 .arg(turned.height(), 0, 'f', 0).arg(.04 * frame.width(), 0, 'f', 0).arg(.05 * frame.height(), 0, 'f', 0));
     }
+    // The camera and putting a prop down.
+    {
+      const QString shot = "GUS walks in.\nCAMERA: close on Gus\nGUS holds a mug.\nGUS: Hello.\nGUS puts the mug down.\nCAMERA: wide\n"
+                           "CAMERA: follows whoever talks";
+      auto shotBeats = scene_script::parse(shot);
+      scene_script::time(shotBeats, {}, {});
+      const auto made = scene_script::build(QJsonObject{{"version", 2}, {"layers", QJsonArray{}}}, shotBeats, library);
+      const QJsonObject camera = made.scene["camera"].toObject();
+      double closeAt = 0, dropAt = 0, end = scene_script::end(shotBeats);
+      for (const auto &b : shotBeats) {
+        if (b.kind == "camera" && b.what == "close")
+          closeAt = b.start + b.length;
+        if (b.kind == "drop")
+          dropAt = b.start;
+      }
+      const double zoomed = motion::evaluate(camera["zoom"], closeAt, made.scene).toDouble(1);
+      const double wide = motion::evaluate(camera["zoom"], end + .5, made.scene).toDouble(1);
+      double held = -1, dropped = -1;
+      for (auto v : made.scene["layers"].toArray())
+        if (v.toObject()["id"].toString() == "gus_mug") {
+          held = motion::evaluate(v.toObject()["opacity"], dropAt - .1, made.scene).toDouble(1);
+          dropped = motion::evaluate(v.toObject()["opacity"], dropAt + .1, made.scene).toDouble(1);
+        }
+      check(zoomed > 1.8 && std::abs(wide - 1) < 1e-6 && camera.contains("speaker") && held == 1 && dropped == 0 && motion::validate(made.scene).isEmpty(),
+            QString("CAMERA lines zoom in (%1) and out (%2) and follow the talking; a prop put down goes (%3 then %4)")
+                .arg(zoomed).arg(wide).arg(held).arg(dropped));
+    }
     // A hand edit (Gus's hat colour, a new layer) stays when the base is made again; what the beats made goes back.
     QJsonObject edited = built.scene;
     QJsonArray layers = edited["layers"].toArray();

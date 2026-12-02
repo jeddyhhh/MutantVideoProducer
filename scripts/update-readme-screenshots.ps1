@@ -21,7 +21,8 @@ $tide = Episode '35 Below the Tideline'
 # The Editor, an event's effects with the scopes, an animation scene in its composer, the Mixer and Deliver.
 Capture @('--screenshot', "$work/editor.png", $tide, '--seek', '470', '--tab', '0', '--theme', 'synthwave', '--delay', '10000')
 Capture @('--screenshot', "$work/effects.png", $tide, '--seek', '250', '--fx-editor', '--event', '162', '--trigger', 'scopesToggle', '--theme', 'neon', '--delay', '10000')
-Capture @('--screenshot', "$work/animation.png", $tide, '--seek', '352', '--fx-editor', '--event', '189', '--trigger', 'composeGraphicsButton', '--grab', 'graphicsComposer', '--theme', 'synthwave', '--delay', '10000')
+# The animation composer's Director on the bundled example written as a script, a few seconds into playing it.
+Capture @('--screenshot', "$work/animation.png", 'data/examples/animated-scene.mvp', '--fx-editor', '--event', '1', '--trigger', 'composeGraphicsButton', '--trigger', 'graphicsDirectorMode', '--trigger', 'directorPlay', '--grab', 'graphicsComposer', '--theme', 'synthwave', '--delay', '11000')
 Capture @('--screenshot', "$work/mixer.png", $tide, '--seek', '470', '--mixer', '--theme', 'synthwave', '--delay', '8000')
 Capture @('--screenshot', "$work/deliver.png", $tide, '--mode', '2', '--theme', 'arctic', '--delay', '9000')
 # A plugin's form (Tools > Plugins).
@@ -84,3 +85,7 @@ if ($LASTEXITCODE) { throw 'Live input clip failed' }
 # (--live-video uses only that clip: never this computer's screens or cameras; the example's sequence playing)
 Capture @('--screenshot', "$work/live.png", 'data/examples/live-set.mvp', '--live-video', "$work/tideline-live.mp4", '--trigger', 'liveSequenceOn', '--theme', 'nightcity', '--delay', '8000')
 python -c "from PIL import Image; Image.open('$work/live.png').convert('RGB').save('$out/live.jpg', quality=88, optimize=True)"
+# The User Guide's pictures of the same windows.
+Copy-Item "$out/editor.png" 'docs/screenshots/editor.png' -Force
+Copy-Item "$out/effects.png" 'docs/screenshots/effects-scopes.png' -Force
+Copy-Item "$work/live.png" 'docs/screenshots/live.png' -Force
