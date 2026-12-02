@@ -8,6 +8,10 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 - **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
   the Live picture, 30 times a second, with the mouse and keys, values kept between sessions, and the same sandbox.
+- **Beat Cutter**: the edit against the music's beat on a canvas tab: bars and beats, shot thumbnails with each cut
+  marked on or off the beat, the music's waveform; click a beat to cut, drag cuts that snap to the beats, snap them
+  all, or cut a montage onto a stretch of beats.
+- **Canvases draw the project's picture and a track's waveform** (frame(), wave()), and can roll back (mvp.rollback).
 - **Jam Box**: an analogue video glitch rack on a canvas tab: patch the Live picture through twelve modules (VHS deck,
   tracking, sync wobble, NTSC bleed, static, CRT, RGB split, feedback, time split, slicer, stutter, JPEG rot) with
   cables, turn their knobs and watch it on a CRT; the patch is the Live tab's Live FX.

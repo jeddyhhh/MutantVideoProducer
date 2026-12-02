@@ -73,10 +73,18 @@ bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, 
 // mvp.canvas (draw() is called 30 times a second, with tick(seconds) before it) and gets the mouse and keys
 // (onMouseDown, onMouseMove, onMouseUp, onDoubleClick, onWheel, onKey, onResize, onShow, onHide). Its commands (mvp.call)
 // are in the same sandbox as a command's; what one mouse gesture (press to release) changes is one undo step.
-// `liveFrame` gives the Live output for mvp.canvas.video(); `step(true)` / `step(false)` open and close an undo step;
-// `allowed` asks before a user's plugin runs.
-QWidget* canvas(McpServer& server, const Plugin& plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step,
-                std::function<bool()> allowed);
+// What the program gives a canvas: the Live output (mvp.canvas.video()), the project's picture at a time
+// (mvp.canvas.frame()), a track's waveform (mvp.canvas.wave()), undo steps (step(true) / step(false) open and close
+// one) and the question before a user's plugin runs (allowed).
+struct CanvasHost {
+    std::function<QImage()> liveFrame;
+    std::function<QImage(double seconds, int width)> frame;
+    std::function<std::vector<std::pair<float, float>>(int track, double from, double to, int columns, bool* ready)> peaks;
+    std::function<void(bool)> step;
+    std::function<void()> rollback; // takes back what the open undo step has done so far (mvp.rollback)
+    std::function<bool()> allowed;
+};
+QWidget* canvas(McpServer& server, const Plugin& plugin, CanvasHost host);
 
 // Runs a command's script with these arguments. Empty on success, otherwise what went wrong
 // ("main.js:12: TypeError: ..."). `rollback`: takes back what the run has changed so far (mvp.rollback);

@@ -100,6 +100,9 @@ public:
     void removeTransitionAt(int clipId, bool atStart);
     // Fade shapes (FadeCurve) of the selected events' starts / ends.
     void setFadeCurveOnSelection(bool fadeIn, int curve);
+    // A track's sound as a waveform: for each of `columns` equal slices of from-to (timeline time), its lowest and
+    // highest sample (-1 to 1). `ready` is false while a file's waveform is still being read (look again later).
+    std::vector<std::pair<float, float>> trackPeaks(int trackIndex, TimeUs from, TimeUs to, int columns, bool* ready) const;
     // Audio meters in the track headers (peaks by track id, linear).
     void setTrackMeters(const std::map<int, std::pair<float, float>>& peaks);
     // Auto ducking of an audio track under another (0: off).

@@ -2944,6 +2944,17 @@ QJsonObject McpServer::ToolCall::tool_detect_beats()
          {QStringLiteral("scanned_to"), sec(to)}});
 }
 
+QImage McpServer::renderFrame(double seconds, int width)
+{
+    Project* project = m_window->m_project;
+    const ProjectSettings& ps = project->settings();
+    if (!m_frameRenderer) {
+        m_frameSurface = createGpuSurface();
+        m_frameRenderer = createFrameRenderer(true, m_frameSurface.get(), nullptr);
+    }
+    return m_frameRenderer->render(*project->snapshot(), us(seconds), sizeForWidth(std::clamp(width, 32, 1920), ps.width, ps.height, 1920));
+}
+
 QJsonObject McpServer::ToolCall::tool_get_frame()
 {
     const TimeUs t = has("time") ? us(num("time")) : w->m_timeline->cursorTime();

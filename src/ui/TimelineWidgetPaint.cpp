@@ -811,6 +811,44 @@ void TimelineWidget::paintWaveform(QPainter& p, const Clip& c, const QRectF& bod
     p.drawLines(lines.data(), int(lines.size()));
 }
 
+std::vector<std::pair<float, float>> TimelineWidget::trackPeaks(int trackIndex, TimeUs from, TimeUs to, int columns, bool* ready) const
+{
+    std::vector<std::pair<float, float>> out(size_t(std::max(0, columns)), {0.f, 0.f});
+    if (ready)
+        *ready = true;
+    const Timeline& tl = m_project->timeline();
+    if (trackIndex < 0 || trackIndex >= int(tl.tracks.size()) || columns <= 0 || to <= from)
+        return out;
+    const double step = double(to - from) / columns;
+    for (const Clip& c : tl.tracks[size_t(trackIndex)].clips) {
+        auto media = m_project->mediaItem(c.mediaId);
+        if (!media || c.muted || c.end() <= from || c.start >= to)
+            continue;
+        auto wave = m_cache->waveform(media, c.streamIndex);
+        if (!wave || wave->buckets() == 0) {
+            if (ready)
+                *ready = false;
+            continue;
+        }
+        const double bucketsPerUs = double(wave->bucketsPerSecond) / kUsPerSecond;
+        const int64_t nb = int64_t(wave->buckets());
+        const int first = std::max(0, int((c.start - from) / step)), last = std::min(columns, int((c.end() - from) / step) + 1);
+        for (int i = first; i < last; ++i) {
+            const TimeUs t0 = std::max(c.start, TimeUs(from + i * step)), t1 = std::min(c.end(), TimeUs(from + (i + 1) * step));
+            if (t1 <= t0)
+                continue;
+            const double sa = double(c.sourceTimeAt(t0)), sb = double(c.sourceTimeAt(t1));
+            int64_t b0 = std::max<int64_t>(0, int64_t(std::min(sa, sb) * bucketsPerUs));
+            const int64_t b1 = std::min(nb, std::max(b0 + 1, int64_t(std::max(sa, sb) * bucketsPerUs)));
+            for (int64_t b = b0; b < b1; ++b) {
+                out[size_t(i)].first = std::min(out[size_t(i)].first, wave->peaks[size_t(b) * 2] / 127.f);
+                out[size_t(i)].second = std::max(out[size_t(i)].second, wave->peaks[size_t(b) * 2 + 1] / 127.f);
+            }
+        }
+    }
+    return out;
+}
+
 void TimelineWidget::paintRuler(QPainter& p)
 {
     const int W = viewport()->width();

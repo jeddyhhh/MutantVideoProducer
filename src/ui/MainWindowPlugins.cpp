@@ -5,6 +5,7 @@
 #include "ui/LiveView.h"
 #include "ui/McpServer.h"
 #include "ui/Plugins.h"
+#include "ui/TimelineWidget.h"
 
 #include <QApplication>
 #include <QDesktopServices>
@@ -221,21 +222,32 @@ void MainWindow::refreshPluginTabs()
             // (empty steps left out), and the Live tab keeps rendering while it's shown (it may show the Live picture).
             QUndoStack* undo = m_project->undoStack();
             auto before = std::make_shared<int>(0);
-            QWidget* page = plugins::canvas(
-                *m_mcp, p, [this] { return m_live->outputImage(); },
-                [undo, before, name = tr("Plugin: %1").arg(p.name)](bool begin) {
-                    if (begin) {
-                        *before = undo->index();
-                        undo->beginMacro(name);
-                        return;
-                    }
-                    undo->endMacro();
-                    if (undo->index() > *before && undo->command(undo->index() - 1)->childCount() == 0) {
-                        const_cast<QUndoCommand*>(undo->command(undo->index() - 1))->setObsolete(true);
-                        undo->undo();
-                    }
-                },
-                [this, p] { return trustPlugin(p); });
+            plugins::CanvasHost host;
+            host.liveFrame = [this] { return m_live->outputImage(); };
+            host.frame = [this](double seconds, int width) { return m_mcp->renderFrame(seconds, width); };
+            host.peaks = [this](int track, double from, double to, int columns, bool* ready) {
+                return m_timeline->trackPeaks(track, TimeUs(from * kUsPerSecond), TimeUs(to * kUsPerSecond), std::clamp(columns, 1, 8192), ready);
+            };
+            host.step = [undo, before, name = tr("Plugin: %1").arg(p.name)](bool begin) {
+                if (begin) {
+                    *before = undo->index();
+                    undo->beginMacro(name);
+                    return;
+                }
+                undo->endMacro();
+                if (undo->index() > *before && undo->command(undo->index() - 1)->childCount() == 0) {
+                    const_cast<QUndoCommand*>(undo->command(undo->index() - 1))->setObsolete(true);
+                    undo->undo();
+                }
+            };
+            host.rollback = [undo, before, name = tr("Plugin: %1").arg(p.name)] {
+                undo->endMacro();
+                if (undo->index() > *before)
+                    undo->undo();
+                undo->beginMacro(name);
+            };
+            host.allowed = [this, p] { return trustPlugin(p); };
+            QWidget* page = plugins::canvas(*m_mcp, p, std::move(host));
             page->setObjectName(QStringLiteral("pluginTab:%1").arg(p.id));
             page->setProperty("watchesLive", true);
             const int index = m_modes->addTab(page, p.tab);

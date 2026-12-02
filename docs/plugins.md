@@ -64,6 +64,7 @@ What a plugin can't do:
 | **Project Overview** (the **Overview** tab) | Sums up the project each time you open its tab: tracks and events, files used, unused and missing, the effects used most, markers, the selection. Can take the unused files out of Project Media. | Nothing |
 | **Cut Doctor** (the **Cut Doctor** tab) | Looks over the edit like a second editor: a health score, a map of the pace along the whole edit, and every flash frame, jump cut, gap, black hole, repeated shot, long hold and silence with its time. Moves every cut on a track onto the music's beat (only where it's close and the footage has frames to spare), and takes out flash frames and closes small gaps. | Nothing; for the beat: a track, every beat / other beat / bar, how far a cut may move |
 | **Show Director** (the **Show** tab) | Builds a whole Live show from a setlist: 16 pads in four energy tiers (glow, motion, drive, and momentary drops) whose strobes, spins and glitches are timed to the music's tempo, 8 scenes from calm to peak, and the setlist with each song on an energy curve (its scene, tempo and cue notes). Then runs it: next, previous, first, or straight to the peak. | Songs as `Name @ BPM; ...`, an energy curve, a look, a variation number |
+| **Beat Cutter** (the **Beat Cutter** tab) | The edit against the music's beat, in lanes: bars and beats, the picture with a thumbnail of every shot and every cut green on the beat or red off it (with how many frames), the beats, and the music's waveform. Click a beat to cut there, drag a cut and it snaps from beat to beat (Alt: free), right-click a cut to join it, snap every cut at once, or shift-drag a stretch and cut a montage onto it. Cut on every beat, half bar, bar or two bars. | The beat (found once, kept) |
 | **Jam Box** (the **Jam Box** tab) | An analogue video glitch rack for the Live tab, drawn on a canvas: patch the Live picture from CAM IN through VHS DECK, TRACKING, SYNC WOBBLE, NTSC BLEED, STATIC, CRT TUBE, RGB SPLIT, FEEDBACK, TIME SPLIT, SLICER, STUTTER and JPEG ROT with cables to OUT, turn their knobs, and watch it on a CRT. The patch is the Live tab's Live FX (after any that were there). It opens bypassed: press BYPASS (or Space) to run it. | Cables and knobs |
 | **Launch Kit** (the **Launch** tab) | A pre-flight checklist; a title, description (hook, chapters, music credits, hashtags) and tags written from the video's own captions, titles and markers; a thumbnail found by scoring frames for colour, contrast, sharpness, exposure and faces; and the release: the loudness set for YouTube, social, a podcast or broadcast, the outputs added and rendered. | A platform; optionally a title |
 
@@ -329,9 +330,14 @@ fitted; false when Live isn't capturing) and `hasVideo()`, `alpha(0..1)`, `blend
 "multiply")`, `clip(x, y, w, h)` and `unclip()`, `cursor("default" | "pointer" | "grab" | "grabbing" | "cross" | "move" |
 "resize")`, `polyline([x1, y1, ...], colour, width)` (one call for a whole trace), and `layer(name, version, fn, x, y, w, h)`:
 what `fn` draws is kept as a picture and drawn again as it is until `version` changes, so a frame costs only what
-moves (the box is optional; a smaller layer is cheaper). Leave `fill` or `stroke` as `""` for none.
+moves (the box is optional; a smaller layer is cheaper). `frame(time, x, y, w, h, key)` draws the project's picture at
+a time, filling the box (a couple are rendered a frame and kept, by time and `key`: false means not yet, so draw
+again); `wave(track, from, to, x, y, w, h, colour)` draws a track's sound as a waveform (false while it's still being
+read). Leave `fill` or `stroke` as `""` for none.
 
-`mvp.save(key, value)` and `mvp.load(key)` keep small values (up to 1 MB each, as JSON) between sessions: a patch, a
+`mvp.rollback()` takes back what the current call has changed so far (**Beat Cutter** marks the beats with
+`detect_beats`, reads them, and rolls the markers back). The script isn't called again while one of its calls is still
+running (a command with a progress window, say). `mvp.save(key, value)` and `mvp.load(key)` keep small values (up to 1 MB each, as JSON) between sessions: a patch, a
 layout. `mvp.call` works as in a command, in the same sandbox (a canvas has no form, so it opens no files of yours); what
 one mouse gesture changes (press to release) is one step in **Edit > Undo**, and a draw or tick that changes nothing
 leaves no step. A call that runs over 2 seconds stops the script with a message on the tab (a click starts it again).

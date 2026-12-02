@@ -534,6 +534,42 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
             m_modes->setCurrentWidget(loop);
         waitFor(3500);
         const QString loopError = loop ? loop->property("canvasError").toString() : QStringLiteral("no Loop tab");
+        // Beat Cutter: A finds the beat (and leaves no markers), C cuts the picture at the beat nearest the cursor.
+        plugins::setEnabled(QStringLiteral("beat-cutter"), true);
+        refreshPluginTabs();
+        QWidget* cutter = findChild<QWidget*>(QStringLiteral("pluginTab:beat-cutter"));
+        if (cutter)
+            m_modes->setCurrentWidget(cutter);
+        waitFor(800);
+        auto key = [&](Qt::Key k, const QString& text) {
+            QKeyEvent e(QEvent::KeyPress, k, Qt::NoModifier, text);
+            if (cutter)
+                QCoreApplication::sendEvent(cutter, &e);
+        };
+        const int markersBefore = int(call(QStringLiteral("get_project"))[QStringLiteral("markers")].toArray().size());
+        key(Qt::Key_A, QStringLiteral("a"));
+        const int markersAfter = int(call(QStringLiteral("get_project"))[QStringLiteral("markers")].toArray().size());
+        auto pictureEvents = [&] {
+            for (const QJsonValue t : tracks())
+                if (t[QStringLiteral("type")].toString() == QLatin1String("video"))
+                    return int(t[QStringLiteral("events")].toArray().size());
+            return 0;
+        };
+        const int before = pictureEvents();
+        call(QStringLiteral("transport"), {{QStringLiteral("action"), QStringLiteral("seek")}, {QStringLiteral("time"), 2.2}});
+        key(Qt::Key_C, QStringLiteral("c"));
+        waitFor(600);
+        const int after = pictureEvents();
+        if (cutter) // (a picture of it, to look at)
+            cutter->grab().save(work.filePath(QStringLiteral("plugins/beat-cutter.png")));
+        const QString cutterError = cutter ? cutter->property("canvasError").toString() : QStringLiteral("no Beat Cutter tab");
+        const double cutterMs = cutter ? cutter->property("frameMs").toDouble() : 0;
+        plugins::setEnabled(QStringLiteral("beat-cutter"), false);
+        check(cutter && cutterError.isEmpty() && markersAfter == markersBefore && after == before + 1,
+              QStringLiteral("Beat Cutter: the beat found with no markers left (%1 -> %2), a cut at the beat by the cursor (%3 -> %4 shots), "
+                             "%5 ms a frame (%6)")
+                  .arg(markersBefore).arg(markersAfter).arg(before).arg(after).arg(cutterMs, 0, 'f', 1)
+                  .arg(cutterError.isEmpty() ? QStringLiteral("ok") : cutterError));
         m_modes->setCurrentIndex(0);
         plugins::setEnabled(QStringLiteral("jam-box"), false);
         plugins::setEnabled(QStringLiteral("canvas-loop"), false);

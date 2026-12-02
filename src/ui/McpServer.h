@@ -50,6 +50,8 @@ public:
     // While on, the mouse button that's down is the caller's own (a plugin canvas acting on its click or drag): edits
     // aren't refused as if the user were dragging something.
     void setOwnGesture(bool on) { m_ownGesture = on; }
+    // The open project's picture at a time, `width` wide (as get_frame renders it); null when nothing is there.
+    QImage renderFrame(double seconds, int width);
 
 signals:
     // A tool was called (for the status bar).

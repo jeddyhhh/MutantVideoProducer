@@ -837,6 +837,10 @@ public:
     QJSEngine* engine = nullptr;
     QSize size;
     std::function<QImage()> source; // (the Live output)
+    std::function<QImage(double, int)> frameSource;
+    std::function<std::vector<std::pair<float, float>>(int, double, double, int, bool*)> peaks;
+    QHash<QString, QImage> frames; // (rendered project pictures, by time, width and key)
+    int frameBudget = 0;           // (how many more may be rendered in this draw)
     QString cursorName = QStringLiteral("default");
 
     Q_INVOKABLE double width() const { return size.width(); }
@@ -950,6 +954,52 @@ public:
         painter->drawImage(QRectF(x + (w - fitted.width()) / 2, y + (h - fitted.height()) / 2, fitted.width(), fitted.height()), frame);
         return true;
     }
+    // The project's picture at `time` (seconds), fitted into the box. Each is rendered once and kept, under `key` too
+    // (a new key renders it again: say the edit there changed); a couple are rendered a frame, so false means "not yet"
+    // (it's there on a later frame).
+    Q_INVOKABLE bool frame(double time, double x, double y, double w, double h, const QString& key = {})
+    {
+        if (!painter || !frameSource || w < 1 || h < 1)
+            return false;
+        // (its size from the box's height and the larger of 16:9 and its width: tiles of a strip, narrower at the end, share it)
+        const int width = std::clamp(int(std::ceil(std::max(w, h * 16 / 9) * painter->device()->devicePixelRatioF() / 32.0) * 32), 32, 1920);
+        const QString id = QStringLiteral("%1|%2|%3").arg(time, 0, 'f', 3).arg(width).arg(key);
+        auto it = frames.find(id);
+        if (it == frames.end()) {
+            if (frameBudget <= 0)
+                return false;
+            --frameBudget;
+            if (frames.size() > 400)
+                frames.clear();
+            it = frames.insert(id, frameSource(time, width));
+        }
+        if (it->isNull())
+            return false;
+        const QSizeF fitted = QSizeF(it->size()).scaled(w, h, Qt::KeepAspectRatioByExpanding);
+        painter->save();
+        painter->setClipRect(QRectF(x, y, w, h), Qt::IntersectClip);
+        painter->drawImage(QRectF(x + (w - fitted.width()) / 2, y + (h - fitted.height()) / 2, fitted.width(), fitted.height()), *it);
+        painter->restore();
+        return true;
+    }
+    // Track `track`'s sound from `from` to `to` (seconds) as a waveform filling the box; false while a file's waveform
+    // is still being read (draw it again later).
+    Q_INVOKABLE bool wave(int track, double from, double to, double x, double y, double w, double h, const QString& stroke)
+    {
+        if (!painter || !peaks || w < 1)
+            return false;
+        bool ready = true;
+        const auto cols = peaks(track, from, to, int(w), &ready);
+        std::vector<QLineF> lines;
+        lines.reserve(cols.size());
+        const double mid = y + h / 2, half = h / 2;
+        for (size_t i = 0; i < cols.size(); ++i)
+            if (cols[i].second > cols[i].first)
+                lines.emplace_back(x + i + 0.5, mid - cols[i].second * half, x + i + 0.5, mid - cols[i].first * half + 1);
+        painter->setPen(QPen(colour(stroke), 1));
+        painter->drawLines(lines.data(), int(lines.size()));
+        return ready;
+    }
     // How see-through what follows is (0 to 1), and how it mixes with what's under it: normal, add, screen, multiply.
     Q_INVOKABLE void alpha(double a)
     {
@@ -1058,10 +1108,13 @@ public:
 
 class CanvasView : public QWidget {
 public:
-    CanvasView(McpServer& server, Plugin plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step, std::function<bool()> allowed)
-        : m_server(server), m_plugin(std::move(plugin)), m_step(std::move(step)), m_allowed(std::move(allowed))
+    CanvasView(McpServer& server, Plugin plugin, CanvasHost host)
+        : m_server(server), m_plugin(std::move(plugin)), m_step(std::move(host.step)), m_rollback(std::move(host.rollback)),
+          m_allowed(std::move(host.allowed))
     {
-        m_draw.source = std::move(liveFrame);
+        m_draw.source = std::move(host.liveFrame);
+        m_draw.frameSource = std::move(host.frame);
+        m_draw.peaks = std::move(host.peaks);
         setMouseTracking(true);
         setFocusPolicy(Qt::StrongFocus);
         setAttribute(Qt::WA_OpaquePaintEvent);
@@ -1118,6 +1171,8 @@ protected:
             redraw();
             return;
         }
+        if (m_busy)
+            return;
         if (!m_gesture) {
             beginStep(); // (press to release: one undo step)
             m_gesture = true;
@@ -1133,7 +1188,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent* e) override
     {
         handler("onMouseUp", {e->position().x(), e->position().y(), button(e->button()), modifiers(e->modifiers())});
-        if (m_gesture && !e->buttons()) {
+        if (m_gesture && !e->buttons() && !m_busy) {
             m_gesture = false;
             endStep();
         }
@@ -1189,7 +1244,12 @@ private:
         m_engine->installExtensions(QJSEngine::ConsoleExtension);
         m_watchdog = std::make_unique<Watchdog>(*m_engine, std::chrono::milliseconds(kCanvasCallMs));
         m_watchdog->running(false);
-        m_api = std::make_unique<Api>(*m_engine, m_server, Access{}, m_plugin.folder, std::function<void()>{}, &m_log,
+        m_api = std::make_unique<Api>(*m_engine, m_server, Access{}, m_plugin.folder,
+                                      [this] {
+                                          if (m_stepOpen && m_rollback)
+                                              m_rollback();
+                                      },
+                                      &m_log,
                                       [this](bool on) {
                                           // (the undo step opens with the script's first command: a tick or a draw that
                                           // changes nothing leaves the undo history alone)
@@ -1214,13 +1274,13 @@ private:
             }
             return out;
         };
-        QJSValue mvp = bound(m_api.get(), {"call", "log", "tools"});
+        QJSValue mvp = bound(m_api.get(), {"call", "log", "tools", "rollback"});
         const QJSValue store = bound(&m_store, {"save", "load"});
         mvp.setProperty(QStringLiteral("save"), store.property(QStringLiteral("save")));
         mvp.setProperty(QStringLiteral("load"), store.property(QStringLiteral("load")));
         mvp.setProperty(QStringLiteral("canvas"), bound(&m_draw, {"width", "height", "clear", "rect", "line", "curve", "circle", "arc",
                                                                    "polygon", "polyline", "text", "textWidth", "hasVideo", "video", "alpha",
-                                                                   "blend", "clip", "unclip", "cursor", "layer"}));
+                                                                   "blend", "clip", "unclip", "cursor", "layer", "frame", "wave"}));
         mvp.setProperty(QStringLiteral("plugin"), fromJson(*m_engine, QJsonObject{{QStringLiteral("id"), m_plugin.id},
                                                                                  {QStringLiteral("version"), m_plugin.version},
                                                                                  {QStringLiteral("folder"), m_plugin.folder}}));
@@ -1228,7 +1288,9 @@ private:
         m_draw.size = size();
         beginStep();
         m_watchdog->restart();
+        m_busy = true;
         const QJSValue result = m_engine->evaluate(QString::fromUtf8(code), QFileInfo(path).fileName(), 1);
+        m_busy = false;
         m_watchdog->running(false);
         endStep();
         failed(result);
@@ -1250,7 +1312,9 @@ private:
     // Calls one of the script's functions, if it has it; a mistake (or one that runs too long) stops the script.
     void handler(const char* name, const QJSValueList& args)
     {
-        if (!m_engine || !m_error.isEmpty())
+        // (not while one of its calls is still running: a command with a progress window runs the event loop, and the
+        // frame timer would call the script again in the middle of it)
+        if (!m_engine || !m_error.isEmpty() || m_busy)
             return;
         QJSValue fn = m_engine->globalObject().property(QLatin1String(name));
         if (!fn.isCallable())
@@ -1260,7 +1324,9 @@ private:
             beginStep();
         m_watchdog->restart();
         m_server.setOwnGesture(true); // (the mouse button that may be down is this canvas's own)
+        m_busy = true;
         const QJSValue result = fn.call(args);
+        m_busy = false;
         m_server.setOwnGesture(false);
         m_watchdog->running(false);
         if (own)
@@ -1298,7 +1364,7 @@ private:
     // draw() onto a fresh frame (at the screen's pixel density), then show it.
     void redraw()
     {
-        if (!m_engine || !m_error.isEmpty() || width() <= 0 || height() <= 0) {
+        if (!m_engine || !m_error.isEmpty() || m_busy || width() <= 0 || height() <= 0) {
             update();
             return;
         }
@@ -1313,6 +1379,7 @@ private:
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         m_draw.painter = &p;
         m_draw.size = size();
+        m_draw.frameBudget = 2;
         handler("draw", {});
         m_draw.painter = nullptr;
         p.end();
@@ -1327,6 +1394,7 @@ private:
     McpServer& m_server;
     Plugin m_plugin;
     std::function<void(bool)> m_step;
+    std::function<void()> m_rollback;
     std::function<bool()> m_allowed;
     std::unique_ptr<QJSEngine> m_engine;
     std::unique_ptr<Watchdog> m_watchdog;
@@ -1340,14 +1408,14 @@ private:
     QString m_error;
     bool m_gesture = false, m_stepWanted = false, m_stepOpen = false;
     double m_frameMs = 0;
+    bool m_busy = false;
 };
 
 } // namespace
 
-QWidget* canvas(McpServer& server, const Plugin& plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step,
-                std::function<bool()> allowed)
+QWidget* canvas(McpServer& server, const Plugin& plugin, CanvasHost host)
 {
-    return new CanvasView(server, plugin, std::move(liveFrame), std::move(step), std::move(allowed));
+    return new CanvasView(server, plugin, std::move(host));
 }
 
 } // namespace plugins

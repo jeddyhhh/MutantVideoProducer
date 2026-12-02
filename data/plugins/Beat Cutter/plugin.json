@@ -1,0 +1,10 @@
+{
+  "id": "beat-cutter",
+  "name": "Beat Cutter",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Beat Cutter",
+  "canvas": "cutter.js",
+  "description": "The edit against the music's beat, in lanes: the bars and beats, the picture with a thumbnail of every shot and every cut marked on or off the beat, the beats to click, and the music's waveform. Click a beat to cut there, drag a cut and it snaps from beat to beat, snap every cut at once, or pick a stretch of beats and cut a montage onto it.",
+  "commands": []
+}
