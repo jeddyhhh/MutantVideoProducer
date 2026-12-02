@@ -2,6 +2,7 @@
 // Script plugins (Tools > Plugins): a folder with a plugin.json and JavaScript files. Each command in it gets a menu
 // entry and a form made from its fields; its script runs inside the program (QJSEngine: no file or network access of
 // its own) and changes the project through the same commands AI Control has (mvp.call). See docs/plugins.md.
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
@@ -35,6 +36,7 @@ struct Plugin {
     QString id, name, version, author, description, folder;
     bool bundled = false; // shipped with the program (trusted); else the user's own, run only once they say so
     QString tab;          // "tab": the commands also get a tab of their own beside Editor, Live and Deliver
+    QString canvas;       // "canvas": with "tab", a script that draws the tab and gets its mouse and keys (see canvas())
     std::vector<Command> commands;
 };
 
@@ -67,6 +69,15 @@ struct Form {
 Form form(const Plugin& plugin, int command);
 // The command's form (fields remembered from the last time). False: cancelled.
 bool ask(QWidget* parent, const Plugin& plugin, int command, QJsonObject* args, Access* access);
+// A canvas tab: the plugin's "canvas" script runs while the tab is open and stays running. It draws through
+// mvp.canvas (draw() is called 30 times a second, with tick(seconds) before it) and gets the mouse and keys
+// (onMouseDown, onMouseMove, onMouseUp, onDoubleClick, onWheel, onKey, onResize, onShow, onHide). Its commands (mvp.call)
+// are in the same sandbox as a command's; what one mouse gesture (press to release) changes is one undo step.
+// `liveFrame` gives the Live output for mvp.canvas.video(); `step(true)` / `step(false)` open and close an undo step;
+// `allowed` asks before a user's plugin runs.
+QWidget* canvas(McpServer& server, const Plugin& plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step,
+                std::function<bool()> allowed);
+
 // Runs a command's script with these arguments. Empty on success, otherwise what went wrong
 // ("main.js:12: TypeError: ..."). `rollback`: takes back what the run has changed so far (mvp.rollback);
 // `log`: what the script wrote with mvp.log.

@@ -1,0 +1,10 @@
+{
+  "id": "jam-box",
+  "name": "Jam Box",
+  "version": "1.0",
+  "author": "Mutant Video Producer",
+  "tab": "Jam Box",
+  "canvas": "jambox.js",
+  "description": "An analogue video glitch rack for the Live tab. Patch the Live picture from CAM IN through VHS decks, tracking errors, sync wobble, NTSC bleed, static, feedback and more with cables, turn the knobs, and watch it on the CRT. The patch becomes the Live tab's Live FX.",
+  "commands": []
+}

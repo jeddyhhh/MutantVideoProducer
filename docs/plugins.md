@@ -64,6 +64,7 @@ What a plugin can't do:
 | **Project Overview** (the **Overview** tab) | Sums up the project each time you open its tab: tracks and events, files used, unused and missing, the effects used most, markers, the selection. Can take the unused files out of Project Media. | Nothing |
 | **Cut Doctor** (the **Cut Doctor** tab) | Looks over the edit like a second editor: a health score, a map of the pace along the whole edit, and every flash frame, jump cut, gap, black hole, repeated shot, long hold and silence with its time. Moves every cut on a track onto the music's beat (only where it's close and the footage has frames to spare), and takes out flash frames and closes small gaps. | Nothing; for the beat: a track, every beat / other beat / bar, how far a cut may move |
 | **Show Director** (the **Show** tab) | Builds a whole Live show from a setlist: 16 pads in four energy tiers (glow, motion, drive, and momentary drops) whose strobes, spins and glitches are timed to the music's tempo, 8 scenes from calm to peak, and the setlist with each song on an energy curve (its scene, tempo and cue notes). Then runs it: next, previous, first, or straight to the peak. | Songs as `Name @ BPM; ...`, an energy curve, a look, a variation number |
+| **Jam Box** (the **Jam Box** tab) | An analogue video glitch rack for the Live tab, drawn on a canvas: patch the Live picture from CAM IN through VHS DECK, TRACKING, SYNC WOBBLE, NTSC BLEED, STATIC, CRT TUBE, RGB SPLIT, FEEDBACK, TIME SPLIT, SLICER, STUTTER and JPEG ROT with cables to OUT, turn their knobs, and watch it on a CRT. The patch is the Live tab's Live FX (after any that were there). It opens bypassed: press BYPASS (or Space) to run it. | Cables and knobs |
 | **Launch Kit** (the **Launch** tab) | A pre-flight checklist; a title, description (hook, chapters, music credits, hashtags) and tags written from the video's own captions, titles and markers; a thumbnail found by scoring frames for colour, contrast, sharpness, exposure and faces; and the release: the loudness set for YouTube, social, a podcast or broadcast, the outputs added and rendered. | A platform; optionally a title |
 
 To try **Lyric Video from LRC**, put a song on the timeline and pick `example.lrc` from its folder (`plugins/Lyric
@@ -303,6 +304,37 @@ A command run from the tab works as from the menu: the same sandbox, the same qu
 first time, one undo step. A tab comes and goes as its plugin is turned on and off in **Manage Plugins** (a plugin added
 while the program runs is in that list the next time it opens).
 
+### A canvas: a tab the script draws
+
+With `"canvas": "jambox.js"` beside `"tab"`, the tab is the script's to draw (commands can be left out: `"commands": []`).
+The script runs when the tab is first shown and stays running: what it sets up at the top stays, and the program calls
+its functions as things happen:
+
+| Function | When |
+|---|---|
+| `draw()` | 30 times a second while the tab is shown, and after every mouse or key event: draw the whole tab with `mvp.canvas` |
+| `tick(seconds)` | Before each `draw()`, with the time since the last one (for animation) |
+| `onMouseDown(x, y, button, mods)`, `onMouseUp(...)` | A button pressed or let go (`button`: left, right or middle; `mods`: `{shift, ctrl, alt}`) |
+| `onMouseMove(x, y, held, mods)` | The mouse moved (`held`: a button is down) |
+| `onDoubleClick(x, y, button, mods)`, `onWheel(x, y, steps, mods)` | A double click; the wheel (`steps`: +1 a notch up) |
+| `onKey(key, text, mods)` | A key (`key` like `Space`, `R`, `Delete`) |
+| `onShow()`, `onHide()`, `onResize(width, height)` | The tab shown, hidden, resized |
+
+`mvp.canvas` draws, with colours as `"#rrggbb"` or `"#aarrggbb"` (alpha first): `width()`, `height()`, `clear(colour)`,
+`rect(x, y, w, h, fill, stroke, width, radius)`, `line(x1, y1, x2, y2, colour, width)`, `curve(x1, y1, cx1, cy1, cx2, cy2,
+x2, y2, colour, width)` (a cable), `circle(x, y, r, fill, stroke, width)`, `arc(x, y, r, start, span, colour, width)`
+(degrees, 0 to the right, clockwise), `polygon([x1, y1, x2, y2, ...], fill, stroke, width)`, `text(x, y, words, colour, size,
+align, bold)` (top left; `align` center or right), `textWidth(words, size, bold)`, `video(x, y, w, h)` (the Live output,
+fitted; false when Live isn't capturing) and `hasVideo()`, `alpha(0..1)`, `blend("normal" | "add" | "screen" |
+"multiply")`, `clip(x, y, w, h)` and `unclip()`, `cursor("default" | "pointer" | "grab" | "grabbing" | "cross" | "move" |
+"resize")`. Leave `fill` or `stroke` as `""` for none.
+
+`mvp.save(key, value)` and `mvp.load(key)` keep small values (up to 1 MB each, as JSON) between sessions: a patch, a
+layout. `mvp.call` works as in a command, in the same sandbox (a canvas has no form, so it opens no files of yours); what
+one mouse gesture changes (press to release) is one step in **Edit > Undo**, and a draw or tick that changes nothing
+leaves no step. A call that runs over 2 seconds stops the script with a message on the tab (a click starts it again).
+While a canvas tab is shown, the Live tab keeps rendering, so `video()` shows it live. **Jam Box** is a full example.
+
 ### Random, but the same each time
 
 `Math.random()` can't be given a seed, so **Fill the Gaps** has a few-line `randomFrom(seed)` that gives the same
@@ -319,6 +351,7 @@ numbers for the same seed: the user can try another seed for another result, and
 | `version`, `author`, `description` | Shown in the menu's tooltip and at the top of its forms. |
 | `mvp` | Optional: the oldest version of Mutant Video Producer it works in, e.g. `"1.2"`. |
 | `tab` | Optional: a tab of its own after Deliver, with this name (up to 40 characters). See [A tab of its own](#a-tab-of-its-own). |
+| `canvas` | Optional, with `tab`: a script that draws the tab and gets its mouse and keys. See [A canvas](#a-canvas-a-tab-the-script-draws). |
 | `commands` | Required: one or more. Each has a `label` (its menu entry), a `script` (a `.js` file in the plugin's folder), and optionally a `description` (for its form), `fields`, and `runOnShow` (`true`: on the plugin's tab, it runs each time the tab is shown). |
 
 ### Fields

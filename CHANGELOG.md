@@ -6,6 +6,11 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
+- **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
+  the Live picture, 30 times a second, with the mouse and keys, values kept between sessions, and the same sandbox.
+- **Jam Box**: an analogue video glitch rack on a canvas tab: patch the Live picture through twelve modules (VHS deck,
+  tracking, sync wobble, NTSC bleed, static, CRT, RGB split, feedback, time split, slicer, stutter, JPEG rot) with
+  cables, turn their knobs and watch it on a CRT; the patch is the Live tab's Live FX.
 - **Three plugins with tabs that do a lot more**: **Cut Doctor** (Editor: a health score, a pace map and every flash
   frame, jump cut, gap, repeat and long hold; moves the cuts onto the beat; takes flash frames out and closes gaps),
   **Show Director** (Live: 16 tempo-timed pads in four energy tiers, 8 scenes from calm to peak and a setlist on an

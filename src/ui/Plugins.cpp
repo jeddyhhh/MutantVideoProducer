@@ -18,7 +18,13 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QElapsedTimer>
+#include <QFontDatabase>
 #include <QImage>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QTimer>
 #include <QHBoxLayout>
 #include <QJSEngine>
 #include <QJsonDocument>
@@ -64,9 +70,9 @@ QByteArray readSmall(const QString& path, qint64 most, QString* error)
 }
 
 // The script's own file, inside its plugin's folder.
-QString scriptPath(const Plugin& p, const Command& c)
+QString scriptPath(const Plugin& p, const QString& script)
 {
-    const QString path = QFileInfo(QDir(p.folder).filePath(c.script)).canonicalFilePath();
+    const QString path = QFileInfo(QDir(p.folder).filePath(script)).canonicalFilePath();
     const QString root = QFileInfo(p.folder).canonicalFilePath();
     return !path.isEmpty() && path.startsWith(root + QLatin1Char('/')) ? path : QString();
 }
@@ -398,17 +404,17 @@ private:
 // while one of its commands is.
 class Watchdog {
 public:
-    explicit Watchdog(QJSEngine& engine) : m_thread([this, &engine] {
+    explicit Watchdog(QJSEngine& engine, std::chrono::milliseconds budget = std::chrono::seconds(kScriptSeconds))
+        : m_thread([this, &engine, budget] {
         std::unique_lock lock(m_mutex);
-        auto used = std::chrono::steady_clock::duration::zero();
         auto since = std::chrono::steady_clock::now();
         while (!m_stop) {
-            m_wake.wait_for(lock, std::chrono::milliseconds(100));
+            m_wake.wait_for(lock, std::chrono::milliseconds(50));
             const auto now = std::chrono::steady_clock::now();
             if (m_running)
-                used += now - since;
+                m_used += now - since;
             since = now;
-            if (used > std::chrono::seconds(kScriptSeconds)) {
+            if (m_used > budget) {
                 engine.setInterrupted(true); // (thread safe)
                 return;
             }
@@ -428,10 +434,18 @@ public:
         std::lock_guard lock(m_mutex);
         m_running = on;
     }
+    // A new call of a script that stays running (a canvas): its time starts again.
+    void restart()
+    {
+        std::lock_guard lock(m_mutex);
+        m_used = {};
+        m_running = true;
+    }
 
 private:
     std::mutex m_mutex;
     std::condition_variable m_wake;
+    std::chrono::steady_clock::duration m_used{};
     bool m_stop = false, m_running = true;
     std::thread m_thread; // (last: it starts once the rest is ready)
 };
@@ -494,7 +508,7 @@ bool read(const QString& folder, Plugin* out, QString* error)
             *error = QStringLiteral("plugin.json: every command needs a \"label\" and a \"script\"");
             return false;
         }
-        if (scriptPath(p, c).isEmpty()) {
+        if (scriptPath(p, c.script).isEmpty()) {
             *error = QStringLiteral("%1: not found in the plugin's folder").arg(c.script);
             return false;
         }
@@ -523,7 +537,12 @@ bool read(const QString& folder, Plugin* out, QString* error)
         }
         p.commands.push_back(c);
     }
-    if (p.commands.empty()) {
+    p.canvas = o[QStringLiteral("canvas")].toString();
+    if (!p.canvas.isEmpty() && (p.tab.isEmpty() || scriptPath(p, p.canvas).isEmpty())) {
+        *error = QStringLiteral("plugin.json: \"canvas\" needs a \"tab\" and a script in the plugin's folder");
+        return false;
+    }
+    if (p.commands.empty() && p.canvas.isEmpty()) {
         *error = QStringLiteral("plugin.json: no commands");
         return false;
     }
@@ -762,7 +781,7 @@ QString run(McpServer& server, const Plugin& plugin, int command, const QJsonObj
             const std::function<void()>& rollback, QStringList* log)
 {
     const Command& c = plugin.commands[size_t(command)];
-    const QString path = scriptPath(plugin, c);
+    const QString path = scriptPath(plugin, c.script);
     QString error;
     const QByteArray code = path.isEmpty() ? QByteArray() : readSmall(path, kMostScriptBytes, &error);
     if (path.isEmpty() || !error.isEmpty())
@@ -801,6 +820,474 @@ QString run(McpServer& server, const Plugin& plugin, int command, const QJsonObj
             .arg(result.property(QStringLiteral("lineNumber")).toInt())
             .arg(result.toString());
     return {};
+}
+
+// ---- A plugin's canvas: a script that stays running while its tab is open, drawing it and getting its mouse ----
+
+namespace {
+
+constexpr int kCanvasCallMs = 2000;  // one call of a canvas script (a draw, a click) may run this long
+constexpr int kCanvasStoreBytes = 1024 * 1024;
+
+// What a canvas script draws with (mvp.canvas). It draws onto the frame being made, during draw() (and only then).
+class DrawApi : public QObject {
+    Q_OBJECT
+public:
+    QPainter* painter = nullptr;
+    QSize size;
+    std::function<QImage()> source; // (the Live output)
+    QString cursorName = QStringLiteral("default");
+
+    Q_INVOKABLE double width() const { return size.width(); }
+    Q_INVOKABLE double height() const { return size.height(); }
+    // A colour: "#rrggbb", "#aarrggbb" or a name ("white"); anything else is white.
+    static QColor colour(const QString& text)
+    {
+        const QColor c(text);
+        return c.isValid() ? c : QColor(Qt::white);
+    }
+    Q_INVOKABLE void clear(const QString& fill)
+    {
+        if (painter)
+            painter->fillRect(QRect(QPoint(), size), colour(fill));
+    }
+    // A rectangle: filled (fill not empty), outlined (stroke not empty), with rounded corners (radius).
+    Q_INVOKABLE void rect(double x, double y, double w, double h, const QString& fill, const QString& stroke = {}, double width = 1,
+                          double radius = 0)
+    {
+        if (!painter)
+            return;
+        style(fill, stroke, width);
+        if (radius > 0)
+            painter->drawRoundedRect(QRectF(x, y, w, h), radius, radius);
+        else
+            painter->drawRect(QRectF(x, y, w, h));
+    }
+    Q_INVOKABLE void line(double x1, double y1, double x2, double y2, const QString& stroke, double width = 1)
+    {
+        if (!painter)
+            return;
+        style({}, stroke, width);
+        painter->drawLine(QPointF(x1, y1), QPointF(x2, y2));
+    }
+    // A cubic curve from (x1, y1) to (x2, y2), pulled towards the two control points: a patch cable, say.
+    Q_INVOKABLE void curve(double x1, double y1, double cx1, double cy1, double cx2, double cy2, double x2, double y2, const QString& stroke,
+                           double width = 1)
+    {
+        if (!painter)
+            return;
+        style({}, stroke, width);
+        QPainterPath path(QPointF(x1, y1));
+        path.cubicTo(QPointF(cx1, cy1), QPointF(cx2, cy2), QPointF(x2, y2));
+        painter->drawPath(path);
+    }
+    Q_INVOKABLE void circle(double x, double y, double r, const QString& fill, const QString& stroke = {}, double width = 1)
+    {
+        if (!painter)
+            return;
+        style(fill, stroke, width);
+        painter->drawEllipse(QPointF(x, y), r, r);
+    }
+    // Part of a circle's outline: from `start` degrees (0 = right, clockwise) through `span` degrees.
+    Q_INVOKABLE void arc(double x, double y, double r, double start, double span, const QString& stroke, double width = 1)
+    {
+        if (!painter)
+            return;
+        style({}, stroke, width);
+        painter->drawArc(QRectF(x - r, y - r, 2 * r, 2 * r), int(-start * 16), int(-span * 16));
+    }
+    // A shape through the points [x1, y1, x2, y2, ...].
+    Q_INVOKABLE void polygon(const QVariantList& points, const QString& fill, const QString& stroke = {}, double width = 1)
+    {
+        if (!painter || points.size() < 6)
+            return;
+        QPolygonF poly;
+        for (int i = 0; i + 1 < points.size(); i += 2)
+            poly << QPointF(points[i].toDouble(), points[i + 1].toDouble());
+        style(fill, stroke, width);
+        painter->drawPolygon(poly);
+    }
+    // Words with their top-left at (x, y) (align "center" or "right": x is their middle or right end).
+    Q_INVOKABLE void text(double x, double y, const QString& words, const QString& fill, double px = 14, const QString& align = {},
+                          bool bold = false)
+    {
+        if (!painter)
+            return;
+        painter->setFont(font(px, bold));
+        const QFontMetricsF m(painter->font());
+        const double w = m.horizontalAdvance(words);
+        if (align == QLatin1String("center"))
+            x -= w / 2;
+        else if (align == QLatin1String("right"))
+            x -= w;
+        painter->setPen(colour(fill));
+        painter->drawText(QPointF(x, y + m.ascent()), words);
+    }
+    Q_INVOKABLE double textWidth(const QString& words, double px = 14, bool bold = false) const
+    {
+        return QFontMetricsF(font(px, bold)).horizontalAdvance(words);
+    }
+    // The Live output (with its effects), fitted into the box; false when there's none (Live isn't capturing).
+    Q_INVOKABLE bool hasVideo() const { return source && !source().isNull(); }
+    Q_INVOKABLE bool video(double x, double y, double w, double h)
+    {
+        const QImage frame = source ? source() : QImage();
+        if (!painter || frame.isNull())
+            return false;
+        const QSizeF fitted = QSizeF(frame.size()).scaled(w, h, Qt::KeepAspectRatio);
+        painter->drawImage(QRectF(x + (w - fitted.width()) / 2, y + (h - fitted.height()) / 2, fitted.width(), fitted.height()), frame);
+        return true;
+    }
+    // How see-through what follows is (0 to 1), and how it mixes with what's under it: normal, add, screen, multiply.
+    Q_INVOKABLE void alpha(double a)
+    {
+        if (painter)
+            painter->setOpacity(std::clamp(a, 0.0, 1.0));
+    }
+    Q_INVOKABLE void blend(const QString& mode)
+    {
+        if (!painter)
+            return;
+        painter->setCompositionMode(mode == QLatin1String("add")        ? QPainter::CompositionMode_Plus
+                                    : mode == QLatin1String("screen")   ? QPainter::CompositionMode_Screen
+                                    : mode == QLatin1String("multiply") ? QPainter::CompositionMode_Multiply
+                                                                        : QPainter::CompositionMode_SourceOver);
+    }
+    // Only the box is drawn on until unclip().
+    Q_INVOKABLE void clip(double x, double y, double w, double h)
+    {
+        if (painter)
+            painter->setClipRect(QRectF(x, y, w, h));
+    }
+    Q_INVOKABLE void unclip()
+    {
+        if (painter)
+            painter->setClipping(false);
+    }
+    // The mouse pointer over the canvas: default, pointer, grab, grabbing, cross, move, resize.
+    Q_INVOKABLE void cursor(const QString& name) { cursorName = name; }
+
+private:
+    void style(const QString& fill, const QString& stroke, double width)
+    {
+        painter->setBrush(fill.isEmpty() ? QBrush(Qt::NoBrush) : QBrush(colour(fill)));
+        painter->setPen(stroke.isEmpty() ? QPen(Qt::NoPen) : QPen(colour(stroke), std::clamp(width, 0.0, 200.0), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    }
+    QFont font(double px, bool bold) const
+    {
+        QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        f.setPixelSize(std::clamp(int(px), 4, 400));
+        f.setBold(bold);
+        return f;
+    }
+};
+
+// mvp.save / mvp.load: small values a canvas keeps between sessions (a patch, a layout), by plugin.
+class StoreApi : public QObject {
+    Q_OBJECT
+public:
+    QJSEngine* engine = nullptr;
+    QString id;
+    Q_INVOKABLE void save(const QString& key, const QJSValue& value)
+    {
+        const QJSValue json = engine->globalObject().property(QStringLiteral("JSON")).property(QStringLiteral("stringify")).call({value});
+        if (json.toString().size() > kCanvasStoreBytes) {
+            engine->throwError(QJSValue::RangeError, QStringLiteral("save: over 1 MB"));
+            return;
+        }
+        QSettings().setValue(QStringLiteral("plugins/data/%1/%2").arg(id, key), json.toString());
+    }
+    Q_INVOKABLE QJSValue load(const QString& key)
+    {
+        const QString json = QSettings().value(QStringLiteral("plugins/data/%1/%2").arg(id, key)).toString();
+        if (json.isEmpty())
+            return QJSValue(QJSValue::UndefinedValue);
+        return engine->globalObject().property(QStringLiteral("JSON")).property(QStringLiteral("parse")).call({json});
+    }
+};
+
+class CanvasView : public QWidget {
+public:
+    CanvasView(McpServer& server, Plugin plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step, std::function<bool()> allowed)
+        : m_server(server), m_plugin(std::move(plugin)), m_step(std::move(step)), m_allowed(std::move(allowed))
+    {
+        m_draw.source = std::move(liveFrame);
+        setMouseTracking(true);
+        setFocusPolicy(Qt::StrongFocus);
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        m_timer.setInterval(33);
+        m_timer.setTimerType(Qt::PreciseTimer);
+        QObject::connect(&m_timer, &QTimer::timeout, this, [this] { frame(); });
+    }
+    ~CanvasView() override { stop(); }
+
+protected:
+    void showEvent(QShowEvent*) override
+    {
+        if (!m_engine && m_error.isEmpty())
+            start();
+        handler("onShow", {});
+        m_clock.start();
+        m_timer.start();
+        frame();
+    }
+    void hideEvent(QHideEvent*) override
+    {
+        m_timer.stop();
+        handler("onHide", {});
+    }
+    void resizeEvent(QResizeEvent*) override
+    {
+        handler("onResize", {width(), height()});
+        redraw();
+    }
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        if (m_frame.isNull())
+            p.fillRect(rect(), QColor(10, 6, 20));
+        else
+            p.drawImage(rect(), m_frame);
+        if (!m_error.isEmpty()) {
+            p.fillRect(QRect(0, height() - 90, width(), 90), QColor(40, 0, 10, 230));
+            p.setPen(QColor(255, 90, 120));
+            QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+            f.setPixelSize(14);
+            p.setFont(f);
+            p.drawText(QRect(16, height() - 84, width() - 32, 78), Qt::TextWordWrap,
+                       m_error + QStringLiteral("\n(click to start it again)"));
+        }
+    }
+    void mousePressEvent(QMouseEvent* e) override
+    {
+        if (!m_error.isEmpty()) { // (a click starts a stopped script again)
+            m_error.clear();
+            setProperty("canvasError", QString());
+            stop();
+            start();
+            redraw();
+            return;
+        }
+        if (!m_gesture) {
+            beginStep(); // (press to release: one undo step)
+            m_gesture = true;
+        }
+        handler("onMouseDown", {e->position().x(), e->position().y(), button(e->button()), modifiers(e->modifiers())});
+        redraw();
+    }
+    void mouseMoveEvent(QMouseEvent* e) override
+    {
+        handler("onMouseMove", {e->position().x(), e->position().y(), bool(e->buttons()), modifiers(e->modifiers())});
+        redraw();
+    }
+    void mouseReleaseEvent(QMouseEvent* e) override
+    {
+        handler("onMouseUp", {e->position().x(), e->position().y(), button(e->button()), modifiers(e->modifiers())});
+        if (m_gesture && !e->buttons()) {
+            m_gesture = false;
+            endStep();
+        }
+        redraw();
+    }
+    void mouseDoubleClickEvent(QMouseEvent* e) override
+    {
+        handler("onDoubleClick", {e->position().x(), e->position().y(), button(e->button()), modifiers(e->modifiers())});
+        redraw();
+    }
+    void wheelEvent(QWheelEvent* e) override
+    {
+        handler("onWheel", {e->position().x(), e->position().y(), e->angleDelta().y() / 120.0, modifiers(e->modifiers())});
+        redraw();
+    }
+    void keyPressEvent(QKeyEvent* e) override
+    {
+        const QString name = QKeySequence(e->key()).toString(QKeySequence::PortableText);
+        handler("onKey", {name, e->text(), modifiers(e->modifiers())});
+        redraw();
+    }
+
+private:
+    static QString button(Qt::MouseButton b)
+    {
+        return b == Qt::RightButton ? QStringLiteral("right") : b == Qt::MiddleButton ? QStringLiteral("middle") : QStringLiteral("left");
+    }
+    QJSValue modifiers(Qt::KeyboardModifiers m)
+    {
+        if (!m_engine)
+            return {};
+        QJSValue o = m_engine->newObject();
+        o.setProperty(QStringLiteral("shift"), bool(m & Qt::ShiftModifier));
+        o.setProperty(QStringLiteral("ctrl"), bool(m & Qt::ControlModifier));
+        o.setProperty(QStringLiteral("alt"), bool(m & Qt::AltModifier));
+        return o;
+    }
+
+    void start()
+    {
+        if (!m_allowed()) {
+            m_error = QStringLiteral("%1 isn't allowed to run.").arg(m_plugin.name);
+            return;
+        }
+        const QString path = scriptPath(m_plugin, m_plugin.canvas);
+        QString why;
+        const QByteArray code = path.isEmpty() ? QByteArray() : readSmall(path, kMostScriptBytes, &why);
+        if (path.isEmpty() || !why.isEmpty()) {
+            m_error = QStringLiteral("%1: %2").arg(m_plugin.canvas, path.isEmpty() ? QStringLiteral("not found") : why);
+            return;
+        }
+        m_engine = std::make_unique<QJSEngine>();
+        m_engine->installExtensions(QJSEngine::ConsoleExtension);
+        m_watchdog = std::make_unique<Watchdog>(*m_engine, std::chrono::milliseconds(kCanvasCallMs));
+        m_watchdog->running(false);
+        m_api = std::make_unique<Api>(*m_engine, m_server, Access{}, m_plugin.folder, std::function<void()>{}, &m_log,
+                                      [this](bool on) {
+                                          // (the undo step opens with the script's first command: a tick or a draw that
+                                          // changes nothing leaves the undo history alone)
+                                          if (!on && m_stepWanted && !m_stepOpen) {
+                                              m_step(true);
+                                              m_stepOpen = true;
+                                          }
+                                          m_watchdog->running(on);
+                                      });
+        m_store.engine = m_engine.get();
+        m_store.id = m_plugin.id;
+        for (QObject* o : std::initializer_list<QObject*>{m_api.get(), &m_draw, &m_store})
+            QJSEngine::setObjectOwnership(o, QJSEngine::CppOwnership);
+        auto bound = [this](QObject* object, std::initializer_list<const char*> names) {
+            const QJSValue wrapped = m_engine->newQObject(object);
+            QJSValue out = m_engine->newObject();
+            for (const char* name : names) {
+                const QJSValue method = wrapped.property(QLatin1String(name));
+                out.setProperty(QLatin1String(name), method.property(QStringLiteral("bind")).callWithInstance(method, {wrapped}));
+            }
+            return out;
+        };
+        QJSValue mvp = bound(m_api.get(), {"call", "log", "tools"});
+        const QJSValue store = bound(&m_store, {"save", "load"});
+        mvp.setProperty(QStringLiteral("save"), store.property(QStringLiteral("save")));
+        mvp.setProperty(QStringLiteral("load"), store.property(QStringLiteral("load")));
+        mvp.setProperty(QStringLiteral("canvas"), bound(&m_draw, {"width", "height", "clear", "rect", "line", "curve", "circle", "arc",
+                                                                   "polygon", "text", "textWidth", "hasVideo", "video", "alpha", "blend",
+                                                                   "clip", "unclip", "cursor"}));
+        mvp.setProperty(QStringLiteral("plugin"), fromJson(*m_engine, QJsonObject{{QStringLiteral("id"), m_plugin.id},
+                                                                                 {QStringLiteral("version"), m_plugin.version},
+                                                                                 {QStringLiteral("folder"), m_plugin.folder}}));
+        m_engine->globalObject().setProperty(QStringLiteral("mvp"), mvp);
+        m_draw.size = size();
+        beginStep();
+        m_watchdog->restart();
+        const QJSValue result = m_engine->evaluate(QString::fromUtf8(code), QFileInfo(path).fileName(), 1);
+        m_watchdog->running(false);
+        endStep();
+        failed(result);
+    }
+    void beginStep() { m_stepWanted = true; }
+    void endStep()
+    {
+        if (m_stepOpen)
+            m_step(false);
+        m_stepOpen = m_stepWanted = false;
+    }
+    void stop()
+    {
+        m_timer.stop();
+        m_api.reset();
+        m_watchdog.reset();
+        m_engine.reset();
+    }
+    // Calls one of the script's functions, if it has it; a mistake (or one that runs too long) stops the script.
+    void handler(const char* name, const QJSValueList& args)
+    {
+        if (!m_engine || !m_error.isEmpty())
+            return;
+        QJSValue fn = m_engine->globalObject().property(QLatin1String(name));
+        if (!fn.isCallable())
+            return;
+        const bool own = !m_gesture; // (outside a mouse gesture, each call is its own undo step)
+        if (own)
+            beginStep();
+        m_watchdog->restart();
+        const QJSValue result = fn.call(args);
+        m_watchdog->running(false);
+        if (own)
+            endStep();
+        failed(result, name);
+    }
+    void failed(const QJSValue& result, const char* where = nullptr)
+    {
+        if (m_engine && m_engine->isInterrupted())
+            m_error = QStringLiteral("%1 stopped: %2 ran over %3 seconds").arg(m_plugin.canvas, where ? QString::fromLatin1(where) : QStringLiteral("starting"))
+                          .arg(kCanvasCallMs / 1000);
+        else if (result.isError())
+            m_error = QStringLiteral("%1:%2: %3").arg(m_plugin.canvas).arg(result.property(QStringLiteral("lineNumber")).toInt()).arg(result.toString());
+        else
+            return;
+        m_timer.stop();
+        setProperty("canvasError", m_error); // (for tests)
+        if (m_gesture) {
+            m_gesture = false;
+            endStep();
+        }
+        update();
+    }
+    void frame()
+    {
+        const double dt = m_clock.isValid() ? std::min(0.25, m_clock.restart() / 1000.0) : 0.033;
+        handler("tick", {dt});
+        redraw();
+    }
+    // draw() onto a fresh frame (at the screen's pixel density), then show it.
+    void redraw()
+    {
+        if (!m_engine || !m_error.isEmpty() || width() <= 0 || height() <= 0) {
+            update();
+            return;
+        }
+        const qreal dpr = devicePixelRatioF();
+        if (m_frame.size() != size() * dpr) {
+            m_frame = QImage(size() * dpr, QImage::Format_ARGB32_Premultiplied);
+            m_frame.setDevicePixelRatio(dpr);
+        }
+        m_frame.fill(QColor(10, 6, 20));
+        QPainter p(&m_frame);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        m_draw.painter = &p;
+        m_draw.size = size();
+        handler("draw", {});
+        m_draw.painter = nullptr;
+        p.end();
+        static const QHash<QString, Qt::CursorShape> shapes{
+            {QStringLiteral("pointer"), Qt::PointingHandCursor}, {QStringLiteral("grab"), Qt::OpenHandCursor},
+            {QStringLiteral("grabbing"), Qt::ClosedHandCursor},  {QStringLiteral("cross"), Qt::CrossCursor},
+            {QStringLiteral("move"), Qt::SizeAllCursor},          {QStringLiteral("resize"), Qt::SizeVerCursor}};
+        setCursor(shapes.value(m_draw.cursorName, Qt::ArrowCursor));
+        update();
+    }
+
+    McpServer& m_server;
+    Plugin m_plugin;
+    std::function<void(bool)> m_step;
+    std::function<bool()> m_allowed;
+    std::unique_ptr<QJSEngine> m_engine;
+    std::unique_ptr<Watchdog> m_watchdog;
+    std::unique_ptr<Api> m_api;
+    DrawApi m_draw;
+    StoreApi m_store;
+    QStringList m_log;
+    QTimer m_timer;
+    QElapsedTimer m_clock;
+    QImage m_frame;
+    QString m_error;
+    bool m_gesture = false, m_stepWanted = false, m_stepOpen = false;
+};
+
+} // namespace
+
+QWidget* canvas(McpServer& server, const Plugin& plugin, std::function<QImage()> liveFrame, std::function<void(bool)> step,
+                std::function<bool()> allowed)
+{
+    return new CanvasView(server, plugin, std::move(liveFrame), std::move(step), std::move(allowed));
 }
 
 } // namespace plugins

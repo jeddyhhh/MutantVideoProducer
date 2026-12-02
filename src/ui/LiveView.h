@@ -41,6 +41,10 @@ public:
 
     // Tab shown / hidden: rendering pauses while hidden (the source stays open).
     void setActive(bool active);
+    // Something else shows the Live picture (a plugin's canvas tab): rendering goes on while this tab is hidden.
+    void setWatched(bool watched);
+    // The Live output as it was last drawn (null before the first frame).
+    QImage outputImage() const;
     LiveEngine* engine() const { return m_engine; }
     // Capturing with the Editor timeline as the source, a layer or a switcher input.
     bool usesEditor() const;
@@ -270,5 +274,6 @@ private:
     std::vector<LiveAudioSource> m_audioSources; // index = m_audio item data (-1 = no audio)
     QString m_audioState; // shown after the capture statistics
     bool m_active = false;
+    bool m_watched = false;
     int m_frames = 0;
 };

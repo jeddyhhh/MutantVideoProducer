@@ -2737,11 +2737,19 @@ void LiveView::setActive(bool active)
         refreshSources();
 }
 
+void LiveView::setWatched(bool watched)
+{
+    m_watched = watched;
+    updatePaused();
+}
+
+QImage LiveView::outputImage() const { return m_engine->isRunning() ? m_display->image() : QImage(); }
+
 void LiveView::updatePaused()
 {
     // Keep rendering while the picture is visible somewhere: this tab, the
-    // full-screen output or the pop-out window (OBS may be capturing it).
-    const bool shown = m_active || (m_fullScreen && m_fullScreen->isVisible()) || (m_popOut && m_popOut->isVisible());
+    // full-screen output or the pop-out window (OBS may be capturing it), or a plugin's canvas.
+    const bool shown = m_active || m_watched || (m_fullScreen && m_fullScreen->isVisible()) || (m_popOut && m_popOut->isVisible());
     m_engine->setPaused(!shown);
 }
 

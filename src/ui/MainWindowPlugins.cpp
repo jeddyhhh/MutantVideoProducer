@@ -2,6 +2,7 @@
 #include "ui/MainWindow.h"
 
 #include "core/Project.h"
+#include "ui/LiveView.h"
 #include "ui/McpServer.h"
 #include "ui/Plugins.h"
 
@@ -215,6 +216,32 @@ void MainWindow::refreshPluginTabs()
     for (const plugins::Plugin& p : plugins::load()) {
         if (p.tab.isEmpty() || !plugins::enabled(p.id))
             continue;
+        if (!p.canvas.isEmpty()) {
+            // A canvas: the plugin's script draws the whole tab. What it changes goes into Edit > Undo a gesture at a time
+            // (empty steps left out), and the Live tab keeps rendering while it's shown (it may show the Live picture).
+            QUndoStack* undo = m_project->undoStack();
+            auto before = std::make_shared<int>(0);
+            QWidget* page = plugins::canvas(
+                *m_mcp, p, [this] { return m_live->outputImage(); },
+                [undo, before, name = tr("Plugin: %1").arg(p.name)](bool begin) {
+                    if (begin) {
+                        *before = undo->index();
+                        undo->beginMacro(name);
+                        return;
+                    }
+                    undo->endMacro();
+                    if (undo->index() > *before && undo->command(undo->index() - 1)->childCount() == 0) {
+                        const_cast<QUndoCommand*>(undo->command(undo->index() - 1))->setObsolete(true);
+                        undo->undo();
+                    }
+                },
+                [this, p] { return trustPlugin(p); });
+            page->setObjectName(QStringLiteral("pluginTab:%1").arg(p.id));
+            page->setProperty("watchesLive", true);
+            const int index = m_modes->addTab(page, p.tab);
+            m_modes->setTabToolTip(index, tr("%1 %2 (a plugin)").arg(p.name, p.version));
+            continue;
+        }
         // Its commands down the left, each its form and a Run button; what they say (mvp.log) on the right.
         auto* page = new QWidget;
         page->setObjectName(QStringLiteral("pluginTab:%1").arg(p.id));

@@ -16,8 +16,10 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QKeyEvent>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QSettings>
 #include <QTabWidget>
 #include <QUndoStack>
 
@@ -480,6 +482,68 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         check(summary.isEmpty() && steps == after && log.contains(QStringLiteral("Tracks")) && shown && shown->toPlainText().contains(QStringLiteral("Cut health")),
               QStringLiteral("a summary leaves no undo step (%1 -> %2); Cut Doctor's tab checks the cut when shown (%3; %4)")
                   .arg(steps).arg(after).arg(shown ? shown->toPlainText().left(60) : QStringLiteral("no tab"), ok(summary)));
+    }
+
+    {   // A canvas tab: Jam Box's script starts and draws (the Live FX untouched until something is patched), and a canvas
+        // script that never comes back is stopped.
+        fresh();
+        auto waitFor = [](int ms) {
+            QElapsedTimer w;
+            w.start();
+            while (w.elapsed() < ms)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        };
+        const int fxBefore = int(call(QStringLiteral("live_status"))[QStringLiteral("live_fx")].toArray().size());
+        plugins::setEnabled(QStringLiteral("jam-box"), true);
+        const QString loopFolder = QDir(plugins::userFolder()).filePath(QStringLiteral("canvas-loop"));
+        QDir(loopFolder).removeRecursively();
+        QDir().mkpath(loopFolder);
+        for (const auto& [name, text] : {std::pair{"plugin.json", R"({"id": "canvas-loop", "name": "Loop", "tab": "Loop", "canvas": "loop.js", "commands": []})"},
+                                         std::pair{"loop.js", "function draw() { for (;;) {} }"}}) {
+            QFile f(QDir(loopFolder).filePath(QString::fromLatin1(name)));
+            f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+            f.write(text);
+        }
+        for (const plugins::Plugin& p : plugins::load())
+            if (p.id == QLatin1String("canvas-loop")) // (trusted already: no question in a test)
+                QSettings().setValue(QStringLiteral("plugins/trusted/canvas-loop"), plugins::fingerprint(p));
+        plugins::setEnabled(QStringLiteral("canvas-loop"), true);
+        refreshPluginTabs();
+        QWidget* jam = findChild<QWidget*>(QStringLiteral("pluginTab:jam-box"));
+        if (jam)
+            m_modes->setCurrentWidget(jam);
+        waitFor(1500);
+        const QString jamError = jam ? jam->property("canvasError").toString() : QStringLiteral("no Jam Box tab");
+        const int fxAfter = int(call(QStringLiteral("live_status"))[QStringLiteral("live_fx")].toArray().size());
+        // Space takes the starting patch (CAM, VHS DECK, SYNC WOBBLE, OUT) off bypass: its two effects go on the Live tab.
+        if (jam) {
+            QKeyEvent space(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+            QCoreApplication::sendEvent(jam, &space);
+        }
+        QStringList patched;
+        for (const QJsonValue fx : call(QStringLiteral("live_status"))[QStringLiteral("live_fx")].toArray())
+            patched << fx[QStringLiteral("type")].toString();
+        if (jam) {
+            QKeyEvent space(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+            QCoreApplication::sendEvent(jam, &space);
+        }
+        const int fxBypassed = int(call(QStringLiteral("live_status"))[QStringLiteral("live_fx")].toArray().size());
+        QWidget* loop = findChild<QWidget*>(QStringLiteral("pluginTab:canvas-loop"));
+        if (loop)
+            m_modes->setCurrentWidget(loop);
+        waitFor(3500);
+        const QString loopError = loop ? loop->property("canvasError").toString() : QStringLiteral("no Loop tab");
+        m_modes->setCurrentIndex(0);
+        plugins::setEnabled(QStringLiteral("jam-box"), false);
+        plugins::setEnabled(QStringLiteral("canvas-loop"), false);
+        refreshPluginTabs();
+        QDir(loopFolder).removeRecursively();
+        check(jam && jamError.isEmpty() && fxAfter == fxBefore && patched.join(QLatin1Char(',')).endsWith(QStringLiteral("vhs,signal_jitter"))
+                  && fxBypassed == fxBefore && loop && loopError.contains(QStringLiteral("ran over")),
+              QStringLiteral("canvas tabs: Jam Box runs and draws (%1; Live FX %2 -> %3), Space runs its patch (%4) and bypasses it again "
+                             "(%5 left); a script stuck in draw() is stopped (%6)")
+                  .arg(jamError.isEmpty() ? QStringLiteral("ok") : jamError).arg(fxBefore).arg(fxAfter).arg(patched.join(QStringLiteral(", ")))
+                  .arg(fxBypassed).arg(loopError));
     }
 
     // ---- The sandbox, with a plugin of the test's own in the plugins folder ----

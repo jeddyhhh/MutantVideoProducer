@@ -461,10 +461,10 @@ void MainWindow::createLayout()
                                             [this](TimeUs t) { m_modes->setCurrentIndex(0); seekTo(t); }, [this] { return save(); },
                                             [this] { showAudioFinishing(this, m_project); }});
     m_modes->addTab(m_deliver, tr("Deliver"));
-    refreshPluginTabs();
     m_modes->setTabToolTip(2, tr("Check the edit, render every output at once, and make the title, description, thumbnail and captions"));
     connect(m_modes, &QTabWidget::currentChanged, this, [this](int index) {
         const bool live = index == 1;
+        m_live->setWatched(m_modes->widget(index) && m_modes->widget(index)->property("watchesLive").toBool());
         if (live && m_engine->isPlaying() && !m_live->usesEditor())
             stopPlayback(false);
         m_live->setActive(live);
@@ -1088,6 +1088,7 @@ void MainWindow::createActions()
     // Options
     QMenu* options = menuBar()->addMenu(tr("&Options"));
     m_mcp = new McpServer(this, this);
+    refreshPluginTabs(); // (after the server: a canvas tab's script calls its commands as it starts)
     QAction* aiControl = options->addAction(tr("Allow AI Control (MCP)"));
     aiControl->setObjectName(QStringLiteral("aiControlToggle"));
     aiControl->setCheckable(true);
