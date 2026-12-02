@@ -16,6 +16,7 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QTabWidget>
 #include <QUndoStack>
@@ -391,6 +392,26 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
     }
     {   // The plugins with a tab of their own: Overview, Markers and Titles after Deliver.
         fresh();
+        // Every plugin off (as on a new install): no commands in the menu, no tabs.
+        for (const plugins::Plugin& p : bundled)
+            plugins::setEnabled(p.id, false);
+        refreshPluginTabs();
+        QMenu menu;
+        fillPluginsMenu(&menu);
+        int commandsShown = 0;
+        for (QAction* a : menu.actions())
+            commandsShown += a->objectName().startsWith(QLatin1String("plugin:"));
+        const int tabsWhenOff = m_modes->count() - 3;
+        for (const QString& id : {QStringLiteral("project-overview"), QStringLiteral("marker-board"), QStringLiteral("quick-titles")})
+            plugins::setEnabled(id, true);
+        refreshPluginTabs();
+        fillPluginsMenu(&menu);
+        int commandsOn = 0;
+        for (QAction* a : menu.actions())
+            commandsOn += a->objectName().startsWith(QLatin1String("plugin:"));
+        check(commandsShown == 0 && tabsWhenOff == 0 && commandsOn == 8 && menu.findChild<QAction*>(QStringLiteral("managePlugins")),
+              QStringLiteral("plugins start off (%1 commands, %2 tabs); three turned on give their 8 commands (%3) and tabs")
+                  .arg(commandsShown).arg(tabsWhenOff).arg(commandsOn));
         QStringList tabs;
         for (int i = 3; i < m_modes->count(); ++i)
             tabs << m_modes->tabText(i);
@@ -453,6 +474,9 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         while (shown && !shown->toPlainText().contains(QStringLiteral("Tracks")) && wait.elapsed() < 10000)
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         m_modes->setCurrentIndex(0);
+        for (const QString& id : {QStringLiteral("project-overview"), QStringLiteral("marker-board"), QStringLiteral("quick-titles")})
+            plugins::setEnabled(id, false);
+        refreshPluginTabs();
         check(summary.isEmpty() && steps == after && log.contains(QStringLiteral("Markers: 2")) && shown && shown->toPlainText().contains(QStringLiteral("Tracks")),
               QStringLiteral("Project Overview: a summary with no undo step (%1 -> %2), shown on its tab (%3; %4)")
                   .arg(steps).arg(after).arg(shown ? shown->toPlainText().left(60) : QStringLiteral("no tab"), ok(summary)));

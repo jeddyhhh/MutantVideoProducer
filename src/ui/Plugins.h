@@ -37,6 +37,11 @@ struct Plugin {
     std::vector<Command> commands;
 };
 
+// Turned on in Tools > Plugins > Manage Plugins: only then are its commands in the menu and its tab shown. Every
+// plugin starts off, the ones that come with the program too.
+bool enabled(const QString& id);
+void setEnabled(const QString& id, bool on);
+
 QString userFolder();    // the profile's plugins (created when asked for)
 QString bundledFolder(); // the ones that come with the program
 // Every plugin in both folders (the user's first, so one can replace a bundled plugin of the same id).

@@ -12,6 +12,7 @@
 #include "ui/MainWindow.h"
 #include "ui/MonkeyTest.h"
 #include "ui/NodeEffectEditor.h"
+#include "ui/Plugins.h"
 #include <QGraphicsView>
 #include "ui/McpServer.h"
 #include "ui/TimelineWidget.h"
@@ -121,6 +122,8 @@ int main(int argc, char** argv)
         // Its own fresh settings: not the user's sources (a screen), layouts or recent files.
         QApplication::setApplicationName(QStringLiteral("MvpScreenshot"));
         QSettings().clear();
+        for (const plugins::Plugin& p : plugins::load()) // (every plugin on, for its menu entries and tabs in pictures)
+            plugins::setEnabled(p.id, true);
         if (!liveVideo.isEmpty()) {
             qputenv("MVP_NO_DEVICES", "1"); // only the video: never this computer's screens or cameras in a screenshot
             const QString path = QFileInfo(liveVideo.front()).absoluteFilePath();

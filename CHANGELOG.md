@@ -2,6 +2,18 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## Unreleased
+
+### Added
+
+- **Tools > Plugins > Manage Plugins**: every plugin with a tick box to turn it on or off (its menu commands and its
+  tab come and go at once), Turn All On / Off, and the plugins folder.
+
+### Changed
+
+- **Every plugin starts off**, the ones that come with MVP too: a new install shows no plugin tabs or commands until
+  you turn them on in Manage Plugins.
+
 ## 1.2.4 (2026-12-02)
 
 ### Added

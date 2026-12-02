@@ -417,6 +417,10 @@ QString settingsKey(const Plugin& p, int command) { return QStringLiteral("plugi
 
 } // namespace
 
+bool enabled(const QString& id) { return QSettings().value(QStringLiteral("plugins/enabled/%1").arg(id), false).toBool(); }
+
+void setEnabled(const QString& id, bool on) { QSettings().setValue(QStringLiteral("plugins/enabled/%1").arg(id), on); }
+
 QString userFolder() { return brand::storageLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/plugins"); }
 
 QString bundledFolder() { return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins")); }

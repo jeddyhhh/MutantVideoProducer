@@ -7,8 +7,11 @@
 
 #include <QApplication>
 #include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QGroupBox>
+#include <QListWidget>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -28,18 +31,22 @@
 void MainWindow::fillPluginsMenu(QMenu* menu)
 {
     menu->clear();
+    QAction* manage = menu->addAction(tr("Manage Plugins..."), this, [this] { QTimer::singleShot(0, this, [this] { showPluginManager(); }); });
+    manage->setObjectName(QStringLiteral("managePlugins"));
+    menu->addSeparator();
     QStringList problems;
     const std::vector<plugins::Plugin> list = plugins::load(&problems);
+    int on = 0;
     for (const plugins::Plugin& p : list)
-        for (int i = 0; i < int(p.commands.size()); ++i) {
+        for (int i = 0; i < int(p.commands.size()) && plugins::enabled(p.id); ++i, ++on) {
             QAction* a = menu->addAction(p.commands[size_t(i)].label);
             a->setObjectName(QStringLiteral("plugin:%1:%2").arg(p.id).arg(i));
             a->setToolTip(QStringLiteral("%1 %2%3").arg(p.name, p.version, p.author.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(p.author)));
             // (after the menu has closed: a command refuses to edit while a menu is open)
             connect(a, &QAction::triggered, this, [this, p, i] { QTimer::singleShot(0, this, [this, p, i] { runPluginCommand(p, i); }); });
         }
-    if (list.empty())
-        menu->addAction(tr("(no plugins)"))->setEnabled(false);
+    if (!on)
+        menu->addAction(list.empty() ? tr("(no plugins)") : tr("(none turned on: Manage Plugins turns them on)"))->setEnabled(false);
     if (!problems.isEmpty())
         menu->addAction(tr("Plugins That Didn't Load (%1)...").arg(problems.size()), this, [this, problems] {
             QMessageBox::warning(this, tr("Plugins"), problems.join(QLatin1Char('\n')));
@@ -121,10 +128,92 @@ QString MainWindow::runPlugin(const plugins::Plugin& plugin, int command, const 
     return error;
 }
 
-void MainWindow::addPluginTabs()
+void MainWindow::showPluginManager()
 {
+    QDialog dlg(this);
+    dlg.setObjectName(QStringLiteral("pluginManager"));
+    dlg.setWindowTitle(tr("Manage Plugins"));
+    dlg.resize(620, 520);
+    auto* layout = new QVBoxLayout(&dlg);
+    auto* intro = new QLabel(tr("Tick a plugin to turn it on: its commands go in Tools > Plugins, and a plugin with a tab gets "
+                                "it beside Editor, Live and Deliver. Every plugin starts off."));
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+    auto* list = new QListWidget;
+    list->setObjectName(QStringLiteral("pluginList"));
+    layout->addWidget(list, 1);
+    auto* about = new QLabel;
+    about->setWordWrap(true);
+    about->setMinimumHeight(60);
+    about->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    layout->addWidget(about);
+    const std::vector<plugins::Plugin> all = plugins::load();
+    for (const plugins::Plugin& p : all) {
+        QString kind = p.bundled ? tr("comes with MVP") : tr("yours");
+        if (!p.tab.isEmpty())
+            kind += tr(", the %1 tab").arg(p.tab);
+        auto* item = new QListWidgetItem(QStringLiteral("%1 %2  (%3)").arg(p.name, p.version, kind), list);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(plugins::enabled(p.id) ? Qt::Checked : Qt::Unchecked);
+        item->setData(Qt::UserRole, p.id);
+        QStringList commands;
+        for (const plugins::Command& c : p.commands)
+            commands << QString(c.label).remove(QStringLiteral("..."));
+        item->setData(Qt::UserRole + 1, QStringLiteral("%1\n\n%2: %3").arg(p.description, tr("Commands"), commands.join(QStringLiteral(", "))));
+    }
+    if (all.empty())
+        about->setText(tr("No plugins found."));
+    connect(list, &QListWidget::currentItemChanged, &dlg, [about](QListWidgetItem* item) {
+        about->setText(item ? item->data(Qt::UserRole + 1).toString() : QString());
+    });
+    // (on at once: the menu fills when it opens, and the tabs come and go now)
+    connect(list, &QListWidget::itemChanged, &dlg, [this](QListWidgetItem* item) {
+        const QString id = item->data(Qt::UserRole).toString();
+        const bool on = item->checkState() == Qt::Checked;
+        if (plugins::enabled(id) != on) {
+            plugins::setEnabled(id, on);
+            refreshPluginTabs();
+        }
+    });
+    auto* row = new QHBoxLayout;
+    auto setAll = [list](bool on) {
+        for (int i = 0; i < list->count(); ++i)
+            list->item(i)->setCheckState(on ? Qt::Checked : Qt::Unchecked);
+    };
+    auto* allOn = new QPushButton(tr("Turn All On"));
+    auto* allOff = new QPushButton(tr("Turn All Off"));
+    auto* folder = new QPushButton(tr("Open Plugins Folder"));
+    connect(allOn, &QPushButton::clicked, &dlg, [setAll] { setAll(true); });
+    connect(allOff, &QPushButton::clicked, &dlg, [setAll] { setAll(false); });
+    connect(folder, &QPushButton::clicked, &dlg, [] {
+        QDir().mkpath(plugins::userFolder());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(plugins::userFolder()));
+    });
+    row->addWidget(allOn);
+    row->addWidget(allOff);
+    row->addWidget(folder);
+    row->addStretch(1);
+    auto* close = new QDialogButtonBox(QDialogButtonBox::Close);
+    connect(close, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    row->addWidget(close);
+    layout->addLayout(row);
+    if (list->count())
+        list->setCurrentRow(0);
+    dlg.exec();
+}
+
+void MainWindow::refreshPluginTabs()
+{
+    // Out with the tabs there are (a page's own connections go with it), in with the turned-on plugins' tabs.
+    for (int i = m_modes->count() - 1; i >= 0; --i)
+        if (QWidget* page = m_modes->widget(i); page->objectName().startsWith(QLatin1String("pluginTab:"))) {
+            if (m_modes->currentIndex() == i)
+                m_modes->setCurrentIndex(0);
+            m_modes->removeTab(i);
+            page->deleteLater();
+        }
     for (const plugins::Plugin& p : plugins::load()) {
-        if (p.tab.isEmpty())
+        if (p.tab.isEmpty() || !plugins::enabled(p.id))
             continue;
         // Its commands down the left, each its form and a Run button; what they say (mvp.log) on the right.
         auto* page = new QWidget;
@@ -191,7 +280,7 @@ void MainWindow::addPluginTabs()
         const int index = m_modes->addTab(page, p.tab);
         m_modes->setTabToolTip(index, tr("%1 %2 (a plugin)").arg(p.name, p.version));
         // Commands marked runOnShow run each time the tab comes up (a summary of the project, say).
-        connect(m_modes, &QTabWidget::currentChanged, this, [this, page, p, run](int now) {
+        connect(m_modes, &QTabWidget::currentChanged, page, [this, page, p, run](int now) {
             if (m_modes->widget(now) == page)
                 for (int i = 0; i < int(p.commands.size()); ++i)
                     if (p.commands[size_t(i)].onShow)

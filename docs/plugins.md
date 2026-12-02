@@ -18,12 +18,15 @@ so a plugin can do almost anything you can do by hand, and nothing more.
 
 ## Using plugins
 
-- **Tools > Plugins** lists every plugin's commands. Choose one, fill in its form and press **OK**. The form remembers
+- **Every plugin starts off**, the ones that come with MVP too. **Tools > Plugins > Manage Plugins** lists them all:
+  tick one to turn it on (its commands go in the menu, and its tab, if it has one, appears at once), untick it to turn
+  it off. **Turn All On** and **Turn All Off** do the lot.
+- **Tools > Plugins** lists the turned-on plugins' commands. Choose one, fill in its form and press **OK**. The form remembers
   what you entered last time.
 - **One Ctrl+Z** takes back everything the command did.
 - **Tools > Plugins > Open Plugins Folder** opens the folder for your own plugins. To install one, put its folder in
-  there (unzip it so that its `plugin.json` is directly inside its own folder). The menu is read again every time it
-  opens, so there's nothing to restart.
+  there (unzip it so that its `plugin.json` is directly inside its own folder), then turn it on in **Manage Plugins**.
+  The menu is read again every time it opens, so there's nothing to restart.
 - **A plugin you added asks before it runs** the first time, and again whenever its files change. Run only plugins
   from people you trust: a plugin can change the open project and use the program's commands, within the limits below.
 - If a plugin has a mistake in it, the menu shows **Plugins That Didn't Load**, which says what's wrong.
@@ -152,8 +155,8 @@ mvp.log(chapters.length + " chapter markers");
 
 ### 4. Try it
 
-Open **Tools > Plugins** (the menu reads the folder again), choose **Chapters from a List...**, say yes to running
-it, pick a text file, press **OK**. If the script has a mistake, a message says which file and line, and what went
+Open **Tools > Plugins > Manage Plugins** (it reads the folder again) and tick your plugin to turn it on. Then open
+**Tools > Plugins**, choose **Chapters from a List...**, say yes to running it, pick a text file, press **OK**. If the script has a mistake, a message says which file and line, and what went
 wrong (`main.js:12: TypeError: ...`). Fix it, save the file and choose the command again: there's nothing to reload.
 **Ctrl+Z** takes back each try.
 
@@ -297,7 +300,8 @@ nothing leaves no step in **Edit > Undo**.
 ```
 
 A command run from the tab works as from the menu: the same sandbox, the same question before your own plugin runs the
-first time, one undo step. Tabs appear when the program starts, so restart it after adding a plugin with a tab.
+first time, one undo step. A tab comes and goes as its plugin is turned on and off in **Manage Plugins** (a plugin added
+while the program runs is in that list the next time it opens).
 
 ### Random, but the same each time
 
