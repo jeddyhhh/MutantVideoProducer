@@ -141,12 +141,16 @@ void TempoLane::paintEvent(QPaintEvent*)
     p.fillPath(fill, wash);
     p.setPen(QPen(c.accent, 1.5));
     p.drawPath(line);
+    double labelled = -1e9; // (where the last tempo was written: one too close to it isn't, the square says it)
     for (size_t i = 0; i < t.points.size(); ++i) {
         const TempoPoint& pt = t.points[i];
         const QPointF at(m_timeline->xForTime(pt.time), yForBpm(pt.bpm));
         p.setPen(QPen(c.bright, 1));
         p.setBrush(int(i) == m_drag ? c.bright : c.accent);
         p.drawRect(QRectF(at.x() - 4, at.y() - 4, 8, 8));
+        if (at.x() - labelled < 44 && int(i) != m_drag)
+            continue;
+        labelled = at.x();
         p.setPen(c.text);
         p.drawText(QPointF(at.x() + 7, at.y() < height() / 2 ? at.y() + 14 : at.y() - 5),
                    QStringLiteral("%1%2").arg(pt.bpm, 0, 'f', std::abs(pt.bpm - std::round(pt.bpm)) < 0.05 ? 0 : 1).arg(pt.ramp ? QStringLiteral(" ↗") : QString()));
