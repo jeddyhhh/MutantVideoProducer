@@ -1296,8 +1296,13 @@ std::optional<TimeUs> TimelineWidget::snapTo(TimeUs t) const
         if (d <= tolerance && (!best || d < std::llabs(*best - t)))
             best = s;
     }
-    // The nearest grid line (events, markers and the cursor win when as close).
-    if (const TimeUs g = gridStep(); g > 0) {
+    // The nearest grid line (events, markers and the cursor win when as close): with a tempo map, its nearest beat.
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && !tempo.empty()) {
+        const TimeUs line = std::max<TimeUs>(0, tempo.timeAtBeat(std::round(tempo.beatAt(t))));
+        const TimeUs d = std::llabs(line - t);
+        if (d <= tolerance && (!best || d < std::llabs(*best - t)))
+            best = line;
+    } else if (const TimeUs g = gridStep(); g > 0) {
         const double n = std::round(double(t - m_gridOffset) / double(g));
         const TimeUs line = std::max<TimeUs>(0, m_gridOffset + TimeUs(std::llround(n * double(g))));
         const TimeUs d = std::llabs(line - t);
@@ -1318,6 +1323,14 @@ TimeUs TimelineWidget::gridStep() const
     }
     return 0;
 }
+
+void TimelineWidget::setRulerBars(bool on)
+{
+    m_rulerBars = on;
+    viewport()->update();
+}
+
+int TimelineWidget::headerWidth() { return kHeaderWidth; }
 
 void TimelineWidget::setGrid(Grid grid)
 {

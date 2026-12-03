@@ -301,6 +301,9 @@ private:
     void popOutPluginTab(QWidget* page);             // a plugin's tab into a window of its own
     void putBackPluginTab(QWidget* page);            // and back into its place among the tabs
     void updateLiveWatched();                        // Live renders while a canvas (in a tab or a window) shows it
+    class TempoLane* m_tempoLane = nullptr;          // above the tracks (Options > Grid > Tempo Map)
+    bool setTempoDialog();                           // Options > Grid > Tempo Map > Set Tempo... (false: cancelled)
+    bool tempoFromMusic();                           // ... > Tempo From the Music (false: none found / cancelled)
     QHash<QString, QWidget*> m_pluginWindows;        // popped-out plugin tabs' windows, by plugin id
     void showPluginManager();                        // Tools > Plugins > Manage Plugins: each plugin on or off
     QString runPlugin(const plugins::Plugin& plugin, int command, const QJsonObject& args, const plugins::Access& access, QStringList* log);

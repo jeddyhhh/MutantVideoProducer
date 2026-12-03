@@ -6,6 +6,11 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
+- **A tempo map**: the edit on a pulse that can change. The ruler counts bars and beats, the Beats grid and snapping
+  follow it, and a tempo lane above the tracks edits it (points held or ramping to the next, dragged, typed). Set it by
+  hand, or Tempo From the Music makes it from the music's beat with its bars on the music's. Options > Grid > Tempo
+  Map; saved with the project; `tempo_map` for plugins and AI Control.
+
 - **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
   the Live picture, 30 times a second, with the mouse and keys, values kept between sessions, and the same sandbox.
 - **Plugin tabs pop out**: right-click one for Pop Out to a Window; Put Back in a Tab (or closing it) puts it back.

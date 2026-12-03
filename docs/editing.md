@@ -255,8 +255,29 @@ with `edit_event` `label`.
   drawn on the tracks; events, edges and the cursor snap to it.
 - With the grid **Off**, faint lines run down the tracks at the ruler's marks (stronger at the
   labelled ones), following the zoom. **Options > Grid > Faint Lines at the Ruler Marks** turns them off.
-- **Options > Grid > Beat Grid Tempo...** sets the tempo and where a beat falls.
-  **Tools > Detect Beats** sets them from the music.
+- **Options > Grid > Beat Grid Tempo (Without a Tempo Map)...** sets one steady tempo and where a beat falls.
+  **Tools > Detect Beats** sets them from the music. A [tempo map](#tempo-map) does more.
+
+## Tempo map
+
+A tempo map puts the edit on a pulse: the ruler counts **bars and beats** instead of time, the Beats grid lies on its
+beats (bars brighter) and events snap to them, and the tempo can change over the edit: held, jumping, or **ramping**
+from one tempo to the next. It's saved with the project.
+
+- **Options > Grid > Tempo Map > Set Tempo...**: the tempo, the beats in a bar, and where bar 1 starts (**At the
+  Cursor** puts it there). The grid goes to Beats and the tempo lane shows.
+- **Tempo From the Music...** listens to the music on the timeline (or the time selection) and makes the map from its
+  beat: bar 1 on its first beat, and a new tempo point wherever the music speeds up or slows down, so the bars stay on
+  the music's.
+- **The tempo lane** (Show Tempo Lane) sits above the tracks, lined up with them: the tempo as a line, each point a
+  square. **Double-click** it to add a point (it keeps the tempo there; double-click a point to type its tempo),
+  **drag** a point up or down to change its tempo (Shift: whole BPM) and along to move it, and **right-click** a point
+  for **Ramp to the Next Point**, **Set Tempo...** and **Delete Point**. Each change is one Ctrl+Z.
+- **Ruler in Bars and Beats** turns the bar numbers off (timecode again) without losing the map; **Clear Tempo Changes**
+  keeps only the first tempo; **Remove the Tempo Map** takes it away.
+
+Events stay where they are in time when the tempo changes: the grid moves, not the edit. Plugins and AI Control read
+and set the map with the `tempo_map` command.
 
 ## Envelopes
 

@@ -1099,6 +1099,19 @@ QJsonArray McpServer::toolList()
                   {{QStringLiteral("every"), prop("integer", "Marker every N beats: 1, 2, 4 (a bar), 8, 16 (default 4)")},
                    {QStringLiteral("from"), prop("number", "Seconds (default 0)")},
                    {QStringLiteral("to"), prop("number", "Seconds (default: the end; at most 15 minutes after from a call, see scanned_to)")}}));
+    t.append(tool("tempo_map",
+                  "The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the "
+                  "ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; "
+                  "set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp}]); "
+                  "from_music: found in the music on the timeline; clear: no tempo map. One undo step.",
+                  {{QStringLiteral("action"), enumProp({QStringLiteral("get"), QStringLiteral("set"), QStringLiteral("from_music"),
+                                                        QStringLiteral("clear")}, "What")},
+                   {QStringLiteral("at"), prop("number", "get: a time (seconds; default: the cursor)")},
+                   {QStringLiteral("bpm"), prop("number", "set: the starting tempo, 20-400")},
+                   {QStringLiteral("start"), prop("number", "set: where bar 1 begins, seconds (default 0)")},
+                   {QStringLiteral("beats_per_bar"), prop("integer", "set: beats in a bar (default 4)")},
+                   {QStringLiteral("points"), prop("array", "set: every point, [{time (seconds), bpm, ramp (to the next point)}]")}},
+                  {QStringLiteral("action")}));
     t.append(tool("get_frame", "The picture at a time (default: the cursor), as an image, with the effects.",
                   {{QStringLiteral("time"), prop("number", "Seconds")},
                    {QStringLiteral("width"), prop("integer", "Image width, 160-1920 (default 640)")},
@@ -1723,6 +1736,7 @@ struct McpServer::ToolCall {
     QJsonObject tool_live_setlist();
     QJsonObject tool_remove_markers();
     QJsonObject tool_detect_beats();
+    QJsonObject tool_tempo_map();
     QJsonObject tool_get_frame();
     QJsonObject tool_transport();
     QJsonObject tool_render();
@@ -2917,6 +2931,64 @@ QJsonObject McpServer::ToolCall::tool_remove_markers()
     if (removed)
         apply(tl, QStringLiteral("Remove Markers"));
     return jsonResult({{QStringLiteral("removed"), qint64(removed)}});
+}
+
+QJsonObject McpServer::ToolCall::tool_tempo_map()
+{
+    const QString action = str("action");
+    auto describe = [&](const TempoMap& m) {
+        QJsonArray points;
+        for (const TempoPoint& p : m.points)
+            points.append(QJsonObject{{QStringLiteral("time"), sec(p.time)}, {QStringLiteral("bpm"), p.bpm}, {QStringLiteral("ramp"), p.ramp}});
+        QJsonObject out{{QStringLiteral("points"), points}, {QStringLiteral("beats_per_bar"), m.beatsPerBar}};
+        if (!m.empty()) {
+            const TimeUs at = has("at") ? us(num("at")) : w->m_timeline->cursorTime();
+            out[QStringLiteral("at")] = QJsonObject{{QStringLiteral("time"), sec(at)}, {QStringLiteral("bpm"), m.bpmAt(at)},
+                                                    {QStringLiteral("beat"), m.beatAt(at)}, {QStringLiteral("bar_beat"), m.barBeat(at)}};
+        }
+        return out;
+    };
+    if (action == QLatin1String("get"))
+        return jsonResult(describe(project->timeline().tempo));
+    Timeline tl = project->timeline();
+    if (action == QLatin1String("clear")) {
+        tl.tempo = {};
+    } else if (action == QLatin1String("set")) {
+        if (has("points")) {
+            tl.tempo.points.clear();
+            for (const QJsonValue v : a.value(QStringLiteral("points")).toArray())
+                tl.tempo.points.push_back({us(v[QStringLiteral("time")].toDouble()), v[QStringLiteral("bpm")].toDouble(120), v[QStringLiteral("ramp")].toBool()});
+            if (tl.tempo.points.empty())
+                return errorResult(QStringLiteral("points: at least one {time, bpm}"));
+        } else {
+            if (!has("bpm"))
+                return errorResult(QStringLiteral("set: bpm (and start, beats_per_bar), or points"));
+            const TempoPoint first{us(num("start", 0)), num("bpm"), false};
+            if (tl.tempo.empty())
+                tl.tempo.points.push_back(first);
+            else
+                tl.tempo.points.front() = TempoPoint{first.time, first.bpm, tl.tempo.points.front().ramp};
+        }
+        if (has("beats_per_bar"))
+            tl.tempo.beatsPerBar = integer("beats_per_bar", 4);
+        tl.tempo.tidy();
+    } else if (action == QLatin1String("from_music")) {
+        BeatSettings bs;
+        bs.minBpm = 60;
+        bs.maxBpm = 200;
+        const BeatScan scan = scanBeats(*project->snapshot(), 0, tl.duration(), {}, bs, {});
+        TempoMap found = tempoFromBeats(scan.beats, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
+        if (found.empty())
+            return errorResult(QStringLiteral("no steady beat found (is there music on the timeline?)"));
+        tl.tempo = found;
+    } else {
+        return errorResult(QStringLiteral("action: get, set, from_music or clear"));
+    }
+    if (tl.tempo != project->timeline().tempo)
+        apply(tl, QStringLiteral("Tempo Map"));
+    if (!refusal.isEmpty())
+        return errorResult(refusal);
+    return jsonResult(describe(tl.tempo));
 }
 
 QJsonObject McpServer::ToolCall::tool_detect_beats()
@@ -5199,6 +5271,7 @@ QJsonObject McpServer::callTool(const QString& name, const QJsonObject& a)
         {QStringLiteral("add_marker"), {&ToolCall::tool_add_marker, false}},
         {QStringLiteral("remove_markers"), {&ToolCall::tool_remove_markers, false}},
         {QStringLiteral("detect_beats"), {&ToolCall::tool_detect_beats, false}},
+        {QStringLiteral("tempo_map"), {&ToolCall::tool_tempo_map, false}},
         {QStringLiteral("get_frame"), {&ToolCall::tool_get_frame, false}},
         {QStringLiteral("transport"), {&ToolCall::tool_transport, false}},
         {QStringLiteral("render"), {&ToolCall::tool_render, false}},

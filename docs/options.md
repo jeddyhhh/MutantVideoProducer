@@ -52,7 +52,7 @@ desktops, normal for the rest), **Small** (more fits in the window), **Normal** 
 | Enable Snapping (F8) | On | Events, edges and the cursor snap to edges, markers, the cursor and the grid. Hold **Shift** while dragging to bypass it. |
 | Keyboard Shortcuts... | | Every command and its key (see [Keyboard Shortcuts](shortcuts.md)). |
 | Automatic Crossfades | On | Overlapping events crossfade. Off: an event moved, copied, trimmed or placed over another cuts it. |
-| Grid | Off | Frames, Half Seconds, Seconds or Beats; **Beat Grid Tempo...** sets the tempo and a beat. |
+| Grid | Off | Frames, Half Seconds, Seconds or Beats; **Tempo Map** puts the edit on a tempo that can change (bars and beats on the ruler, a tempo lane: see [Tempo map](editing.md#tempo-map)); **Beat Grid Tempo (Without a Tempo Map)...** sets one steady tempo and a beat. |
 | Loop Playback (Q) | Off | Plays the time selection over and over. |
 | Click While Playing Jumps There | On | A click on the timeline while it plays jumps there and carries on. Off: playback carries on and the click sets where Space stops and starts next. |
 | Auto Ripple (Ctrl+L) | Off | Off, Affected Tracks, or All Tracks, Markers and Regions (see [Auto ripple](editing.md#auto-ripple)). |

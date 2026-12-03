@@ -596,6 +596,35 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
                   .arg(fxBypassed).arg(loopError).arg(jamMs, 0, 'f', 1));
     }
 
+    {   // The tempo map: set through the command (as a plugin or AI Control would), the grid snaps to its beats, the lane shows it.
+        fresh();
+        const QJsonObject set = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("set")},
+                                                                  {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("time"), 1.0}, {QStringLiteral("bpm"), 120}, {QStringLiteral("ramp"), true}},
+                                                                                                        QJsonObject{{QStringLiteral("time"), 3.0}, {QStringLiteral("bpm"), 240}}}},
+                                                                  {QStringLiteral("beats_per_bar"), 3}, {QStringLiteral("at"), 3.0}});
+        m_timeline->setGrid(TimelineWidget::Grid::Beats);
+        m_timeline->setSnapping(true);
+        // (beat 6 is at 3 s: 2 s ramping from 120 to 240 is 6 beats; a time just off it snaps onto it)
+        const TimeUs snappedTo = m_timeline->snapped(3 * kUsPerSecond + kUsPerSecond / 100, Qt::NoModifier);
+        const QJsonObject at = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("get")}, {QStringLiteral("at"), 3.0}})[QStringLiteral("at")].toObject();
+        auto* lane = findChild<QWidget*>(QStringLiteral("tempoLane"));
+        if (lane)
+            lane->setVisible(true);
+        QCoreApplication::processEvents();
+        const QImage drawn = lane ? lane->grab().toImage() : QImage();
+        if (lane) // (pictures of it, to look at: the lane, and the timeline's ruler and grid in bars and beats)
+            lane->grab().save(work.filePath(QStringLiteral("plugins/tempo-lane.png")));
+        m_timeline->grab().save(work.filePath(QStringLiteral("plugins/tempo-timeline.png")));
+        if (lane)
+            lane->setVisible(false);
+        const QJsonObject cleared = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("clear")}});
+        m_timeline->setGrid(TimelineWidget::Grid::Off);
+        check(set[QStringLiteral("points")].toArray().size() == 2 && snappedTo == 3 * kUsPerSecond && std::abs(at[QStringLiteral("beat")].toDouble() - 6) < 1e-3
+                  && at[QStringLiteral("bar_beat")].toString() == QLatin1String("3.1") && !drawn.isNull() && cleared[QStringLiteral("points")].toArray().isEmpty(),
+              QStringLiteral("tempo map: set with a ramp, the grid snaps to its beat at 3 s (%1), bar.beat %2, the lane draws, cleared")
+                  .arg(double(snappedTo) / kUsPerSecond).arg(at[QStringLiteral("bar_beat")].toString()));
+    }
+
     // ---- The sandbox, with a plugin of the test's own in the plugins folder ----
     const QString folder = QDir(plugins::userFolder()).filePath(QStringLiteral("sandbox-test"));
     QDir(folder).removeRecursively();

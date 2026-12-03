@@ -1008,3 +1008,93 @@ void MainWindow::separateStems(int clipId)
     });
     progress->show();
 }
+
+// ---- The tempo map (Options > Grid > Tempo Map)
+
+bool MainWindow::setTempoDialog()
+{
+    const TempoMap& now = m_project->timeline().tempo;
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Tempo"));
+    auto* form = new QFormLayout(&dlg);
+    auto* bpm = new QDoubleSpinBox;
+    bpm->setRange(20, 400);
+    bpm->setDecimals(2);
+    bpm->setValue(now.empty() ? m_timeline->gridBpm() : now.points.front().bpm);
+    auto* bar = new QSpinBox;
+    bar->setRange(1, 32);
+    bar->setValue(now.beatsPerBar);
+    bar->setSuffix(tr(" beats a bar"));
+    auto* first = new QDoubleSpinBox;
+    first->setRange(0, 86400);
+    first->setDecimals(3);
+    first->setSuffix(tr(" s"));
+    first->setValue(double(now.empty() ? m_timeline->gridOffset() : now.points.front().time) / kUsPerSecond);
+    auto* atCursor = new QPushButton(tr("At the Cursor"));
+    connect(atCursor, &QPushButton::clicked, &dlg, [this, first] { first->setValue(double(m_timeline->cursorTime()) / kUsPerSecond); });
+    auto* firstRow = new QHBoxLayout;
+    firstRow->addWidget(first, 1);
+    firstRow->addWidget(atCursor);
+    form->addRow(tr("Tempo (BPM)"), bpm);
+    form->addRow(tr("Bars"), bar);
+    form->addRow(tr("Bar 1 starts at"), firstRow);
+    auto* note = new QLabel(now.points.size() > 1 ? tr("Sets the starting tempo; the tempo changes after it stay. Change them on the tempo lane.")
+                                                  : tr("Changes over the edit go on the tempo lane: double-click it to add a point."));
+    note->setWordWrap(true);
+    theme::style(note, QStringLiteral("color: @dim;"));
+    form->addRow(note);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    help::addButton(buttons, QStringLiteral("editing.md#tempo-map"));
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted)
+        return false;
+    Timeline tl = m_project->timeline();
+    const TimeUs start = TimeUs(std::llround(first->value() * kUsPerSecond));
+    if (tl.tempo.empty()) {
+        tl.tempo.points.push_back({start, bpm->value(), false});
+    } else {
+        tl.tempo.points.front().bpm = bpm->value();
+        tl.tempo.points.front().time = std::min(start, tl.tempo.points.size() > 1 ? tl.tempo.points[1].time - 1 : start);
+    }
+    tl.tempo.beatsPerBar = bar->value();
+    tl.tempo.tidy();
+    m_project->applyEdit(tl, tr("Tempo"));
+    return true;
+}
+
+bool MainWindow::tempoFromMusic()
+{
+    stopPlayback(false);
+    const Timeline& tl = m_project->timeline();
+    const TimeUs from = m_timeline->hasRegion() ? m_timeline->regionStart() : 0;
+    const TimeUs to = m_timeline->hasRegion() ? m_timeline->regionEnd() : tl.duration();
+    if (to - from < 4 * kUsPerSecond) {
+        QMessageBox::information(this, tr("Tempo From the Music"), tr("There needs to be at least a few seconds of music to find its tempo."));
+        return false;
+    }
+    QProgressDialog progress(tr("Listening for the tempo..."), tr("Cancel"), 0, 1000, this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(300);
+    BeatSettings bs;
+    bs.minBpm = 60;
+    bs.maxBpm = 200;
+    const BeatScan scan = scanBeats(*m_project->snapshot(), from, to, {}, bs, [&](double p) {
+        progress.setValue(int(p * 1000));
+        QCoreApplication::processEvents();
+        return !progress.wasCanceled();
+    });
+    progress.close();
+    TempoMap found = tempoFromBeats(scan.beats, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
+    if (found.empty()) {
+        statusBar()->showMessage(tr("No steady beat found"), 5000);
+        return false;
+    }
+    Timeline edited = m_project->timeline();
+    edited.tempo = found;
+    m_project->applyEdit(edited, tr("Tempo From the Music"));
+    statusBar()->showMessage(tr("Tempo map: %1 BPM to start, %2 tempo point(s), from %3 beats").arg(found.points.front().bpm, 0, 'f', 1)
+                                 .arg(found.points.size()).arg(scan.beats.size()), 8000);
+    return true;
+}

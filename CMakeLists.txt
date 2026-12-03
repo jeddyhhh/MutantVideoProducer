@@ -99,6 +99,7 @@ add_library(mvp_core STATIC
     src/core/Graphics.h          src/core/Graphics.cpp
     src/core/MotionGraphics.h    src/core/MotionGraphics.cpp
     src/core/SceneScript.h       src/core/SceneScript.cpp
+    src/core/TempoMap.h          src/core/TempoMap.cpp
     src/core/CharacterPreset.cpp
     src/core/Captions.h          src/core/Captions.cpp
     src/core/Voice.h             src/core/Voice.cpp
@@ -319,6 +320,7 @@ add_executable(mvp WIN32
     src/ui/GraphicsEditor.h      src/ui/GraphicsEditor.cpp
     src/ui/DirectorView.h        src/ui/DirectorView.cpp
     src/ui/CleanUpDialog.h       src/ui/CleanUpDialog.cpp
+    src/ui/TempoLane.h           src/ui/TempoLane.cpp
     src/ui/FxTarget.h
     src/ui/Knob.h                src/ui/Knob.cpp
     src/ui/ParamDisplay.h        src/ui/ParamDisplay.cpp

@@ -57,6 +57,13 @@ public:
     void setGrid(Grid grid);
     // Faint lines down the tracks at the ruler's marks (labelled ones a little stronger), while the snap grid is off.
     void setRulerLines(bool on);
+    // The ruler in bars and beats (with the project's tempo map; timecode without one).
+    void setRulerBars(bool on);
+    bool rulerBars() const { return m_rulerBars; }
+    // Where a time is across the view, and the time at a place across it (the tempo lane lines up with the tracks).
+    double xForTime(TimeUs t) const { return timeToX(t); }
+    TimeUs timeForX(double x) const { return xToTime(x); }
+    static int headerWidth();
     // Pre-rendering's heavy stretches, under the ruler: green done, orange not yet (start, end, done).
     void setPreRenderSpans(std::vector<std::tuple<TimeUs, TimeUs, bool>> spans);
     // Transport > Loop Playback, offered on the time selection bar's right-click menu too.
@@ -279,6 +286,7 @@ private:
     QAction* m_loopAction = nullptr;
     Grid m_grid = Grid::Off;
     double m_gridBpm = 120;
+    bool m_rulerBars = true;
     TimeUs m_gridOffset = 0;
     bool m_autoCrossfade = true;
 

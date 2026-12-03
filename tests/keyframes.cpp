@@ -3,6 +3,7 @@
 #include "core/Generators.h"
 #include "core/KeyframeOps.h"
 #include "core/Project.h"
+#include "core/TempoMap.h"
 #include "core/TimelineOps.h"
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -208,6 +209,39 @@ int main(int argc, char** argv)
         const ParamValue* ob = keyops::find(tl, *otherBlur);
         check(pasted == 2 && ob && ob->keys.size() == 2 && ob->keys[0].time == 2 * S && ob->keys[1].value == 3,
               "keyframes pasted into another event land on the same effect's setting at the cursor");
+    }
+
+    // ---- The tempo map (core/TempoMap.h) ----
+    {
+        TempoMap m;
+        m.points = {{0, 120, false}};
+        const bool steady = std::abs(m.beatAt(S) - 2) < 1e-9 && m.timeAtBeat(2) == S && m.barBeat(S) == QStringLiteral("1.3")
+                            && std::abs(m.beatAt(-S / 2) + 1) < 1e-9;
+        // 120 to 240 BPM over 2 s: (120 * 2 + 120 * 2 / 2) / 60 = 6 beats, then 240 held (4 a second)
+        m.points = {{0, 120, true}, {2 * S, 240, false}};
+        const bool ramp = std::abs(m.beatAt(2 * S) - 6) < 1e-6 && std::abs(m.bpmAt(S) - 180) < 1e-9 && std::abs(m.beatAt(3 * S) - 10) < 1e-6
+                          && std::llabs(m.timeAtBeat(6) - 2 * S) <= 1 && std::llabs(m.timeAtBeat(10) - 3 * S) <= 1;
+        bool roundTrip = true;
+        for (double b = -3; b < 14; b += 0.37)
+            roundTrip &= std::abs(m.beatAt(m.timeAtBeat(b)) - b) < 1e-4;
+        const auto grid = m.beatsBetween(0, 2 * S);
+        const TempoMap back = TempoMap::fromJson(m.toJson());
+        check(steady && ramp && roundTrip && grid.size() == 7 && back == m,
+              "tempo map: a steady 120 and a ramp to 240 count their beats, find a beat's time again, list the beats and save");
+        // Beats found in music: 120 BPM for 8 bars, then 140: two points, and the grid lands on the music's bars.
+        std::vector<TimeUs> beats;
+        TimeUs t = TimeUs(0.3 * S);
+        for (int i = 0; i < 64; ++i) {
+            beats.push_back(t);
+            t += TimeUs((i < 32 ? 0.5 : 60.0 / 140) * S);
+        }
+        const TempoMap found = tempoFromBeats(beats);
+        bool onBars = true;
+        for (size_t i = 0; i + 4 < beats.size(); i += 4)
+            onBars &= std::llabs(found.timeAtBeat(double(i)) - beats[i]) < S / 100;
+        check(found.points.size() == 2 && std::abs(found.points[0].bpm - 120) < 0.1 && std::abs(found.points[1].bpm - 140) < 0.1 && onBars
+                  && found.points[0].time == beats[0],
+              QStringLiteral("tempo from the music: %1 point(s), its bars on the music's").arg(found.points.size()));
     }
 
     QTextStream(stdout) << (failures ? "FAIL" : "DONE") << "  keyframes: " << failures << " failure(s)" << Qt::endl;

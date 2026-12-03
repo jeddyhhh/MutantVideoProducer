@@ -176,6 +176,20 @@ void TimelineWidget::paintGrid(QPainter& p, const QRect& band)
         }
         return;
     }
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && !tempo.empty()) {
+        // The tempo map's beats, its bars stronger (only the bars where beats would crowd).
+        const TimeUs from = std::max<TimeUs>(0, xToTime(band.left())), to = xToTime(band.right());
+        const double beatPx = 60.0 / std::max(20.0, tempo.bpmAt(from)) * m_pxPerSec;
+        const int every = beatPx >= 5 ? 1 : tempo.beatsPerBar;
+        if (beatPx * every < 5)
+            return;
+        for (const auto& [t, n] : tempo.beatsBetween(from, to, every)) {
+            p.setPen(ink(n % tempo.beatsPerBar == 0 ? 70 : 34));
+            const double x = timeToX(t);
+            p.drawLine(QPointF(x, band.top()), QPointF(x, band.bottom()));
+        }
+        return;
+    }
     const TimeUs g = gridStep();
     if (g <= 0 || double(g) * m_pxPerSec / kUsPerSecond < 5) // too dense to draw (snapping still works)
         return;
@@ -890,6 +904,34 @@ void TimelineWidget::paintRuler(QPainter& p)
     }
     paintMarkers(p);
 
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_rulerBars && !tempo.empty()) {
+        // Bars and beats: a numbered mark every bar (or every few, zoomed out), the beats between (and their numbers,
+        // zoomed in far enough).
+        const TimeUs t0 = std::max<TimeUs>(0, xToTime(kHeaderWidth)), t1 = xToTime(W);
+        const double beatPx = 60.0 / std::max(20.0, tempo.bpmAt(t0)) * m_pxPerSec, barPx = beatPx * tempo.beatsPerBar;
+        long long barsEvery = 1;
+        while (barPx * double(barsEvery) < 56 && barsEvery < 4096)
+            barsEvery *= 2;
+        QFont f = font();
+        f.setPointSizeF(f.pointSizeF() * 0.85);
+        p.setFont(f);
+        for (const auto& [t, n] : tempo.beatsBetween(t0, t1, beatPx >= 6 ? 1 : tempo.beatsPerBar)) {
+            const double x = std::round(timeToX(t)) + 0.5;
+            const long long bar = n / tempo.beatsPerBar - (n < 0 && n % tempo.beatsPerBar ? 1 : 0);
+            const bool isBar = n % tempo.beatsPerBar == 0;
+            if (isBar && bar % barsEvery == 0) {
+                p.setPen(theme::c().text);
+                p.drawLine(QPointF(x, kRulerTop + 4), QPointF(x, kTopH));
+                p.drawText(QPointF(x + 4, kRulerTop + 14), QString::number(bar + 1));
+            } else if (isBar || beatPx >= 6) {
+                p.setPen(theme::c().dim);
+                p.drawLine(QPointF(x, kTopH - (isBar ? 8 : 5)), QPointF(x, kTopH));
+                if (!isBar && beatPx >= 44) {
+                    p.drawText(QPointF(x + 3, kRulerTop + 14), tempo.barBeat(t));
+                }
+            }
+        }
+    } else {
     const FrameRate fps = m_project->settings().fps;
     const auto [major, minor, frameTicks] = rulerSteps();
     auto tickTime = [&](int64_t n, TimeUs step) { return rulerTick(n, step, frameTicks); };
@@ -910,6 +952,7 @@ void TimelineWidget::paintRuler(QPainter& p)
         p.drawLine(QPointF(x, kRulerTop + 4), QPointF(x, kTopH));
         p.setPen(theme::c().text);
         p.drawText(QPointF(x + 4, kRulerTop + 14), formatTimecode(t, fps));
+    }
     }
 
     // Pre-rendering, along the bottom of the ruler: green pre-rendered, orange heavy and not yet.

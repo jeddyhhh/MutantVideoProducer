@@ -46,6 +46,7 @@
 #include "ui/ShortcutsDialog.h"
 #include "ui/SystemStats.h"
 #include "ui/Theme.h"
+#include "ui/TempoLane.h"
 #include "ui/TimelineWidget.h"
 #include <QAction>
 #include <QActionGroup>
@@ -172,6 +173,10 @@ void MainWindow::createLayout()
     transport->setObjectName(QStringLiteral("transport"));
     transport->setIconSize(QSize(18, 18));
     tl->addWidget(transport);
+    // The tempo lane (Options > Grid > Tempo Map > Show Tempo Lane): the tempo map, lined up with the tracks.
+    m_tempoLane = new TempoLane(m_project, m_timeline);
+    m_tempoLane->setVisible(QSettings().value(QStringLiteral("edit/tempoLane"), false).toBool());
+    tl->addWidget(m_tempoLane);
     tl->addWidget(m_timeline, 1);
 
     m_bin = new MediaBin(m_project, m_cache);
@@ -1160,7 +1165,57 @@ void MainWindow::createActions()
         m_timeline->setRulerLines(on);
         QSettings().setValue(QStringLiteral("edit/rulerLines"), on);
     });
-    gridMenu->addAction(tr("Beat Grid Tempo..."), this, [this] {
+    // The tempo map: a pulse that can change (and ramp) over the edit, which the ruler, the beat grid and snapping follow.
+    QMenu* tempoMenu = gridMenu->addMenu(tr("&Tempo Map"));
+    tempoMenu->setObjectName(QStringLiteral("tempoMenu"));
+    QAction* lane = tempoMenu->addAction(tr("Show Tempo Lane"));
+    lane->setObjectName(QStringLiteral("tempoLaneToggle"));
+    lane->setCheckable(true);
+    lane->setChecked(m_tempoLane->isVisible());
+    connect(lane, &QAction::toggled, this, [this](bool on) {
+        m_tempoLane->setVisible(on);
+        QSettings().setValue(QStringLiteral("edit/tempoLane"), on);
+    });
+    QAction* bars = tempoMenu->addAction(tr("Ruler in Bars and Beats"));
+    bars->setCheckable(true);
+    bars->setChecked(QSettings().value(QStringLiteral("edit/rulerBars"), true).toBool());
+    m_timeline->setRulerBars(bars->isChecked());
+    connect(bars, &QAction::toggled, this, [this](bool on) {
+        m_timeline->setRulerBars(on);
+        QSettings().setValue(QStringLiteral("edit/rulerBars"), on);
+    });
+    tempoMenu->addSeparator();
+    // (a tempo map made: its lane shows, and events snap to its beats)
+    auto tempoMade = [this, lane, grids] {
+        lane->setChecked(true);
+        m_timeline->setGrid(TimelineWidget::Grid::Beats);
+        QSettings().setValue(QStringLiteral("edit/grid"), int(TimelineWidget::Grid::Beats));
+        grids->actions().value(int(TimelineWidget::Grid::Beats))->setChecked(true);
+    };
+    tempoMenu->addAction(tr("Set Tempo..."), this, [this, tempoMade] {
+        if (setTempoDialog())
+            tempoMade();
+    });
+    tempoMenu->addAction(tr("Tempo From the Music..."), this, [this, tempoMade] {
+        if (tempoFromMusic())
+            tempoMade();
+    });
+    tempoMenu->addAction(tr("Clear Tempo Changes (Keep the First)"), this, [this] {
+        Timeline tl = m_project->timeline();
+        if (tl.tempo.points.size() > 1) {
+            tl.tempo.points.resize(1);
+            tl.tempo.points.front().ramp = false;
+            m_project->applyEdit(tl, tr("Clear Tempo Changes"));
+        }
+    });
+    tempoMenu->addAction(tr("Remove the Tempo Map"), this, [this] {
+        Timeline tl = m_project->timeline();
+        if (!tl.tempo.empty()) {
+            tl.tempo = {};
+            m_project->applyEdit(tl, tr("Remove Tempo Map"));
+        }
+    });
+    gridMenu->addAction(tr("Beat Grid Tempo (Without a Tempo Map)..."), this, [this] {
         QDialog dlg(this);
         dlg.setWindowTitle(tr("Beat Grid"));
         auto* form = new QFormLayout(&dlg);
