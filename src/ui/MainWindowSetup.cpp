@@ -464,7 +464,7 @@ void MainWindow::createLayout()
     m_modes->setTabToolTip(2, tr("Check the edit, render every output at once, and make the title, description, thumbnail and captions"));
     connect(m_modes, &QTabWidget::currentChanged, this, [this](int index) {
         const bool live = index == 1;
-        m_live->setWatched(m_modes->widget(index) && m_modes->widget(index)->property("watchesLive").toBool());
+        updateLiveWatched();
         if (live && m_engine->isPlaying() && !m_live->usesEditor())
             stopPlayback(false);
         m_live->setActive(live);

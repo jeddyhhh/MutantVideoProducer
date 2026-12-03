@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QDesktopServices>
+#include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -24,6 +25,7 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QUndoStack>
@@ -204,9 +206,117 @@ void MainWindow::showPluginManager()
     dlg.exec();
 }
 
+namespace {
+// A popped-out plugin tab's window: closing it puts the tab back.
+class PluginWindow : public QWidget {
+public:
+    std::function<void()> closing;
+    using QWidget::QWidget;
+
+protected:
+    void closeEvent(QCloseEvent* e) override
+    {
+        if (closing)
+            closing();
+        e->accept();
+    }
+};
+} // namespace
+
+void MainWindow::updateLiveWatched()
+{
+    bool watched = m_modes->currentWidget() && m_modes->currentWidget()->property("watchesLive").toBool();
+    for (QWidget* w : std::as_const(m_pluginWindows))
+        for (QWidget* page : w->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly))
+            watched = watched || (w->isVisible() && page->property("watchesLive").toBool());
+    m_live->setWatched(watched);
+}
+
+void MainWindow::popOutPluginTab(QWidget* page)
+{
+    const int index = m_modes->indexOf(page);
+    if (index < 0)
+        return;
+    const QString id = page->objectName().mid(int(qstrlen("pluginTab:"))), title = m_modes->tabText(index);
+    m_modes->removeTab(index);
+    auto* window = new PluginWindow(this, Qt::Window);
+    window->setObjectName(QStringLiteral("pluginWindow:%1").arg(id));
+    window->setWindowTitle(tr("%1 - Mutant Video Producer").arg(title));
+    window->setProperty("tabTitle", title);
+    auto* layout = new QVBoxLayout(window);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    auto* bar = new QHBoxLayout;
+    bar->setContentsMargins(8, 6, 8, 6);
+    bar->addStretch(1);
+    auto* back = new QPushButton(tr("Put Back in a Tab"));
+    back->setObjectName(QStringLiteral("pluginPutBack"));
+    bar->addWidget(back);
+    layout->addLayout(bar);
+    layout->addWidget(page, 1);
+    page->show();
+    connect(back, &QPushButton::clicked, this, [this, page] { putBackPluginTab(page); });
+    window->closing = [this, page] { QTimer::singleShot(0, this, [this, page] { putBackPluginTab(page); }); };
+    m_pluginWindows.insert(id, window);
+    window->resize(std::max(900, page->width()), std::max(600, page->height() + 40));
+    window->show();
+    window->activateWindow();
+    updateLiveWatched();
+}
+
+void MainWindow::putBackPluginTab(QWidget* page)
+{
+    const QString id = page->objectName().mid(int(qstrlen("pluginTab:")));
+    QWidget* window = m_pluginWindows.take(id);
+    if (!window)
+        return;
+    // (its place: after Deliver, in the plugins' order, among the tabs that are there)
+    QStringList order;
+    for (const plugins::Plugin& p : plugins::load())
+        if (!p.tab.isEmpty() && plugins::enabled(p.id))
+            order << p.id;
+    int at = m_modes->count();
+    for (int i = 0; i < m_modes->count(); ++i) {
+        const QString other = m_modes->widget(i)->objectName();
+        if (other.startsWith(QLatin1String("pluginTab:")) && order.indexOf(other.mid(int(qstrlen("pluginTab:")))) > order.indexOf(id)) {
+            at = i;
+            break;
+        }
+    }
+    const QString title = window->property("tabTitle").toString();
+    page->setParent(nullptr);
+    m_modes->insertTab(at, page, title);
+    m_modes->setCurrentWidget(page);
+    static_cast<PluginWindow*>(window)->closing = {};
+    window->setObjectName(QString()); // (gone: until it's deleted, nothing finds it by its name)
+    window->close();
+    window->deleteLater();
+    updateLiveWatched();
+}
+
 void MainWindow::refreshPluginTabs()
 {
-    // Out with the tabs there are (a page's own connections go with it), in with the turned-on plugins' tabs.
+    // Popped-out tabs' windows go (their pages with them), then out with the tabs there are (a page's own connections
+    // go with it), in with the turned-on plugins' tabs.
+    for (QWidget* w : std::as_const(m_pluginWindows)) {
+        static_cast<PluginWindow*>(w)->closing = {};
+        w->close();
+        w->deleteLater();
+    }
+    m_pluginWindows.clear();
+    if (!m_modes->tabBar()->property("pluginMenu").toBool()) { // (once: right-click a plugin's tab to pop it out)
+        m_modes->tabBar()->setProperty("pluginMenu", true);
+        m_modes->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(m_modes->tabBar(), &QWidget::customContextMenuRequested, this, [this](const QPoint& at) {
+            const int index = m_modes->tabBar()->tabAt(at);
+            QWidget* page = index >= 0 ? m_modes->widget(index) : nullptr;
+            if (!page || !page->objectName().startsWith(QLatin1String("pluginTab:")))
+                return;
+            QMenu menu(this);
+            menu.addAction(tr("Pop Out to a Window"), this, [this, page] { popOutPluginTab(page); });
+            menu.exec(m_modes->tabBar()->mapToGlobal(at));
+        });
+    }
     for (int i = m_modes->count() - 1; i >= 0; --i)
         if (QWidget* page = m_modes->widget(i); page->objectName().startsWith(QLatin1String("pluginTab:"))) {
             if (m_modes->currentIndex() == i)

@@ -3,7 +3,9 @@
 #include "core/Brand.h"
 #include "core/Vst3Host.h"
 #include "ui/McpServer.h"
+#include "ui/Theme.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -1028,6 +1030,29 @@ public:
     }
     // The mouse pointer over the canvas: default, pointer, grab, grabbing, cross, move, resize.
     Q_INVOKABLE void cursor(const QString& name) { cursorName = name; }
+    // The program's theme, as colours ("#rrggbb"), so a canvas can look like the rest of the window: window, panel,
+    // base, raised, hover, line, text, bright, dim, faint, accent, onAccent, good, warn, bad, info, cue, key, plus
+    // the timeline's (timelineBg, trackBg, trackBgAlt, ruler, videoClip, audioClip, clipText, cursor, playhead,
+    // region, waveform), and dark (true on a dark theme).
+    Q_INVOKABLE QVariantMap theme() const
+    {
+        const theme::Colors& t = theme::c();
+        QVariantMap out;
+        const std::pair<const char*, QColor> colours[] = {
+            {"window", t.window}, {"panel", t.panel}, {"base", t.base}, {"raised", t.raised}, {"hover", t.hover}, {"checked", t.checked},
+            {"deep", t.deep}, {"line", t.line}, {"text", t.text}, {"bright", t.bright}, {"dim", t.dim}, {"faint", t.faint},
+            {"accent", t.accent}, {"onAccent", t.onAccent}, {"good", t.good}, {"warn", t.warn}, {"bad", t.bad}, {"info", t.info},
+            {"cue", t.cue}, {"key", t.key}, {"timelineBg", t.timelineBg}, {"trackBg", t.trackBg}, {"trackBgAlt", t.trackBgAlt},
+            {"ruler", t.ruler}, {"videoClip", t.videoClip}, {"audioClip", t.audioClip}, {"clipText", t.clipText}, {"cursor", t.cursor},
+            {"playhead", t.playhead}, {"region", t.region}, {"waveform", t.waveform}, {"field", t.field}};
+        for (const auto& [name, colour] : colours)
+            out.insert(QString::fromLatin1(name), colour.name(QColor::HexRgb));
+        out.insert(QStringLiteral("dark"), t.dark);
+        return out;
+    }
+    // The type text() draws in: "mono" (fixed width, the default) or "ui" (the program's own).
+    Q_INVOKABLE void font(const QString& which) { uiFont = which == QLatin1String("ui"); }
+    bool uiFont = false;
     // A layer: what `fn` draws is kept as a picture and drawn again as it is, until `version` changes (or the canvas's
     // size does). For the parts that don't move every frame: a frame then costs only what does. With a box (x, y, w, h)
     // the layer is only that big (cheaper to draw again each frame than the whole canvas).
@@ -1075,7 +1100,7 @@ private:
     }
     QFont font(double px, bool bold) const
     {
-        QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        QFont f = uiFont ? QApplication::font() : QFontDatabase::systemFont(QFontDatabase::FixedFont);
         f.setPixelSize(std::clamp(int(px), 4, 400));
         f.setBold(bold);
         return f;
@@ -1280,7 +1305,8 @@ private:
         mvp.setProperty(QStringLiteral("load"), store.property(QStringLiteral("load")));
         mvp.setProperty(QStringLiteral("canvas"), bound(&m_draw, {"width", "height", "clear", "rect", "line", "curve", "circle", "arc",
                                                                    "polygon", "polyline", "text", "textWidth", "hasVideo", "video", "alpha",
-                                                                   "blend", "clip", "unclip", "cursor", "layer", "frame", "wave"}));
+                                                                   "blend", "clip", "unclip", "cursor", "layer", "frame", "wave", "theme",
+                                                                   "font"}));
         mvp.setProperty(QStringLiteral("plugin"), fromJson(*m_engine, QJsonObject{{QStringLiteral("id"), m_plugin.id},
                                                                                  {QStringLiteral("version"), m_plugin.version},
                                                                                  {QStringLiteral("folder"), m_plugin.folder}}));

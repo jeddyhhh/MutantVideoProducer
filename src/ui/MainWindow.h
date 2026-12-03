@@ -298,6 +298,10 @@ private:
     void runPluginCommand(const plugins::Plugin& plugin, int command);
     bool trustPlugin(const plugins::Plugin& plugin); // asks before a user's plugin runs (again after it changes)
     void refreshPluginTabs();                        // the tabs turned-on plugins ask for ("tab"), after Deliver
+    void popOutPluginTab(QWidget* page);             // a plugin's tab into a window of its own
+    void putBackPluginTab(QWidget* page);            // and back into its place among the tabs
+    void updateLiveWatched();                        // Live renders while a canvas (in a tab or a window) shows it
+    QHash<QString, QWidget*> m_pluginWindows;        // popped-out plugin tabs' windows, by plugin id
     void showPluginManager();                        // Tools > Plugins > Manage Plugins: each plugin on or off
     QString runPlugin(const plugins::Plugin& plugin, int command, const QJsonObject& args, const plugins::Access& access, QStringList* log);
     AudioMeter* m_meter = nullptr;

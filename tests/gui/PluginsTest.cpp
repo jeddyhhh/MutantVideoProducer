@@ -534,6 +534,19 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
             m_modes->setCurrentWidget(loop);
         waitFor(3500);
         const QString loopError = loop ? loop->property("canvasError").toString() : QStringLiteral("no Loop tab");
+        // A plugin's tab pops out into a window, and goes back into its place.
+        const int jamIndex = jam ? m_modes->indexOf(jam) : -1;
+        if (jam)
+            popOutPluginTab(jam);
+        waitFor(300);
+        QWidget* jamWindow = findChild<QWidget*>(QStringLiteral("pluginWindow:jam-box"));
+        const bool outInWindow = jamWindow && jamWindow->isVisible() && m_modes->indexOf(jam) < 0 && jam->window() == jamWindow;
+        if (jam)
+            putBackPluginTab(jam);
+        waitFor(300);
+        const bool backInPlace = jam && m_modes->indexOf(jam) == jamIndex && !findChild<QWidget*>(QStringLiteral("pluginWindow:jam-box"));
+        check(outInWindow && backInPlace, QStringLiteral("a plugin's tab pops out into a window (%1) and goes back into its place (%2)")
+                                              .arg(outInWindow ? "yes" : "no", backInPlace ? "yes" : "no"));
         // Beat Cutter: A finds the beat (and leaves no markers), C cuts the picture at the beat nearest the cursor.
         plugins::setEnabled(QStringLiteral("beat-cutter"), true);
         refreshPluginTabs();

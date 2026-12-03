@@ -56,10 +56,10 @@ if (keptBeats && keptBeats.signature === musicSignature()) {
     beats = keptBeats.beats;
     bpm = keptBeats.bpm;
 }
-let message = beats.length ? "" : "PRESS ANALYSE BEATS: THE MUSIC'S BEAT IS FOUND ONCE AND KEPT";
+let message = beats.length ? "" : "Press Analyse Beats: the music's beat is found once and kept";
 function analyse() {
     if (music < 0) {
-        message = "NO MUSIC: PUT A SONG ON AN AUDIO TRACK FIRST";
+        message = "No music: put a song on an audio track first";
         return;
     }
     // detect_beats marks every beat; the marks are read, and mvp.rollback() takes them away again.
@@ -78,7 +78,7 @@ function analyse() {
     mvp.rollback();
     bpm = found ? found.bpm : 0;
     mvp.save("beats", { signature: musicSignature(), beats: beats, bpm: bpm });
-    message = beats.length + " BEATS AT " + Math.round(bpm) + " BPM";
+    message = beats.length + " beats at " + Math.round(bpm) + " BPM";
 }
 
 // ---- The grid: a cut every beat, every other, every bar or every two
@@ -135,23 +135,23 @@ function moveCut(cut, to) {
 function cutAt(t) {
     const e = shots().filter(e => e.start + 2 * frame < t && e.end - 2 * frame > t)[0];
     if (!e) {
-        message = "NO SHOT THERE TO CUT";
+        message = "No shot there to cut";
         return;
     }
     mvp.call("split", { event_ids: [e.event_id], time: t });
-    message = "CUT AT " + clock(t);
+    message = "Cut at " + clock(t);
 }
 function joinCut(cut) {
     const a = cut.left, b = cut.right;
     const continuous = a.media_id !== undefined && a.media_id === b.media_id && !a.reverse && !b.reverse
                        && Math.abs((b.source_in || 0) - ((a.source_in || 0) + a.length * (a.speed || 1))) < frame;
     if (!continuous) {
-        message = "TWO DIFFERENT SHOTS: DRAG THE CUT INSTEAD";
+        message = "Two different shots: drag the cut instead";
         return;
     }
     mvp.call("delete_events", { event_ids: [b.event_id] });
     mvp.call("edit_event", { event_id: a.event_id, length: a.length + b.length });
-    message = "JOINED";
+    message = "Joined";
 }
 function snapAll(from, to) {
     let moved = 0, stuck = 0;
@@ -168,7 +168,7 @@ function snapAll(from, to) {
         else
             stuck++;
     }
-    message = "SNAPPED " + moved + " CUT" + (moved === 1 ? "" : "S") + (stuck ? "; " + stuck + " HAD NO FRAMES TO SPARE" : "");
+    message = "Snapped " + moved + " cut" + (moved === 1 ? "" : "s") + (stuck ? "; " + stuck + " had no frames to spare" : "");
 }
 function montage(from, to) {
     // beat_montage cuts to markers: markers on the grid's beats go in for it, and come out again after (any of the
@@ -176,7 +176,7 @@ function montage(from, to) {
     const own = project.markers.filter(m => m.time >= from - 1e-6 && m.time <= to + 1e-6);
     const marks = gridBeats().filter(b => b >= from - 1e-6 && b <= to + 1e-6);
     if (marks.length < 2) {
-        message = "PICK A STRETCH OF AT LEAST TWO CUTS";
+        message = "Pick a stretch long enough for two cuts";
         return;
     }
     for (const b of marks)
@@ -187,7 +187,7 @@ function montage(from, to) {
     for (const m of own)
         mvp.call("add_marker", { time: m.time, name: m.name || "", length: m.length || 0 });
     pictureChoice = -1;
-    message = "MONTAGE: " + (marks.length - 1) + " SHOTS ON A NEW TRACK, " + clock(from) + " TO " + clock(to);
+    message = "Montage: " + (marks.length - 1) + " shots on a new track, " + clock(from) + " to " + clock(to);
 }
 
 // ---- The view: which stretch of the timeline the lanes show
@@ -206,23 +206,23 @@ function layout() {
     L.picture = { y: top + 36, h: Math.max(60, free * 0.42) };
     L.beats = { y: L.picture.y + L.picture.h + 8, h: 54 };
     L.wave = { y: L.beats.y + L.beats.h + 8, h: Math.max(40, H - 40 - (L.beats.y + L.beats.h + 8)) };
-    const names = [["ANALYSE BEATS", "analyse"], ["SNAP CUTS", "snap"], ["MONTAGE", "montage"]];
+    const names = [["Analyse Beats", "analyse"], ["Snap Cuts", "snap"], ["Montage", "montage"]];
     L.buttons = [];
     let x = W - 20;
     for (let i = names.length - 1; i >= 0; --i) {
-        const w = C.textWidth(names[i][0], 13, true) + 30;
+        const w = C.textWidth(names[i][0], FONT, true) + 28;
         x -= w;
-        L.buttons.unshift({ label: names[i][0], id: names[i][1], x: x, y: 18, w: w, h: 34 });
+        L.buttons.unshift({ label: names[i][0], id: names[i][1], x: x, y: 16, w: w, h: 28 });
         x -= 10;
     }
     L.grid = [];
     let gx = L.lx;
-    for (const g of [[1, "BEAT"], [2, "½ BAR"], [4, "BAR"], [8, "2 BARS"]]) {
+    for (const g of [[1, "Beat"], [2, "½ bar"], [4, "Bar"], [8, "2 bars"]]) {
         const w = C.textWidth(g[1], FONT, true) + 22;
-        L.grid.push({ value: g[0], label: g[1], x: gx, y: 66, w: w, h: 26 });
-        gx += w + 6;
+        L.grid.push({ value: g[0], label: g[1], x: gx, y: 64, w: w, h: 24 });
+        gx += w - 1;
     }
-    L.tracks = [{ id: "picture", x: gx + 24, y: 66, w: 210, h: 26 }, { id: "music", x: gx + 244, y: 66, w: 210, h: 26 }];
+    L.tracks = [{ id: "picture", x: gx + 24, y: 64, w: 220, h: 24 }, { id: "music", x: gx + 252, y: 64, w: 220, h: 24 }];
 }
 const tx = t => L.lx + (t - view.from) / view.span * L.lw;
 const xt = x => view.from + (x - L.lx) / L.lw * view.span;
@@ -277,11 +277,11 @@ function onMouseDown(x, y, button, mods) {
         if (h.id === "analyse")
             analyse();
         else if (!beats.length)
-            message = "ANALYSE THE BEATS FIRST";
+            message = "Analyse the beats first";
         else if (h.id === "snap")
             selection ? snapAll(selection.from, selection.to) : snapAll(view.from, view.from + view.span);
         else if (!selection)
-            message = "SHIFT-DRAG ALONG THE RULER OR THE BEATS TO PICK A STRETCH FOR THE MONTAGE";
+            message = "Shift-drag along the ruler or the beats to pick a stretch for the montage";
         else
             montage(selection.from, selection.to);
         refresh();
@@ -305,7 +305,7 @@ function onMouseDown(x, y, button, mods) {
             edits++;
             if (h.id === "music") {
                 beats = [];
-                message = "NEW MUSIC TRACK: ANALYSE ITS BEATS";
+                message = "New music track: analyse its beats";
             }
         }
     } else if (mods && mods.shift && (h.kind === "ruler" || h.kind === "beats" || h.kind === "beat")) {
@@ -341,7 +341,7 @@ function onMouseMove(x, y, held, mods) {
 function onMouseUp() {
     if (drag && drag.kind === "cut") {
         if (Math.abs(drag.to - drag.cut.time) >= frame / 2) {
-            message = moveCut(drag.cut, drag.to) ? "CUT MOVED TO " + clock(drag.to) : "NO FRAMES TO SPARE TO MOVE IT THAT FAR";
+            message = moveCut(drag.cut, drag.to) ? "Cut moved to " + clock(drag.to) : "No frames to spare to move it that far";
             refresh();
         }
     } else if (drag && drag.kind === "select" && selection && selection.to - selection.from < frame) {
@@ -400,136 +400,132 @@ function tick(dt) {
     }
 }
 
-// ---- Drawing
+// ---- Drawing: the program's own theme colours, flat
+C.font("ui");
+let T = C.theme();
 const hex2 = n => {
     const s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
     return s.length < 2 ? "0" + s : s;
 };
 const withAlpha = (colour, a) => "#" + hex2(a * 255) + colour.slice(1);
-function glowText(x, y, words, colour, px) {
-    for (const d of [[-2, 0], [2, 0], [0, -2], [0, 2]])
-        C.text(x + d[0], y + d[1], words, withAlpha(colour, 0.22), px, "left", true);
-    C.text(x, y, words, colour, px, "left", true);
-}
-function lane(r, label, colour) {
-    C.rect(L.lx, r.y, L.lw, r.h, "#120c22", "#2c2148", 1, 6);
-    C.text(L.lx - 12, r.y + r.h / 2 - 7, label, colour, FONT, "right", true);
+function lane(r, label) {
+    C.rect(L.lx, r.y, L.lw, r.h, T.trackBg, T.line, 1);
+    C.text(L.lx - 10, r.y + r.h / 2 - 7, label, T.dim, FONT, "right");
 }
 let pending = 0; // (thumbnails or a waveform not ready yet: the lanes are drawn again until they are)
 function lanes() {
     let waiting = false;
     const v0 = view.from, v1 = view.from + view.span;
-    lane(L.ruler, "BARS", "#00f0ff");
-    lane(L.picture, picture >= 0 ? "PICTURE" : "NO PICTURE", "#ff2bd6");
-    lane(L.beats, "BEATS", "#ffe600");
-    lane(L.wave, music >= 0 ? "MUSIC" : "NO MUSIC", "#7cff4f");
-    // The section picked
+    lane(L.ruler, "Bars");
+    lane(L.picture, picture >= 0 ? "Picture" : "No picture");
+    lane(L.beats, "Beats");
+    lane(L.wave, music >= 0 ? "Music" : "No music");
     if (selection) {
         const x0 = Math.max(L.lx, tx(selection.from)), x1 = Math.min(L.lx + L.lw, tx(selection.to));
         if (x1 > x0)
-            C.rect(x0, L.ruler.y, x1 - x0, L.wave.y + L.wave.h - L.ruler.y, "#28ff2bd6", "#ff2bd6", 1);
+            C.rect(x0, L.ruler.y, x1 - x0, L.wave.y + L.wave.h - L.ruler.y, withAlpha(T.accent, 0.14), T.accent, 1);
     }
-    // Bars and beats across every lane, numbered in the ruler
     C.clip(L.lx, L.ruler.y, L.lw, L.wave.y + L.wave.h - L.ruler.y);
+    const barColour = withAlpha(T.text, 0.35), gridColour = withAlpha(T.text, 0.16), beatColour = withAlpha(T.text, 0.06);
     beats.forEach((b, i) => {
         if (b < v0 - 1 || b > v1 + 1)
             return;
         const x = tx(b), bar = i % 4 === 0, on = i % grid === 0;
-        C.line(x, L.ruler.y + (bar ? 0 : 18), x, L.wave.y + L.wave.h, bar ? "#5000f0ff" : on ? "#2800f0ff" : "#14ffffff", bar ? 1.5 : 1);
+        C.line(x, L.ruler.y + (bar ? 0 : 18), x, L.wave.y + L.wave.h, bar ? barColour : on ? gridColour : beatColour, 1);
         if (bar && view.span / L.lw * 40 < 60 / Math.max(bpm, 30) * 4)
-            C.text(x + 4, L.ruler.y + 4, String(i / 4 + 1), "#00f0ff", 11, "left", true);
-        const r = on ? (bar ? 7 : 5) : 2.5, cy = L.beats.y + L.beats.h / 2;
-        C.circle(x, cy, r, on ? (bar ? "#ffe600" : "#b8a400") : "#5a5030");
+            C.text(x + 4, L.ruler.y + 3, String(i / 4 + 1), T.text, 11, "left", true);
+        const cy = L.beats.y + L.beats.h / 2;
+        if (on)
+            C.rect(x - (bar ? 4 : 3), cy - (bar ? 4 : 3), bar ? 8 : 6, bar ? 8 : 6, bar ? T.accent : T.dim);
+        else
+            C.rect(x - 1, cy - 1, 2, 2, T.faint);
     });
     if (!beats.length)
-        C.text(L.lx + L.lw / 2, L.beats.y + L.beats.h / 2 - 7, message || " ", "#ffe600", FONT, "center", true);
-    // Seconds along the ruler's foot
+        C.text(L.lx + L.lw / 2, L.beats.y + L.beats.h / 2 - 7, message || " ", T.dim, FONT, "center");
     const step = view.span > 120 ? 30 : view.span > 40 ? 10 : view.span > 12 ? 2 : 1;
     for (let s = Math.ceil(v0 / step) * step; s <= v1; s += step)
-        C.text(tx(s) + 3, L.ruler.y + 17, clock(s).replace(/\.\d$/, ""), "#6c6290", 10, "left");
-    // The shots: a thumbnail each (where there's room), the file's name, and the cuts
-    const list = shots(), ph = L.picture.h - 10;
+        C.text(tx(s) + 3, L.ruler.y + 16, clock(s).replace(/\.\d$/, ""), T.faint, 10, "left");
+    const list = shots(), ph = L.picture.h - 8;
     for (const e of list) {
         if (e.end < v0 || e.start > v1)
             continue;
-        const x0 = tx(e.start), x1 = tx(e.end), y = L.picture.y + 5;
-        C.rect(x0 + 1, y, Math.max(1, x1 - x0 - 2), ph, "#241a40", "#4a3e6a", 1, 4);
+        const x0 = tx(e.start), x1 = tx(e.end), y = L.picture.y + 4;
+        C.rect(x0, y, Math.max(1, x1 - x0), ph, T.videoClip);
         if (x1 - x0 > 26) {
-            const thumbW = Math.min(x1 - x0 - 4, ph * 16 / 9);
-            // (the shot's middle frame, tiled along it: one picture a shot, kept while the shot stays as it is)
+            const thumbW = Math.min(x1 - x0 - 2, ph * 16 / 9);
             const mid = (e.start + e.end) / 2, key = e.media_id + "/" + e.source_in + "/" + e.start + "/" + e.length;
-            for (let tx0 = x0 + 2; tx0 < Math.min(x1 - 2, L.lx + L.lw); tx0 += thumbW) {
+            for (let tx0 = x0 + 1; tx0 < Math.min(x1 - 1, L.lx + L.lw); tx0 += thumbW) {
                 if (tx0 + thumbW < L.lx)
                     continue;
-                if (!C.frame(mid, tx0, y + 1, Math.min(thumbW, x1 - 2 - tx0), ph - 2, key))
+                if (!C.frame(mid, tx0, y + 1, Math.min(thumbW, x1 - 1 - tx0), ph - 2, key))
                     waiting = true;
             }
-            C.rect(x0 + 2, y + ph - 20, Math.max(1, x1 - x0 - 4), 18, "#a0120a20");
-            C.text(x0 + 6, y + ph - 18, e.media_id !== undefined ? fileName(e.media_id) : e.text || e.generator || "title", "#e0d8f0", 11, "left");
+            C.rect(x0 + 1, y + ph - 19, Math.max(1, x1 - x0 - 2), 18, "#99000000");
+            C.text(x0 + 6, y + ph - 17, e.media_id !== undefined ? fileName(e.media_id) : e.text || e.generator || "title", "#f0f0f0", 11, "left");
         }
+        C.rect(x0, y, Math.max(1, x1 - x0), ph, "", withAlpha("#000000", 0.6), 1);
     }
     for (const c of cuts()) {
         if (c.time < v0 || c.time > v1)
             continue;
         const b = beats.length ? nearestBeat(c.time) : null, off = b === null ? 0 : Math.round((c.time - b) * fps);
-        const good = b !== null && off === 0, colour = !beats.length ? "#ffffff" : good ? "#7cff4f" : "#ff3b3b";
-        const x = tx(c.time);
-        C.line(x, L.picture.y + 2, x, L.picture.y + L.picture.h - 2, colour, hover && hover.cut && hover.cut.time === c.time ? 4 : 2.5);
-        C.polygon([x - 6, L.picture.y, x + 6, L.picture.y, x, L.picture.y + 8], colour);
-        if (beats.length && !good)
-            C.text(x + 4, L.picture.y + 8, (off > 0 ? "+" : "") + off + "f", colour, 11, "left", true);
+        const good = b !== null && off === 0, colour = !beats.length ? T.bright : good ? T.good : T.bad;
+        const x = tx(c.time), wide = hover && hover.cut && hover.cut.time === c.time;
+        C.line(x, L.picture.y + 1, x, L.picture.y + L.picture.h - 1, colour, wide ? 3 : 2);
+        C.rect(x - 4, L.picture.y + 1, 8, 6, colour);
+        if (beats.length && !good) {
+            const label = (off > 0 ? "+" : "") + off + "f";
+            C.rect(x + 3, L.picture.y + 8, C.textWidth(label, 10, true) + 6, 15, colour);
+            C.text(x + 6, L.picture.y + 9, label, "#ffffff", 10, "left", true);
+        }
     }
-    // The music
-    if (music >= 0 && !C.wave(music, v0, v1, L.lx, L.wave.y + 4, L.lw, L.wave.h - 8, "#7cff4f"))
+    if (music >= 0 && !C.wave(music, v0, v1, L.lx, L.wave.y + 4, L.lw, L.wave.h - 8, T.waveform))
         waiting = true;
     C.unclip();
     return waiting;
 }
+function button(r, label, on, hot) {
+    C.rect(r.x, r.y, r.w, r.h, on ? T.accent : hot ? T.hover : T.raised, on ? T.accent : T.line, 1, 2);
+    C.text(r.x + r.w / 2, r.y + (r.h - 14) / 2, label, on ? T.onAccent : T.text, FONT, "center", on);
+}
 function draw() {
     layout();
-    C.clear("#0b0814");
-    // The header: name, tempo, the grid and the tracks
-    const version = JSON.stringify([W, H, view, grid, selection, edits, beats.length, bpm, message, picture, music,
+    T = C.theme();
+    const version = JSON.stringify([W, H, T.window, T.accent, view, grid, selection, edits, beats.length, bpm, message, picture, music,
                                     hover && hover.kind === "cut" ? hover.cut.time : -1, hover ? hover.id || hover.value || hover.kind : "", pending]);
     let waiting = false;
     C.layer("lanes", version, () => {
-        glowText(20, 16, "BEAT//CUTTER", "#00f0ff", 28);
-        C.text(240, 28, bpm ? Math.round(bpm) + " BPM" : "--- BPM", "#ffe600", 18, "left", true);
-        for (const b of L.buttons) {
-            const hot = hover && hover.id === b.id;
-            C.rect(b.x, b.y, b.w, b.h, hot ? "#2a1b48" : "#1a1130", b.id === "montage" && selection ? "#ff2bd6" : "#00f0ff", 1.5, 8);
-            C.text(b.x + b.w / 2, b.y + 10, b.label, "#d6f8ff", 13, "center", true);
-        }
-        C.text(L.lx - 12, 72, "CUT ON", "#9a90b8", FONT, "right", true);
-        for (const g of L.grid) {
-            const on = g.value === grid;
-            C.rect(g.x, g.y, g.w, g.h, on ? "#ffe600" : "#1a1130", "#ffe600", 1, 6);
-            C.text(g.x + g.w / 2, g.y + 6, g.label, on ? "#120a20" : "#ffe600", FONT, "center", true);
-        }
+        C.clear(T.window);
+        C.text(20, 20, "Beat Cutter", T.bright, 18, "left", true);
+        C.text(20 + C.textWidth("Beat Cutter", 18, true) + 14, 25, bpm ? Math.round(bpm) + " BPM" : "Tempo not found yet", T.dim, 12, "left");
+        for (const b of L.buttons)
+            button(b, b.label, b.id === "montage" && !!selection, hover && hover.id === b.id);
+        C.text(L.lx - 10, 72, "Cut on", T.dim, FONT, "right");
+        for (const g of L.grid)
+            button(g, g.label, g.value === grid, hover && hover.value === g.value);
         const pName = picture >= 0 ? (picture + 1) + " " + project.tracks[picture].name : "none";
         const mName = music >= 0 ? (music + 1) + " " + project.tracks[music].name : "none";
         for (const tr of L.tracks) {
-            C.rect(tr.x, tr.y, tr.w, tr.h, "#1a1130", tr.id === "picture" ? "#ff2bd6" : "#7cff4f", 1, 6);
-            const words = (tr.id === "picture" ? "PICTURE: " + pName : "MUSIC: " + mName) + " ▾";
-            C.text(tr.x + 10, tr.y + 6, words.length > 28 ? words.slice(0, 27) + "…" : words, tr.id === "picture" ? "#ffb8f0" : "#c8ffb0", FONT, "left");
+            const words = (tr.id === "picture" ? "Picture: " + pName : "Music: " + mName) + "  ▾";
+            button(tr, words.length > 30 ? words.slice(0, 29) + "…" : words, false, hover && hover.id === tr.id);
         }
         if (beats.length || message)
-            C.text(W - 20, 72, message || " ", "#ffe600", FONT, "right", true);
+            C.text(W - 20, 72, message || " ", T.dim, FONT, "right");
         waiting = lanes();
-        C.text(20, H - 26, "CLICK A BEAT: CUT THERE · DRAG A CUT: IT SNAPS TO THE BEATS (ALT: FREE) · RIGHT-CLICK A CUT: JOIN · "
-               + "SHIFT-DRAG THE RULER: PICK A STRETCH · WHEEL: SCROLL, CTRL+WHEEL: ZOOM · SPACE: PLAY · ← →: BEAT · C: CUT HERE · A: ANALYSE · S: SNAP", "#6c6290", 11, "left");
+        C.text(20, H - 24, "Click a beat: cut there  ·  drag a cut: it snaps to the beats (Alt: free)  ·  right-click a cut: join  ·  "
+               + "Shift-drag the ruler: pick a stretch  ·  wheel: scroll, Ctrl+wheel: zoom  ·  Space: play  ·  ← →: beat  ·  C: cut here  ·  A: analyse  ·  S: snap", T.faint, 11, "left");
     });
     if (waiting)
-        pending++; // (drawn again next frame, with what has come in since)
-    // What moves over the lanes: the cut being dragged, the playhead
+        pending++;
     if (drag && drag.kind === "cut") {
         const x = tx(drag.to);
-        C.line(x, L.picture.y - 4, x, L.wave.y + L.wave.h, "#ffffff", 2);
-        C.text(x + 6, L.picture.y + L.picture.h - 36, clock(drag.to), "#ffffff", 12, "left", true);
+        C.line(x, L.picture.y - 2, x, L.wave.y + L.wave.h, T.bright, 2);
+        C.rect(x + 5, L.picture.y + L.picture.h - 40, C.textWidth(clock(drag.to), 11, true) + 8, 17, T.raised, T.line, 1);
+        C.text(x + 9, L.picture.y + L.picture.h - 39, clock(drag.to), T.bright, 11, "left", true);
     }
     const px = tx(project.cursor || 0);
     if (px >= L.lx && px <= L.lx + L.lw) {
-        C.line(px, L.ruler.y, px, L.wave.y + L.wave.h, "#ff2bd6", 2);
-        C.polygon([px - 7, L.ruler.y, px + 7, L.ruler.y, px, L.ruler.y + 10], "#ff2bd6");
+        C.line(px, L.ruler.y, px, L.wave.y + L.wave.h, T.playhead, 1.5);
+        C.polygon([px - 6, L.ruler.y, px + 6, L.ruler.y, px, L.ruler.y + 8], T.playhead);
     }
 }

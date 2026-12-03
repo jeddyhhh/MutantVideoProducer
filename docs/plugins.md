@@ -301,7 +301,9 @@ script can draw with letters: **Cut Doctor**'s pace map, **Launch Kit**'s thumbn
 }
 ```
 
-A command run from the tab works as from the menu: the same sandbox, the same question before your own plugin runs the
+**Right-click a plugin's tab** and choose **Pop Out to a Window** to give it a window of its own (on another screen,
+say); **Put Back in a Tab**, or closing the window, puts it back where it was. A command run from the tab works as from
+the menu: the same sandbox, the same question before your own plugin runs the
 first time, one undo step. A tab comes and goes as its plugin is turned on and off in **Manage Plugins** (a plugin added
 while the program runs is in that list the next time it opens).
 
@@ -333,7 +335,10 @@ what `fn` draws is kept as a picture and drawn again as it is until `version` ch
 moves (the box is optional; a smaller layer is cheaper). `frame(time, x, y, w, h, key)` draws the project's picture at
 a time, filling the box (a couple are rendered a frame and kept, by time and `key`: false means not yet, so draw
 again); `wave(track, from, to, x, y, w, h, colour)` draws a track's sound as a waveform (false while it's still being
-read). Leave `fill` or `stroke` as `""` for none.
+read). `theme()` gives the program's theme as colours (`window`, `panel`, `raised`, `line`, `text`, `dim`, `accent`,
+`good`, `bad`, `playhead`, `waveform`... and `dark`), so a canvas looks like the rest of the window in every theme;
+`font("ui")` writes in the program's own type (the default, `"mono"`, is fixed width). Leave `fill` or `stroke` as `""`
+for none.
 
 `mvp.rollback()` takes back what the current call has changed so far (**Beat Cutter** marks the beats with
 `detect_beats`, reads them, and rolls the markers back). The script isn't called again while one of its calls is still

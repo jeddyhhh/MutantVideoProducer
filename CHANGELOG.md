@@ -8,6 +8,9 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 - **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
   the Live picture, 30 times a second, with the mouse and keys, values kept between sessions, and the same sandbox.
+- **Plugin tabs pop out**: right-click one for Pop Out to a Window; Put Back in a Tab (or closing it) puts it back.
+- **Canvases use the theme** (mvp.canvas.theme(), font("ui")): Jam Box and Beat Cutter are drawn in the program's own
+  colours and type, flat, in every theme.
 - **Beat Cutter**: the edit against the music's beat on a canvas tab: bars and beats, shot thumbnails with each cut
   marked on or off the beat, the music's waveform; click a beat to cut, drag cuts that snap to the beats, snap them
   all, or cut a montage onto a stretch of beats.
