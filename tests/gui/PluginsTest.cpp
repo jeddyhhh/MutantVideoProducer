@@ -617,6 +617,20 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         m_timeline->grab().save(work.filePath(QStringLiteral("plugins/tempo-timeline.png")));
         if (lane)
             lane->setVisible(false);
+        // With follow on, halving the tempo puts the second event (at 10 s) where its beat now falls.
+        auto startOf = [&](int index) {
+            for (const QJsonValue t : tracks())
+                if (t[QStringLiteral("type")].toString() == QLatin1String("video"))
+                    return t[QStringLiteral("events")].toArray().at(index)[QStringLiteral("start")].toDouble();
+            return -1.0;
+        };
+        call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("set")}, {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("time"), 0}, {QStringLiteral("bpm"), 120}}}}});
+        const double was = startOf(1);
+        const QJsonObject halved = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("set")}, {QStringLiteral("follow"), true},
+                                                                     {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("time"), 0}, {QStringLiteral("bpm"), 60}}}}});
+        const double now = startOf(1);
+        check(halved[QStringLiteral("follow")].toBool() && std::abs(now - 2 * was) < 0.01,
+              QStringLiteral("clips follow the tempo: halved, the event at %1 s goes to %2 s").arg(was).arg(now));
         const QJsonObject cleared = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("clear")}});
         m_timeline->setGrid(TimelineWidget::Grid::Off);
         check(set[QStringLiteral("points")].toArray().size() == 2 && snappedTo == 3 * kUsPerSecond && std::abs(at[QStringLiteral("beat")].toDouble() - 6) < 1e-3

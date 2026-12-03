@@ -2,6 +2,8 @@
 
 #include "core/Project.h"
 
+#include <functional>
+
 #include <set>
 #include <vector>
 
@@ -142,5 +144,12 @@ int placeVoiceOver(Timeline& tl, const MediaItem& media, TimeUs at, const FrameR
 void removeTrack(Timeline& tl, int index);
 // Moves a track so that it ends up at index `to`.
 void moveTrack(Timeline& tl, int from, int to);
+
+// A change of tempo, followed: tl.tempo is the new map, `before` the old. Each event (on unlocked tracks), marker, region
+// and track automation point keeps the beat it was on, so events move, and grow or shrink at their ends (their files
+// played on or stopped sooner: no speed change; an event ends early rather than run past its file's end, by
+// `mediaLength`, 0 for a still or none). Nothing moves when either map is empty, or when only where bar 1 starts
+// changed (that lines the grid up again, it isn't a change of tempo).
+void followTempo(Timeline& tl, const TempoMap& before, const std::function<TimeUs(int mediaId)>& mediaLength);
 
 } // namespace ops

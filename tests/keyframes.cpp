@@ -243,6 +243,45 @@ int main(int argc, char** argv)
                   && found.points[0].time == beats[0],
               QStringLiteral("tempo from the music: %1 point(s), its bars on the music's").arg(found.points.size()));
     }
+    {   // Clips following a change of tempo (ops::followTempo): 120 to 60 BPM doubles every time after bar 1.
+        Timeline tl;
+        tl.tempo.points = {{0, 120, false}};
+        tl.tempo.follow = true;
+        Track video;
+        video.type = TrackType::Video;
+        Clip shot;
+        shot.id = 1;
+        shot.mediaId = 7;
+        shot.start = S;           // beat 2
+        shot.length = S / 2;      // one beat
+        Clip shortFile = shot;
+        shortFile.id = 2;
+        shortFile.mediaId = 8;    // a file 0.8 s long: can't run to the new 1 s length
+        shortFile.start = 2 * S;
+        video.clips = {shot, shortFile};
+        video.volume.points = {key(3 * S, 1)};
+        Track locked = video;
+        locked.locked = true;
+        tl.tracks = {video, locked};
+        Marker m;
+        m.id = 9;
+        m.time = 3 * S / 2;
+        tl.markers = {m};
+        const TempoMap before = tl.tempo;
+        Timeline slow = tl;
+        slow.tempo.points = {{0, 60, false}};
+        ops::followTempo(slow, before, [&](int id) { return id == 8 ? TimeUs(4 * S / 5) : TimeUs(60 * S); });
+        const Clip& a = slow.tracks[0].clips[0];
+        const Clip& b = slow.tracks[0].clips[1];
+        const bool followed = a.start == 2 * S && a.length == S && b.start == 4 * S && b.length == 4 * S / 5 && slow.markers[0].time == 3 * S
+                              && slow.tracks[0].volume.points[0].time == 6 * S && slow.tracks[1].clips[0].start == S;
+        Timeline moved = tl;
+        moved.tempo.points = {{S / 4, 120, false}}; // (bar 1 moved: the grid lined up again, the edit stays)
+        ops::followTempo(moved, before, {});
+        check(followed && moved.tracks[0].clips[0].start == S,
+              "clips follow the tempo: halved, a shot keeps its beats (twice as far, twice as long), a short file ends with itself, "
+              "markers and automation follow, a locked track stays; moving bar 1 moves nothing");
+    }
 
     QTextStream(stdout) << (failures ? "FAIL" : "DONE") << "  keyframes: " << failures << " failure(s)" << Qt::endl;
     return failures;

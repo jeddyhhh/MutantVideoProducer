@@ -1103,14 +1103,16 @@ QJsonArray McpServer::toolList()
                   "The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the "
                   "ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; "
                   "set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp}]); "
-                  "from_music: found in the music on the timeline; clear: no tempo map. One undo step.",
+                  "from_music: found in the music on the timeline; clear: no tempo map. With follow on, a set moves the events to keep "
+                  "their beats. One undo step.",
                   {{QStringLiteral("action"), enumProp({QStringLiteral("get"), QStringLiteral("set"), QStringLiteral("from_music"),
                                                         QStringLiteral("clear")}, "What")},
                    {QStringLiteral("at"), prop("number", "get: a time (seconds; default: the cursor)")},
                    {QStringLiteral("bpm"), prop("number", "set: the starting tempo, 20-400")},
                    {QStringLiteral("start"), prop("number", "set: where bar 1 begins, seconds (default 0)")},
                    {QStringLiteral("beats_per_bar"), prop("integer", "set: beats in a bar (default 4)")},
-                   {QStringLiteral("points"), prop("array", "set: every point, [{time (seconds), bpm, ramp (to the next point)}]")}},
+                   {QStringLiteral("points"), prop("array", "set: every point, [{time (seconds), bpm, ramp (to the next point)}]")},
+                   {QStringLiteral("follow"), prop("boolean", "set: the events follow tempo changes, keeping their beats (they move, and their ends with them)")}},
                   {QStringLiteral("action")}));
     t.append(tool("get_frame", "The picture at a time (default: the cursor), as an image, with the effects.",
                   {{QStringLiteral("time"), prop("number", "Seconds")},
@@ -2940,7 +2942,7 @@ QJsonObject McpServer::ToolCall::tool_tempo_map()
         QJsonArray points;
         for (const TempoPoint& p : m.points)
             points.append(QJsonObject{{QStringLiteral("time"), sec(p.time)}, {QStringLiteral("bpm"), p.bpm}, {QStringLiteral("ramp"), p.ramp}});
-        QJsonObject out{{QStringLiteral("points"), points}, {QStringLiteral("beats_per_bar"), m.beatsPerBar}};
+        QJsonObject out{{QStringLiteral("points"), points}, {QStringLiteral("beats_per_bar"), m.beatsPerBar}, {QStringLiteral("follow"), m.follow}};
         if (!m.empty()) {
             const TimeUs at = has("at") ? us(num("at")) : w->m_timeline->cursorTime();
             out[QStringLiteral("at")] = QJsonObject{{QStringLiteral("time"), sec(at)}, {QStringLiteral("bpm"), m.bpmAt(at)},
@@ -2971,7 +2973,11 @@ QJsonObject McpServer::ToolCall::tool_tempo_map()
         }
         if (has("beats_per_bar"))
             tl.tempo.beatsPerBar = integer("beats_per_bar", 4);
+        if (has("follow"))
+            tl.tempo.follow = a.value(QStringLiteral("follow")).toBool();
         tl.tempo.tidy();
+        if (tl.tempo.follow)
+            ops::followTempo(tl, project->timeline().tempo, [this](int id) { return project->mediaLength(id); });
     } else if (action == QLatin1String("from_music")) {
         BeatSettings bs;
         bs.minBpm = 60;
@@ -2980,6 +2986,7 @@ QJsonObject McpServer::ToolCall::tool_tempo_map()
         TempoMap found = tempoFromBeats(scan.beats, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
         if (found.empty())
             return errorResult(QStringLiteral("no steady beat found (is there music on the timeline?)"));
+        found.follow = tl.tempo.follow;
         tl.tempo = found;
     } else {
         return errorResult(QStringLiteral("action: get, set, from_music or clear"));

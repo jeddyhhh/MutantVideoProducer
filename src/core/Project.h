@@ -379,6 +379,12 @@ public:
     void shareMediaPool(const MediaMap& media);
     const MediaMap& media() const { return m_media; }
     std::shared_ptr<const MediaItem> mediaItem(int id) const;
+    // How long a media file runs (0: a still, which can be any length, or none).
+    TimeUs mediaLength(int id) const
+    {
+        const auto m = mediaItem(id);
+        return m && !m->info.isStill ? m->info.duration : 0;
+    }
     // Adds probed media to the pool; returns its id.
     int addMedia(const MediaInfo& info);
     // While one of these lives, media changes are told (mediaChanged) once, when the last one ends: a hundred files

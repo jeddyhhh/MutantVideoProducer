@@ -126,13 +126,17 @@ QJsonObject TempoMap::toJson() const
             o[QStringLiteral("ramp")] = true;
         list.append(o);
     }
-    return {{QStringLiteral("points"), list}, {QStringLiteral("beatsPerBar"), beatsPerBar}};
+    QJsonObject o{{QStringLiteral("points"), list}, {QStringLiteral("beatsPerBar"), beatsPerBar}};
+    if (follow)
+        o[QStringLiteral("follow")] = true;
+    return o;
 }
 
 TempoMap TempoMap::fromJson(const QJsonObject& o)
 {
     TempoMap m;
     m.beatsPerBar = o[QStringLiteral("beatsPerBar")].toInt(4);
+    m.follow = o[QStringLiteral("follow")].toBool(false);
     for (const QJsonValue v : o[QStringLiteral("points")].toArray()) {
         TempoPoint p;
         p.time = std::max<TimeUs>(0, v[QStringLiteral("time")].toString().toLongLong());

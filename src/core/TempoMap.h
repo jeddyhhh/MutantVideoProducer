@@ -19,6 +19,7 @@ struct TempoPoint {
 struct TempoMap {
     std::vector<TempoPoint> points; // by time
     int beatsPerBar = 4;
+    bool follow = false; // the clips follow a change of tempo, keeping their beats (ops::followTempo)
 
     bool empty() const { return points.empty(); }
     // The tempo at a time (BPM); 0 with no points.

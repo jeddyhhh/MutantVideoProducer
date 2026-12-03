@@ -10,6 +10,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
   follow it, and a tempo lane above the tracks edits it (points held or ramping to the next, dragged, typed). Set it by
   hand, or Tempo From the Music makes it from the music's beat with its bars on the music's. Options > Grid > Tempo
   Map; saved with the project; `tempo_map` for plugins and AI Control.
+- **Clips Follow Tempo Changes**: with it on, a change of tempo keeps every event on its beats (they move, their ends
+  with them; no change of speed), and markers, regions and automation follow.
 
 - **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
   the Live picture, 30 times a second, with the mouse and keys, values kept between sessions, and the same sandbox.

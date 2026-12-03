@@ -1060,6 +1060,8 @@ bool MainWindow::setTempoDialog()
     }
     tl.tempo.beatsPerBar = bar->value();
     tl.tempo.tidy();
+    if (tl.tempo.follow)
+        ops::followTempo(tl, m_project->timeline().tempo, [this](int id) { return m_project->mediaLength(id); });
     m_project->applyEdit(tl, tr("Tempo"));
     return true;
 }
@@ -1092,6 +1094,7 @@ bool MainWindow::tempoFromMusic()
         return false;
     }
     Timeline edited = m_project->timeline();
+    found.follow = edited.tempo.follow; // (the music's tempo describes the edit: nothing moves for it)
     edited.tempo = found;
     m_project->applyEdit(edited, tr("Tempo From the Music"));
     statusBar()->showMessage(tr("Tempo map: %1 BPM to start, %2 tempo point(s), from %3 beats").arg(found.points.front().bpm, 0, 'f', 1)

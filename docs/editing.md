@@ -276,8 +276,14 @@ from one tempo to the next. It's saved with the project.
 - **Ruler in Bars and Beats** turns the bar numbers off (timecode again) without losing the map; **Clear Tempo Changes**
   keeps only the first tempo; **Remove the Tempo Map** takes it away.
 
-Events stay where they are in time when the tempo changes: the grid moves, not the edit. Plugins and AI Control read
-and set the map with the `tempo_map` command.
+**Clips Follow Tempo Changes** (Options > Grid > Tempo Map, saved with the project) puts the edit on the beat as well:
+when the tempo changes on the lane, by Set Tempo or by Clear Tempo Changes, every event keeps the beats its start and
+end were on. Events move, and grow or shrink at their ends (their files play on, or stop sooner: nothing speeds up or
+changes pitch; an event whose file runs out ends there). Grouped picture and sound stay together; markers, regions,
+track automation and track and output effect keyframes follow too; locked tracks stay where they are. Moving where bar
+1 starts, Tempo From the Music and Remove the Tempo Map never move anything (they describe the music, they don't change
+it). Off, events stay where they are in time and only the grid moves. Plugins and AI Control read and set the map with
+the `tempo_map` command (`follow` too).
 
 ## Envelopes
 

@@ -1,6 +1,7 @@
 #include "ui/TempoLane.h"
 
 #include "core/Project.h"
+#include "core/TimelineOps.h"
 #include "ui/Theme.h"
 #include "ui/TimelineWidget.h"
 
@@ -85,8 +86,11 @@ int TempoLane::pointAt(const QPointF& at) const
 void TempoLane::edit(const std::function<void(TempoMap&)>& change, const QString& what)
 {
     Timeline tl = m_project->timeline();
+    const TempoMap before = tl.tempo;
     change(tl.tempo);
     tl.tempo.tidy();
+    if (tl.tempo.follow) // (Clips Follow Tempo Changes: the events keep their beats)
+        ops::followTempo(tl, before, [this](int id) { return m_project->mediaLength(id); });
     if (tl.tempo != m_project->timeline().tempo)
         m_project->applyEdit(tl, what);
 }

@@ -1184,6 +1184,21 @@ void MainWindow::createActions()
         m_timeline->setRulerBars(on);
         QSettings().setValue(QStringLiteral("edit/rulerBars"), on);
     });
+    // (the project's: each event keeps its beats when the tempo changes)
+    QAction* follow = tempoMenu->addAction(tr("Clips Follow Tempo Changes"));
+    follow->setObjectName(QStringLiteral("tempoFollow"));
+    follow->setCheckable(true);
+    connect(follow, &QAction::triggered, this, [this](bool on) {
+        Timeline tl = m_project->timeline();
+        if (tl.tempo.follow != on) {
+            tl.tempo.follow = on;
+            m_project->applyEdit(tl, on ? tr("Clips Follow the Tempo") : tr("Clips Stay in Time"));
+        }
+    });
+    connect(tempoMenu, &QMenu::aboutToShow, this, [this, follow] {
+        follow->setChecked(m_project->timeline().tempo.follow);
+        follow->setEnabled(!m_project->timeline().tempo.empty());
+    });
     tempoMenu->addSeparator();
     // (a tempo map made: its lane shows, and events snap to its beats)
     auto tempoMade = [this, lane, grids] {
@@ -1202,9 +1217,12 @@ void MainWindow::createActions()
     });
     tempoMenu->addAction(tr("Clear Tempo Changes (Keep the First)"), this, [this] {
         Timeline tl = m_project->timeline();
-        if (tl.tempo.points.size() > 1) {
+        if (tl.tempo.points.size() > 1 || (!tl.tempo.empty() && tl.tempo.points.front().ramp)) {
+            const TempoMap before = tl.tempo;
             tl.tempo.points.resize(1);
             tl.tempo.points.front().ramp = false;
+            if (tl.tempo.follow)
+                ops::followTempo(tl, before, [this](int id) { return m_project->mediaLength(id); });
             m_project->applyEdit(tl, tr("Clear Tempo Changes"));
         }
     });

@@ -1000,4 +1000,59 @@ int replaceMedia(Timeline& tl, const MediaMap& media, const std::set<int>& ids, 
     return changed;
 }
 
+void followTempo(Timeline& tl, const TempoMap& before, const std::function<TimeUs(int mediaId)>& mediaLength)
+{
+    const TempoMap& after = tl.tempo;
+    if (before.empty() || after.empty())
+        return;
+    TempoMap moved = before; // (bar 1 moved, nothing else: the grid lined up again, the edit stays)
+    moved.points.front().time = after.points.front().time;
+    moved.follow = after.follow;
+    moved.beatsPerBar = after.beatsPerBar;
+    if (moved == after)
+        return;
+    auto f = [&](TimeUs t) { return std::max<TimeUs>(0, after.timeAtBeat(before.beatAt(t))); };
+    // (effects whose keyframes are in timeline time: a track's, the output's, the audio master's; racks' chains too)
+    std::function<void(EffectChain&)> keys = [&](EffectChain& chain) {
+        for (EffectInstance& fx : chain) {
+            for (auto& [name, value] : fx.params)
+                for (Keyframe& k : value.keys)
+                    k.time = f(k.time);
+            for (RackChain& rc : fx.chains)
+                keys(rc.effects);
+        }
+    };
+    keys(tl.outputEffects);
+    keys(tl.audioMasterEffects);
+    for (Track& track : tl.tracks) {
+        if (track.locked)
+            continue;
+        for (Clip& c : track.clips) {
+            const TimeUs start = f(c.start), end = f(c.end());
+            TimeUs length = std::max<TimeUs>(1000, end - start);
+            if (c.mediaId && c.loopLength <= 0 && mediaLength) // (a file runs out: the event ends with it)
+                if (const TimeUs file = mediaLength(c.mediaId); file > 0) {
+                    const double speed = std::max(0.05, c.speed);
+                    const TimeUs room = TimeUs(double(file - c.sourceIn) / speed);
+                    if (room > 0)
+                        length = std::min(length, room);
+                }
+            c.start = start;
+            c.length = length;
+        }
+        keys(track.effects);
+        for (Envelope* e : {&track.volume, &track.panEnvelope, &track.composite})
+            for (Keyframe& k : e->points)
+                k.time = f(k.time);
+    }
+    for (Marker& m : tl.markers) {
+        const TimeUs end = f(m.time + m.length);
+        m.time = f(m.time);
+        if (m.length > 0)
+            m.length = std::max<TimeUs>(1, end - m.time);
+    }
+    tl.sortClips();
+    tl.sortMarkers();
+}
+
 } // namespace ops
