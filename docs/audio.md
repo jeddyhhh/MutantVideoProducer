@@ -26,7 +26,7 @@ Setting, keyframing and grouping them works as for video: see [Effects](effects.
 | Chorus | Thickens the sound with slowly modulated copies. |
 | Flanger | A jet-plane sweep. |
 | Stereo Tools | Width, balance, channel swap, per-channel phase invert, mono. |
-| Noise Reduction | Removes steady background noise (hiss, hum, fans) with FFmpeg's FFT denoiser. |
+| Noise Reduction | Removes steady background noise (hiss, hum, fans). |
 | De-hum | Takes out mains hum: narrow notches at 50 or 60 Hz and its harmonics (up to 8), leaving the rest of the sound alone. Its picture in the device chain shows the notches. |
 | De-reverb | Dries out a voice recorded in an echoey room (a kitchen, a hall, a laptop's microphone across the room): after each sound, the room's ringing tail is turned down and the voice itself stays. Set **Reverb time** to how long the room rings (about 0.5 s for a small room, 2 s for a hall). **Most taken out** limits it, so very wet recordings don't sound hollow. |
 | De-click | Repairs clicks, pops and crackle (vinyl, mouth clicks, digital glitches): short bursts are found and filled in from the sound either side (FFmpeg's de-click). **Repair clipping too** also rebuilds clipped peaks. |
@@ -121,11 +121,12 @@ Saving your own presets is described under [Effects](effects.md#presets).
 2. Click **Choose Plugin** (later **Change Plugin**) on the device. It lists the plugins installed in
    `C:\Program Files\Common Files\VST3` and your own `Programs\Common\VST3` folder.
    Shell plugins that hold several (such as Waves) ask which one.
-3. The plugin's own window opens; **Open Plugin Window** on the device shows it again. What you change there is saved
-   with the project and can be undone.
+3. The plugin's own window opens; **Open Plugin Window** on the device shows it again. It is the copy that plays, so its
+   meters move and what you change is heard at once. What you change there is saved with the project and can be undone.
 4. **Dry / wet** mixes the plugin with the sound before it.
 
-Every mixer and the render play the plugin the same way.
+Every mixer and the render play the plugin the same way. A plugin loads without holding up the program: playback
+carries on with the sound unchanged until it's ready.
 
 ## The Audio Mixer
 

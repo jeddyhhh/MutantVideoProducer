@@ -4,27 +4,27 @@ Every video effect in the **Video FX** list (in the **Effects** tab), by folder.
 effects, see [Effects](effects.md). Every number can be keyframed, and every effect can be
 limited to part of the picture with a [mask](effects.md#masks).
 
-## Color
+## Colour
 
 | Effect | What it does |
 |---|---|
 | Brightness and Contrast | Raises or lowers brightness, and stretches or flattens contrast. |
 | Levels | Remaps the input black and white points and gamma to an output range. |
 | Hue, Saturation and Lightness | Rotates hues, boosts or reduces saturation, lightens or darkens. |
-| Color Balance | Shifts red, green and blue separately in the shadows, midtones and highlights. |
+| Colour Balance | Shifts red, green and blue separately in the shadows, midtones and highlights. |
 | Curves | Raises or lowers the shadows, darks, midtones, lights and highlights (a smooth curve through them), then shapes red, green and blue separately. An S-curve adds contrast; lifting the shadows gives a faded film look. |
-| Color Wheels (Lift / Gamma / Gain) | Grading in three ranges: Lift moves the shadows, Gamma the midtones, Gain the highlights. Each has a brightness and a colour push (a direction on the wheel and how far). |
+| Colour Wheels (Lift / Gamma / Gain) | Grading in three ranges: Lift moves the shadows, Gamma the midtones, Gain the highlights. Each has a brightness and a colour push (a direction on the wheel and how far). |
 | LUT (.cube) | Applies a 3D (or 1D) lookup table from a `.cube` file: DaVinci Resolve, Premiere, LUT packs, or a camera's log-to-Rec.709 LUT. **Browse** picks the file; **Strength** mixes it with the original. |
 | Black and White | Greyscale. |
 | Sepia | Old-photo brown toning. |
-| Color Tint | Colours the picture with one tint. |
+| Colour Tint | Colours the picture with one tint. |
 | Invert | Photographic negative. |
 | Posterize | Reduces each channel to a few levels. |
 | White Balance and Auto Colour | Each channel's black and white points, then a neutral colour made grey. Set by **Auto Colour** (right-click a video event > **Effects**, or **Tools > Auto Colour**), its **Auto** button, or **Pick Neutral**: then click something on the preview that should be grey or white. **Amount** tones it down. |
 
 **Grading presets**: *S-Curve Contrast*, *Faded Film*, *Cross Process*, *Bright and Airy* (Curves);
-*Teal and Orange*, *Warm Sunset*, *Cool Moonlight*, *Matrix Green* (Color Wheels); and the chains
-*Blockbuster Grade* and *Vintage Film*. Curves, Color Wheels and LUT give the same result on the
+*Teal and Orange*, *Warm Sunset*, *Cool Moonlight*, *Matrix Green* (Colour Wheels); and the chains
+*Blockbuster Grade* and *Vintage Film*. Curves, Colour Wheels and LUT give the same result on the
 GPU and the CPU.
 
 ## Blur & Sharpen
@@ -67,8 +67,8 @@ screen. It works on events, tracks and the Live tab.
     softness** shape its edge.
   - **Quality (video matting)** (RobustVideoMatting): a finer matte that follows hair and fine edges
     and stays steady on video by itself. Slower.
-- **Background**: Transparent (tracks below show through), Blurred (**Background blur**), Color
-  (**Background color**), or Show mask.
+- **Background**: Transparent (tracks below show through), Blurred (**Background blur**), Colour
+  (**Background colour**), or Show mask.
 - **Steady (less flicker)**: smooths the mask over time.
 - **Remove the person instead**: keeps the background and removes the people.
 
@@ -212,7 +212,7 @@ the steps with a pattern of dots.
 | Trails / Echo | Each frame leaves a fading trail: light painting, motion echo, neon or dark trails. |
 | Video Feedback | The previous output, zoomed, rotated and hue-shifted, under the picture: infinite tunnels. |
 | Slit Scan / Time Displacement | Each line comes from a different moment: moving things stretch through time. |
-| Psychedelic Colors | Cycling rainbow hues that shift with brightness and position. |
+| Psychedelic Colours | Cycling rainbow hues that shift with brightness and position. |
 | Thermal / Gradient Map | Maps brightness to a gradient: thermal camera, night vision, infrared, acid. |
 | Solarize | Inverts the tones above a threshold. |
 
@@ -249,7 +249,7 @@ while playing:
 - **Vectorscope**: hue and saturation, with the 75% colour-bar targets and the skin tone line.
 - **Histogram**.
 
-Use the *Color bars (SMPTE)* generator to check them: each bar lands on its vectorscope target.
+Use the *Colour bars (SMPTE)* generator to check them: each bar lands on its vectorscope target.
 
 ## Try it
 

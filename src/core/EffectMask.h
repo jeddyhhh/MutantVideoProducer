@@ -32,7 +32,8 @@ struct EffectMask {
     bool animate = false;        // freehand: dragging a point keys it
     std::vector<QPointF> points; // freehand: the points, pixels
     QPainterPath outline;        // freehand: the shape, pixels
-    QImage alpha;                // freehand: coverage (alpha), feathered, layer-sized
+    QImage alpha;                // freehand: coverage (alpha), feathered, layer-sized (the same image while the shape stays)
+    QRect box;                   // freehand: where the coverage can be more than 0
     bool active() const { return shape != 0; }
 };
 // Freehand point i of n in the mask's own frame (its value, or on a circle).

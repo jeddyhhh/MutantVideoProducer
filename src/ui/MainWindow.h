@@ -277,6 +277,7 @@ private:
     QAction* m_clickJumpAction = nullptr; // a click while playing: jump there (on) or set the start point (off)
     QTextBrowser* m_helpBrowser = nullptr; // in the Help window, made when first shown
     QAction* m_snapAction = nullptr;
+    QAction* m_tempoAction = nullptr; // Enable Tempo Map (the project's)
     QAction* m_playAction = nullptr;
     QLabel* m_rendererLabel = nullptr;
     QMenu* m_guidesMenu = nullptr; // View > Guides and the preview bar's Guides button
@@ -303,7 +304,7 @@ private:
     void updateLiveWatched();                        // Live renders while a canvas (in a tab or a window) shows it
     class TempoLane* m_tempoLane = nullptr;          // above the tracks (Options > Grid > Tempo Map)
     bool setTempoDialog();                           // Options > Grid > Tempo Map > Set Tempo... (false: cancelled)
-    bool tempoFromMusic();                           // ... > Tempo From the Music (false: none found / cancelled)
+    bool tempoFromMusic(int clipId = 0);             // ... > Tempo From the Music, or one audio event's (false: none found / cancelled)
     QHash<QString, QWidget*> m_pluginWindows;        // popped-out plugin tabs' windows, by plugin id
     void showPluginManager();                        // Tools > Plugins > Manage Plugins: each plugin on or off
     QString runPlugin(const plugins::Plugin& plugin, int command, const QJsonObject& args, const plugins::Access& access, QStringList* log);

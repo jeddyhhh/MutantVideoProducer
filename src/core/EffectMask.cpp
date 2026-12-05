@@ -3,9 +3,15 @@
 #include "core/ImageOps.h"
 #include "core/Parallel.h"
 
+#include <QDataStream>
+#include <QIODevice>
 #include <QPainter>
 #include <QPainterPath>
 
+#include <cmath>
+#include <cstring>
+#include <list>
+#include <mutex>
 #include <numbers>
 
 namespace {
@@ -117,16 +123,64 @@ EffectMask effectMask(const ParamMap& params, TimeUs t, QSize size)
                 path.lineTo(m.points[size_t(i)]);
             path.closeSubpath();
         }
+        m.outline = path;
+        // A shape made recently (a mask that stays still) is used again, not drawn again.
+        // ponytail: a 64 MB LRU of whole-layer coverages, shared by all threads.
+        struct Made {
+            QByteArray key;
+            QImage alpha;
+            QRect box;
+        };
+        static std::mutex madeMutex;
+        static std::list<Made> made;
+        QByteArray key;
+        {
+            QDataStream out(&key, QIODevice::WriteOnly);
+            out << size << m.feather << p.flag(QStringLiteral("mask.smooth"));
+            for (const QPointF& q : m.points)
+                out << q;
+        }
+        {
+            std::lock_guard lock(madeMutex);
+            for (auto it = made.begin(); it != made.end(); ++it)
+                if (it->key == key) {
+                    made.splice(made.begin(), made, it);
+                    m.alpha = it->alpha;
+                    m.box = it->box;
+                    return m;
+                }
+        }
         m.alpha = QImage(size, QImage::Format_ARGB32_Premultiplied);
         m.alpha.fill(Qt::transparent);
-        {
-            QPainter painter(&m.alpha);
-            painter.setRenderHint(QPainter::Antialiasing, true);
-            painter.fillPath(path, Qt::white);
+        // Painted and softened only round the shape (out to where the blur can reach): the rest of the layer stays
+        // clear either way, and a small shape on a big picture (a picture in picture) isn't blurred frame-wide every frame.
+        // (The blur is three box passes of radius at most sigma + 1 each, so a margin of 3 sigma + 4 keeps its edges
+        // clear: the same result as blurring the whole layer.)
+        const double sigma = m.feather > 0.5f ? m.feather / 2.5 : 0.0;
+        const int pad = int(std::ceil(3 * sigma)) + 4;
+        const QRect box = path.boundingRect().toAlignedRect().adjusted(-pad, -pad, pad, pad) & m.alpha.rect();
+        m.box = box;
+        if (!box.isEmpty()) {
+            QImage part(box.size(), QImage::Format_ARGB32_Premultiplied);
+            part.fill(Qt::transparent);
+            {
+                QPainter painter(&part);
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.translate(-box.topLeft());
+                painter.fillPath(path, Qt::white);
+            }
+            if (sigma > 0) // the soft edge across the outline, about as wide as the feather
+                imageops::gaussianBlur(part, sigma, sigma);
+            for (int y = 0; y < box.height(); ++y)
+                std::memcpy(m.alpha.scanLine(box.top() + y) + box.left() * 4, part.constScanLine(y), size_t(box.width()) * 4);
         }
-        m.outline = path;
-        if (m.feather > 0.5f) // the soft edge across the outline, about as wide as the feather
-            imageops::gaussianBlur(m.alpha, m.feather / 2.5, m.feather / 2.5);
+        std::lock_guard lock(madeMutex);
+        made.push_front({key, m.alpha, m.box});
+        qint64 bytes = 0;
+        for (auto it = made.begin(); it != made.end();) {
+            bytes += it->alpha.sizeInBytes();
+            it = bytes > (64ll << 20) && it != made.begin() ? made.erase(it) : std::next(it);
+        }
     }
     return m;
 }

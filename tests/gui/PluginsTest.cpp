@@ -4,6 +4,7 @@
 #include "core/Vst3Host.h"
 #include "core/Project.h"
 #include "ui/MainWindow.h"
+#include "engine/PlaybackEngine.h"
 #include "ui/McpServer.h"
 #include "ui/Plugins.h"
 #include "ui/TimelineWidget.h"
@@ -12,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QLabel>
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
@@ -598,6 +600,69 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
 
     {   // The tempo map: set through the command (as a plugin or AI Control would), the grid snaps to its beats, the lane shows it.
         fresh();
+        {   // Enable Tempo Map is the switch: a new project has none; on makes one (120 BPM from 0) and shows its lane.
+            auto* toggle = findChild<QAction*>(QStringLiteral("tempoEnabled"));
+            auto* lane = findChild<QWidget*>(QStringLiteral("tempoLane"));
+            const bool none = toggle && !toggle->isChecked() && m_project->timeline().tempo.empty() && lane && !lane->isVisibleTo(this);
+            if (toggle)
+                toggle->trigger();
+            const TempoMap made = m_project->timeline().tempo;
+            const bool shown = lane && lane->isVisibleTo(this) && toggle->isChecked();
+            // The beat lamp next to it flashes on the beats while the timeline plays (the 1 of the bar its own colour), not stopped.
+            auto* dot = findChild<QLabel*>(QStringLiteral("tempoBeat"));
+            const QString idle = dot ? dot->styleSheet() : QString();
+            QStringList flashes;
+            QString seen = idle;
+            const QMetaObject::Connection watch = connect(m_engine, &PlaybackEngine::positionChanged, this, [&](TimeUs) {
+                if (dot && dot->styleSheet() != seen && (seen = dot->styleSheet()) != idle)
+                    flashes << seen;
+            });
+            seekTo(0);
+            togglePlay();
+            QElapsedTimer played;
+            played.start();
+            while (played.elapsed() < 2300) // (past bar 2, at 2 s)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            stopPlayback(false);
+            const int lit = int(flashes.size());
+            QStringList kinds = flashes;
+            kinds.removeDuplicates();
+            const bool twoColours = kinds.size() == 2;
+            played.restart();
+            while (played.elapsed() < 300)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            const bool quiet = dot && dot->styleSheet() == idle && flashes.size() == lit;
+            disconnect(watch);
+            // Tempo Map > A Bar Starts at the Cursor: bar 1 moves onto the beat nearest the cursor (1.5 s), undoable.
+            m_timeline->setCursorTime(TimeUs(1.52 * kUsPerSecond));
+            if (auto* barHere = findChild<QAction*>(QStringLiteral("barStartsAtCursor")))
+                barHere->trigger();
+            const TimeUs barAt = m_project->timeline().tempo.points.front().time;
+            // Again further on (5.02 s): a second downbeat of its own, bar 1 left where it is.
+            m_timeline->setCursorTime(TimeUs(5.02 * kUsPerSecond));
+            if (auto* barHere = findChild<QAction*>(QStringLiteral("barStartsAtCursor")))
+                barHere->trigger();
+            const TempoMap twice = m_project->timeline().tempo;
+            m_project->undoStack()->undo();
+            m_project->undoStack()->undo();
+            check(barAt == TimeUs(1.5 * kUsPerSecond) && twice.points.size() == 2 && twice.points[0].time == barAt && twice.points[1].bar
+                      && twice.points[1].time == 5 * kUsPerSecond && m_project->timeline().tempo.points.size() == 1
+                      && m_project->timeline().tempo.points.front().time == 0,
+                  QStringLiteral("A Bar Starts at the Cursor puts bar 1 on the nearest beat (%1 s); further on it adds a downbeat of its own; undo takes both back")
+                      .arg(double(barAt) / kUsPerSecond));
+            check(dot && lit >= 4 && lit <= 6 && twoColours && quiet,
+                  QStringLiteral("the beat lamp by Enable Tempo Map flashes on the beats while playing (%1 in 2.3 s at 120 BPM), the 1 in its own colour, "
+                                 "and stays dark stopped").arg(lit));
+            if (toggle)
+                toggle->trigger();
+            const bool hidden = lane && !lane->isVisibleTo(this) && m_project->timeline().tempo.points == made.points;
+            m_project->undoStack()->undo();
+            m_project->undoStack()->undo();
+            check(none && made.points.size() == 1 && made.points.front().time == 0 && made.points.front().bpm == 120 && shown && hidden
+                      && m_project->timeline().tempo.empty(),
+                  QStringLiteral("Enable Tempo Map: a new project has none; on makes one at 120 BPM and shows its lane, off hides it and "
+                                 "keeps the map, undo takes it away"));
+        }
         const QJsonObject set = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("set")},
                                                                   {QStringLiteral("points"), QJsonArray{QJsonObject{{QStringLiteral("time"), 1.0}, {QStringLiteral("bpm"), 120}, {QStringLiteral("ramp"), true}},
                                                                                                         QJsonObject{{QStringLiteral("time"), 3.0}, {QStringLiteral("bpm"), 240}}}},
@@ -606,6 +671,23 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
         m_timeline->setSnapping(true);
         // (beat 6 is at 3 s: 2 s ramping from 120 to 240 is 6 beats; a time just off it snaps onto it)
         const TimeUs snappedTo = m_timeline->snapped(3 * kUsPerSecond + kUsPerSecond / 100, Qt::NoModifier);
+        {   // Enable Tempo Map off: the map is kept, the grid ignores it (the plain beat grid), the lane hides; on again, undone.
+            auto* toggle = findChild<QAction*>(QStringLiteral("tempoEnabled"));
+            const bool shown = toggle && toggle->isEnabled() && toggle->isChecked();
+            const bool fresh = !m_project->timeline().tempo.off;
+            const TimeUs beat1 = m_project->timeline().tempo.timeAtBeat(1); // (1.449 s, in the ramp: off any steady grid)
+            const TimeUs onSnap = m_timeline->snapped(beat1 + kUsPerSecond / 200, Qt::NoModifier);
+            if (toggle)
+                toggle->trigger();
+            const TimeUs offSnap = m_timeline->snapped(beat1 + kUsPerSecond / 200, Qt::NoModifier);
+            const bool off = toggle && !toggle->isChecked() && m_project->timeline().tempo.off && m_project->timeline().tempo.points.size() == 2;
+            const QJsonObject got = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("get")}});
+            m_project->undoStack()->undo();
+            check(fresh && shown && off && onSnap == beat1 && offSnap != beat1 && !got[QStringLiteral("enabled")].toBool() && toggle->isChecked()
+                      && !m_project->timeline().tempo.off,
+                  QStringLiteral("Enable Tempo Map: off keeps the map but the grid stops following it (snaps to %1 s), and undo turns it on")
+                      .arg(double(offSnap) / kUsPerSecond));
+        }
         const QJsonObject at = call(QStringLiteral("tempo_map"), {{QStringLiteral("action"), QStringLiteral("get")}, {QStringLiteral("at"), 3.0}})[QStringLiteral("at")].toObject();
         auto* lane = findChild<QWidget*>(QStringLiteral("tempoLane"));
         if (lane)
@@ -637,6 +719,38 @@ void MainWindow::runPluginsTest(const std::function<void(bool, const QString&)>&
                   && at[QStringLiteral("bar_beat")].toString() == QLatin1String("3.1") && !drawn.isNull() && cleared[QStringLiteral("points")].toArray().isEmpty(),
               QStringLiteral("tempo map: set with a ramp, the grid snaps to its beat at 3 s (%1), bar.beat %2, the lane draws, cleared")
                   .arg(double(snappedTo) / kUsPerSecond).arg(at[QStringLiteral("bar_beat")].toString()));
+    }
+
+    {   // Right-click an audio event > Tempo From This Music: the map from that event alone (a 128 BPM click track at 3 s).
+        fresh();
+        const int rate = 48000, seconds = 20;
+        QByteArray pcm(rate * seconds * 2, 0);
+        auto* s = reinterpret_cast<qint16*>(pcm.data());
+        for (int beat = 0; beat * 60.0 / 128 < seconds - 1; ++beat) {
+            const int at = int((0.5 + beat * 60.0 / 128) * rate);
+            for (int i = 0; i < rate / 50 && at + i < rate * seconds; ++i) // (a 20 ms burst, louder on the bar)
+                s[at + i] = qint16((beat % 4 ? 9000 : 20000) * std::sin(i * 0.6) * (1.0 - double(i) / (rate / 50)));
+        }
+        auto le = [](quint32 v, int n) { QByteArray b; for (int i = 0; i < n; ++i) b.append(char((v >> (8 * i)) & 0xff)); return b; };
+        QByteArray wav = "RIFF" + le(36 + pcm.size(), 4) + "WAVEfmt " + le(16, 4) + le(1, 2) + le(1, 2) + le(rate, 4) + le(rate * 2, 4)
+                         + le(2, 2) + le(16, 2) + "data" + le(pcm.size(), 4) + pcm;
+        const QString clicks = work.filePath(QStringLiteral("plugins/clicks-128.wav"));
+        QFile f(clicks);
+        const bool written = f.open(QIODevice::WriteOnly) && f.write(wav) == wav.size();
+        f.close();
+        importFiles({clicks}, 3 * kUsPerSecond, -1, true);
+        int clipId = 0;
+        for (const Track& t : m_project->timeline().tracks)
+            for (const Clip& c : t.clips)
+                if (t.type == TrackType::Audio && c.start == 3 * kUsPerSecond)
+                    clipId = c.id;
+        const bool found = clipId && tempoFromMusic(clipId);
+        const TempoMap map = m_project->timeline().tempo;
+        const double bpm = map.empty() ? 0 : map.points.front().bpm, bar1 = map.empty() ? 0 : double(map.points.front().time) / kUsPerSecond;
+        check(written && found && map.active() && std::abs(bpm - 128) < 1 && std::abs(bar1 - 3.5) < 0.03,
+              QStringLiteral("Tempo From This Music (an audio event's right-click): %1 BPM, bar 1 at %2 s (128 from 3.5 s)")
+                  .arg(bpm, 0, 'f', 2).arg(bar1, 0, 'f', 3));
+        m_project->undoStack()->undo();
     }
 
     // ---- The sandbox, with a plugin of the test's own in the plugins folder ----

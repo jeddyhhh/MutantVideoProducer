@@ -23,6 +23,9 @@ QStringList vst3InstalledPlugins();
 // The audio effect classes in a plugin file (a shell such as Waves' has many).
 QStringList vst3EffectClasses(const QString& path, QString* error = nullptr);
 
+// Threads: VST3 plugins are made, started, given their state and shown on the main (GUI) thread; the audio threads
+// only process. Processing, the state and the editor's edits share one lock: an audio thread only tries it (a block
+// goes through unchanged while the main thread holds it), the main thread waits for it (a block at most).
 class Vst3Plugin {
 public:
     ~Vst3Plugin();
@@ -46,6 +49,12 @@ public:
     // Delivers the editor's changes since the last call to the processor
     // (so state() has them); false if there were none.
     bool flushEdits();
+    // The values the plugin reported while processing (its meters) to its editor (GUI thread).
+    void deliverOutputs();
+    // The state (base64) it was last given or saved with: the same one isn't set again. Thread-safe.
+    QString knownState() const;
+    void setKnownState(const QString& state);
+    double preparedRate() const; // the sample rate of the last prepare(), 0 before
 
     struct Impl;
 
@@ -56,3 +65,19 @@ private:
 
 // The a_vst3 effect's processor (AudioEffects.cpp).
 std::unique_ptr<AudioProcessor> createVst3Processor();
+
+namespace vst3 {
+// The thread that plays the editor's sound (the playback engine's) marks itself: its plugins are the ones the
+// plugin windows show, and it never waits for one to load (the sound goes through until it's ready).
+void setRealtimeThread(bool on);
+bool isRealtimeThread();
+// Runs `fn` on the main thread: at once when called there (or with no application), else queued.
+void onMainThread(std::function<void()> fn);
+// The plugin playing effect `effectId` of the editor's project `session` (made by the playback engine, or by its
+// window first): its window shows that one, so its meters move and what is changed there is heard at once.
+std::shared_ptr<Vst3Plugin> livePlugin(const void* session, int effectId, const QString& path, const QString& className);
+// Made on the main thread, prepared and with `state` (base64) set: the editor's own one for that effect.
+std::shared_ptr<Vst3Plugin> makeLivePlugin(const void* session, int effectId, const QString& path, const QString& className,
+                                           const QString& state, QString* error = nullptr);
+void setLivePlugin(const void* session, int effectId, const QString& path, const QString& className, std::shared_ptr<Vst3Plugin> p);
+} // namespace vst3

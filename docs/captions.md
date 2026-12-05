@@ -71,10 +71,10 @@ undo removes the timeline edit but leaves generated media available in Project M
 
 ### RVC conversion
 
-The **RVC Conversion** tab optionally converts Kokoro speech into an imported RVC
+The **Voice Conversion** tab optionally converts Kokoro speech into an imported RVC
 voice. RVC is a voice converter, so it still needs Kokoro to speak the caption text.
 
-Install **RVC Conversion** through **Tools > AI Components...**. The app downloads
+Install **Voice Conversion (RVC)** through **Tools > AI Components...**. The app downloads
 the RVC dependencies and private runtime from upstream sources, with CPU/CUDA choices; no separate
 software installation is needed. **Download RVC Support Models** fetches the shared
 HuBERT/ContentVec and RMVPE models (370 MB total) once, verifying their SHA-256

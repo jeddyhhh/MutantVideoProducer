@@ -4,7 +4,7 @@ Animation is its own clip type, with a general 2D animation engine; Graphics Ove
 
 ## Using the composer
 
-Choose **Insert > Animation**, or drag a preset from the Generators / Animation category (**Blank Animation** or an example) onto the timeline. Select it and choose **Compose Animation…** in Properties. The [animated short tutorial](tutorials/17-animated-short.md) builds a talking character from scratch.
+Choose **Insert > Animation**, or drag a preset from the Generators / Animation category (**Blank Animation** or an example) onto the timeline. Select it and choose **Compose Animation...** in Properties. The [animated short tutorial](tutorials/17-animated-short.md) builds a talking character from scratch.
 
 The composer has two modes, switched at its top: **Director** (write the scene, the quickest way) and **Expert** (every
 layer and setting). It opens in the one you used last.
@@ -205,7 +205,7 @@ over its box at each of its `times` (event-local seconds), and on each beat of a
 
 ## Layout and brand workflow
 
-The composer toolbar provides **Snap**, **Arrange**, **Lock**, **Unlock** and **Brand kit…**.
+The composer toolbar provides **Snap**, **Arrange**, **Lock**, **Unlock** and **Brand kit...**.
 
 - Select several layers in the list, or Shift-click on the canvas. Moves keep the selection together. Snap uses canvas edges/centre, 5% safe margins and other visible layer edges/centres; orange guides show the match. Hold Alt to bypass snapping. Focus the canvas and use arrow keys to nudge, or Shift+arrows for ten preview pixels.
 - Arrange against **Canvas**, **Safe margins** or **Selection**. Align left/right/top/bottom or either centre; distribute three or more layers with equal gaps. Selection distribution retains the outside bounds. Transformed parents and the scene camera are accounted for. Select a group or its children, not both.

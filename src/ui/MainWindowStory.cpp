@@ -84,7 +84,7 @@ void MainWindow::directorsDice()
     auto selection = m_timeline->selection();
     if (selection.empty()) {
         QMessageBox::information(this, tr("Director's Dice"),
-                                 tr("Select footage or image clips to vary. Their sound and timing remain intact."));
+                                 tr("Select footage or image events to vary. Their sound and timing remain intact."));
         return;
     }
     const TimeUs originalCursor = m_timeline->cursorTime();

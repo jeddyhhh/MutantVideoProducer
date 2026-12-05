@@ -390,7 +390,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("brightness_contrast");
     d.name = QStringLiteral("Brightness and Contrast");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Raise or lower brightness and stretch or flatten contrast.");
     d.params = {num("brightness", "Brightness", -1, 1, 0), num("contrast", "Contrast", -1, 1, 0),
                 num("center", "Contrast center", 0, 1, 0.5)};
@@ -408,7 +408,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("levels");
     d.name = QStringLiteral("Levels");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Remap input black/white points and gamma to an output range.");
     d.params = {num("inBlack", "Input black", 0, 1, 0, 3), num("inWhite", "Input white", 0, 1, 1, 3),
                 num("gamma", "Gamma", 0.1, 10, 1, 2), num("outBlack", "Output black", 0, 1, 0, 3),
@@ -430,7 +430,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("white_balance");
     d.name = QStringLiteral("White Balance and Auto Colour");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Each channel's black and white points, then the neutral colour made grey (white balance). "
                                    "Set by Auto Colour (an event's right-click menu, Tools), or pick the neutral on the preview.");
     d.params = {color("neutral", "Neutral (made grey)", 0x808080),
@@ -466,7 +466,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("hsl");
     d.name = QStringLiteral("Hue, Saturation and Lightness");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Rotate hues, boost or reduce saturation, lighten or darken.");
     d.params = {num("hue", "Hue", -180, 180, 0, 1, "°"), num("saturation", "Saturation", -1, 1, 0),
                 num("lightness", "Lightness", -1, 1, 0)};
@@ -483,8 +483,8 @@ std::vector<EffectDef> buildEffects()
 
     d = {};
     d.id = QStringLiteral("color_balance");
-    d.name = QStringLiteral("Color Balance");
-    d.category = QStringLiteral("Color");
+    d.name = QStringLiteral("Colour Balance");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Shift red, green and blue separately in shadows, midtones and highlights.");
     for (const char* range : {"shadows", "midtones", "highlights"})
         for (const char* ch : {"Red", "Green", "Blue"}) {
@@ -516,7 +516,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("curves");
     d.name = QStringLiteral("Curves");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral(
         "Tone curves: raise or lower the shadows, darks, midtones, lights and highlights of the whole picture "
         "(a smooth curve through them), then shape red, green and blue separately. An S-curve (darks down, "
@@ -555,8 +555,8 @@ std::vector<EffectDef> buildEffects()
 
     d = {};
     d.id = QStringLiteral("color_match");
-    d.name = QStringLiteral("Color Match");
-    d.category = QStringLiteral("Color");
+    d.name = QStringLiteral("Colour Match");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral(
         "Gives the event the colours of another shot: Tools > Match Colour to the Cursor Frame sets its red, green and blue "
         "curves from the two pictures. Amount mixes it with the picture as it was.");
@@ -588,8 +588,8 @@ std::vector<EffectDef> buildEffects()
 
     d = {};
     d.id = QStringLiteral("color_wheels");
-    d.name = QStringLiteral("Color Wheels (Lift / Gamma / Gain)");
-    d.category = QStringLiteral("Color");
+    d.name = QStringLiteral("Colour Wheels (Lift / Gamma / Gain)");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral(
         "Colour grading in three ranges: Lift moves the shadows, Gamma the midtones, Gain the highlights. Each has a "
         "brightness and a colour push (its direction on the colour wheel, and how far). Example: Lift towards teal "
@@ -635,7 +635,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("lut_cube");
     d.name = QStringLiteral("LUT (.cube)");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral(
         "Applies a 3D colour lookup table from a .cube file (from DaVinci Resolve, Premiere, LUT packs, camera "
         "makers' log-to-Rec.709 LUTs...). Strength mixes it with the original picture.");
@@ -657,7 +657,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("black_white");
     d.name = QStringLiteral("Black and White");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Desaturate to greyscale.");
     d.params = {num("amount", "Amount", 0, 1, 1)};
     d.colorMatrix = [](const Params& p, ColorMatrix& out) {
@@ -673,7 +673,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("sepia");
     d.name = QStringLiteral("Sepia");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Old-photo brown toning.");
     d.params = {num("amount", "Amount", 0, 1, 1)};
     d.colorMatrix = [](const Params& p, ColorMatrix& out) {
@@ -689,10 +689,10 @@ std::vector<EffectDef> buildEffects()
 
     d = {};
     d.id = QStringLiteral("tint");
-    d.name = QStringLiteral("Color Tint");
-    d.category = QStringLiteral("Color");
+    d.name = QStringLiteral("Colour Tint");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Colourise the picture with a single tint colour.");
-    d.params = {color("color", "Tint color", 0xff9a3c), num("amount", "Amount", 0, 1, 0.5)};
+    d.params = {color("color", "Tint colour", 0xff9a3c), num("amount", "Amount", 0, 1, 0.5)};
     d.colorMatrix = [](const Params& p, ColorMatrix& out) {
         const float a = float(p.num(QStringLiteral("amount")));
         const QColor c = p.color(QStringLiteral("color"));
@@ -710,7 +710,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("invert");
     d.name = QStringLiteral("Invert");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Photographic negative.");
     d.params = {num("amount", "Amount", 0, 1, 1)};
     d.luts = [](const Params& p, ChannelLuts& l) {
@@ -725,7 +725,7 @@ std::vector<EffectDef> buildEffects()
     d = {};
     d.id = QStringLiteral("posterize");
     d.name = QStringLiteral("Posterize");
-    d.category = QStringLiteral("Color");
+    d.category = QStringLiteral("Colour");
     d.description = QStringLiteral("Reduce each channel to a few levels.");
     d.params = {num("levels", "Levels", 2, 64, 6, 0)};
     d.luts = [](const Params& p, ChannelLuts& l) {
@@ -801,7 +801,7 @@ std::vector<EffectDef> buildEffects()
     d.name = QStringLiteral("Chroma Keyer");
     d.category = QStringLiteral("Keying & Compositing");
     d.description = QStringLiteral("Makes a colour (green/blue screen) transparent so lower tracks show through.");
-    d.params = {color("key", "Key color", 0x00ff00), num("tolerance", "Tolerance", 0, 1, 0.3), num("softness", "Softness", 0, 1, 0.15),
+    d.params = {color("key", "Key colour", 0x00ff00), num("tolerance", "Tolerance", 0, 1, 0.3), num("softness", "Softness", 0, 1, 0.15),
                 num("spill", "Spill suppression", 0, 1, 0.6), flag("showMask", "Show mask only", false)};
     d.apply = [](QImage& img, const Params& p, const RenderContext&, std::unique_ptr<EffectState>&) { applyChromaKey(img, p); };
     add(d);
@@ -822,7 +822,7 @@ std::vector<EffectDef> buildEffects()
                 num("cropBottom", "Crop bottom", 0, 0.49, 0, 3),
                 num("opacity", "Opacity", 0, 1, 1),
                 num("border", "Border width", 0, 100, 0, 1, " px"),
-                color("borderColor", "Border color", 0xffffff)};
+                color("borderColor", "Border colour", 0xffffff)};
     d.params.front().logScale = true;
     d.apply = [](QImage& img, const Params& p, const RenderContext& ctx, std::unique_ptr<EffectState>&) { applyTransform(img, p, ctx); };
     add(d);

@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -143,7 +144,7 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     }
     top->addRow(tr("Format:"), m_muxer);
     m_muxerOptions = new QLineEdit;
-    m_muxerOptions->setPlaceholderText(tr("FFmpeg format options, e.g. hls_time=6"));
+    m_muxerOptions->setPlaceholderText(tr("Advanced: extra settings for the file format, e.g. hls_time=6"));
     top->addRow(tr("Format options:"), m_muxerOptions);
     layout->addLayout(top);
 
@@ -179,19 +180,19 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     m_quality = new QSpinBox;
     m_quality->setRange(-1, 63);
     m_quality->setSpecialValueText(tr("Encoder default"));
-    m_quality->setToolTip(tr("Constant quality: CRF for x264/x265/VP9/AV1 (lower = better), "
-                             "q-scale 1-31 for MPEG-family codecs"));
-    vf->addRow(tr("Quality (CRF / q):"), m_quality);
+    m_quality->setToolTip(tr("Quality: a lower number looks better and makes a bigger file (around 18-23 suits H.264 and HEVC; "
+                             "1-31 for MPEG formats). Left empty: the encoder's own choice"));
+    vf->addRow(tr("Quality:"), m_quality);
     m_videoBitrate = new QSpinBox;
     m_videoBitrate->setRange(0, 1000000);
     m_videoBitrate->setSuffix(tr(" kb/s"));
     m_videoBitrate->setSpecialValueText(tr("Auto"));
     vf->addRow(tr("Bitrate:"), m_videoBitrate);
     m_encoderPreset = new QLineEdit;
-    m_encoderPreset->setPlaceholderText(tr("e.g. medium, slow (x264/x265) or 0-13 (SVT-AV1)"));
+    m_encoderPreset->setPlaceholderText(tr("Speed: slower makes a smaller file at the same quality, e.g. medium, slow (0-13 for AV1)"));
     vf->addRow(tr("Encoder preset:"), m_encoderPreset);
     m_videoOptions = new QLineEdit;
-    m_videoOptions->setPlaceholderText(tr("FFmpeg encoder options, e.g. profile=high:tune=film"));
+    m_videoOptions->setPlaceholderText(tr("Advanced: extra encoder settings, e.g. profile=high:tune=film"));
     vf->addRow(tr("Extra options:"), m_videoOptions);
     m_pixFmt = new QComboBox;
     m_pixFmt->setEditable(true);
@@ -199,7 +200,8 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     for (const char* f : {"yuv420p", "yuv420p10le", "yuv422p", "yuv422p10le", "yuv444p", "yuv444p10le", "nv12", "rgb24", "rgb48be",
                           "bgr0", "gbrp", "gbrp10le"})
         m_pixFmt->addItem(QString::fromLatin1(f), QString::fromLatin1(f));
-    m_pixFmt->setToolTip(tr("Pixel format of the encoded video (10-bit avoids banding; 4:2:2 / 4:4:4 keep more colour)"));
+    m_pixFmt->setToolTip(tr("How colour is stored. Automatic suits almost everything; 10-bit avoids banding in skies and gradients; 4:2:2 and 4:4:4 "
+                            "keep more colour detail (bigger files, for editing elsewhere)"));
     vf->addRow(tr("Pixel format:"), m_pixFmt);
     m_framing = new QComboBox;
     m_framing->addItem(tr("Fit (black bars)"), int(Framing::Fit));
@@ -240,6 +242,27 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     m_audioBitrate->setSpecialValueText(tr("Auto"));
     af->addRow(tr("Bitrate:"), m_audioBitrate);
     layout->addWidget(m_audioBox);
+
+    // The settings few renders need (the template fills them in) are folded away until asked for.
+    auto* advanced = new QToolButton;
+    advanced->setObjectName(QStringLiteral("renderAdvanced"));
+    advanced->setCheckable(true);
+    advanced->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    advanced->setAutoRaise(true);
+    advanced->setToolTip(tr("Quality, encoder speed, colour format and extra settings for the encoder and the file format. "
+                            "The template sets them; change them only to fine-tune it"));
+    layout->addWidget(advanced);
+    auto showAdvanced = [this, advanced, top, vf](bool on) {
+        advanced->setArrowType(on ? Qt::DownArrow : Qt::RightArrow);
+        advanced->setText(on ? tr("Hide advanced settings") : tr("Show advanced settings"));
+        top->setRowVisible(m_muxerOptions, on);
+        for (QWidget* w : std::initializer_list<QWidget*>{m_quality, m_encoderPreset, m_videoOptions, m_pixFmt})
+            vf->setRowVisible(w, on);
+        QSettings().setValue(QStringLiteral("export/advanced"), on);
+    };
+    connect(advanced, &QToolButton::toggled, this, showAdvanced);
+    advanced->setChecked(QSettings().value(QStringLiteral("export/advanced"), false).toBool());
+    showAdvanced(advanced->isChecked());
 
     // Range
     auto* rangeBox = new QGroupBox(tr("Render range"));

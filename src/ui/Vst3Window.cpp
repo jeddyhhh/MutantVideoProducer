@@ -61,17 +61,16 @@ void Vst3Window::open(Project* project, int effectId, QWidget* parent)
         return it == e->params.end() ? QString() : it->second.text;
     };
     QString error;
-    std::unique_ptr<Vst3Plugin> plugin = Vst3Plugin::open(text("plugin"), text("class"), &error);
+    std::shared_ptr<Vst3Plugin> plugin = vst3::makeLivePlugin(project->session().get(), effectId, text("plugin"), text("class"), text("state"), &error);
     if (!plugin || !plugin->hasEditor()) {
         QMessageBox::warning(parent, QObject::tr("VST3 Plugin"),
                              plugin ? QObject::tr("%1 has no window of its own.").arg(plugin->name())
                                     : QObject::tr("The plugin could not be opened: %1").arg(error.isEmpty() ? QObject::tr("none chosen") : error));
         return;
     }
-    plugin->prepare(48000, 512); // (so edits reach its state)
-    if (const QString state = text("state"); !state.isEmpty())
-        plugin->setState(QByteArray::fromBase64(state.toLatin1()));
     auto* w = new Vst3Window(project, effectId, parent);
+    w->m_path = text("plugin");
+    w->m_class = text("class");
     w->m_plugin = std::move(plugin);
     w->setWindowTitle(w->m_plugin->name());
     w->m_plugin->onEditorResize = [w](QSize s) {
@@ -100,10 +99,33 @@ Vst3Window::Vst3Window(Project* project, int effectId, QWidget* parent)
         if (m_plugin && m_plugin->flushEdits())
             save();
     });
+    auto* meters = new QTimer(this); // what it measures while playing, for its meters
+    connect(meters, &QTimer::timeout, this, [this] {
+        if (m_plugin)
+            m_plugin->deliverOutputs();
+    });
+    meters->start(30);
     connect(project, &Project::changed, this, [this] {
         if (!m_project || m_session != m_project->snapshot()->session) {
             m_timer->stop();
             close(); // save() refuses to write the old plugin into the new project
+            return;
+        }
+        Timeline tl = m_project->timeline();
+        const EffectInstance* e = effectById(tl, m_effectId);
+        auto text = [&](const char* key) {
+            auto it = e->params.find(QString::fromLatin1(key));
+            return it == e->params.end() ? QString() : it->second.text;
+        };
+        if (!e || text("plugin") != m_path || text("class") != m_class) { // (removed, or another plugin chosen)
+            m_timer->stop();
+            close();
+            return;
+        }
+        if (const QString state = text("state"); state != m_plugin->knownState()) { // (undo, a preset): shown at once
+            m_plugin->setKnownState(state);
+            if (!state.isEmpty())
+                m_plugin->setState(QByteArray::fromBase64(state.toLatin1()));
         }
     });
     connect(project, &QObject::destroyed, this, [this] { m_timer->stop(); close(); });
@@ -126,6 +148,7 @@ void Vst3Window::save()
     if (!e)
         return; // the effect was removed: nothing to save into
     const QString state = QString::fromLatin1(m_plugin->state().toBase64());
+    m_plugin->setKnownState(state); // (it has it: not set again when playback sees it)
     if (e->params[QStringLiteral("state")].text == state)
         return;
     e->params[QStringLiteral("state")].text = state;

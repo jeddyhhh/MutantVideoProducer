@@ -18,7 +18,7 @@ backgrounds, overlays, shapes, and keyframing a title.
 
 1. Click the *Titles and Generators* event (at 5 seconds). The **Properties** tab opens.
 2. Change the **Font** and **Size**.
-3. Set an **Outline width** of 4 and pick an **Outline color**.
+3. Set an **Outline width** of 4 and pick an **Outline colour**.
 4. Raise **Shadow opacity** and **Shadow blur** for a soft shadow.
 5. Raise **Background box opacity** for a box behind the text, and round its corners with
    **Background box corner radius**.
@@ -34,7 +34,7 @@ backgrounds, overlays, shapes, and keyframing a title.
 
 1. Click the *Every word pops on in time* event.
 2. Change the **Text**, and set **Words per second** to 2.
-3. Try each **Animation**: Pop, Slide up, Fade. Pick a **Newest word color**.
+3. Try each **Animation**: Pop, Slide up, Fade. Pick a **Newest word colour**.
 
 ## 4. Credits
 
@@ -44,7 +44,7 @@ backgrounds, overlays, shapes, and keyframing a title.
 
 ## 5. Backgrounds
 
-1. Click the *Retro grid* background and change its **Grid color** and **Speed**.
+1. Click the *Retro grid* background and change its **Grid colour** and **Speed**.
 2. Open the **Effects** tab and click **Generators** along its top. Drag **Plasma (fire)** onto the Backgrounds track, over the gradient.
    Plasma and the gradient overlap, so they crossfade.
 3. Press **Ctrl+Z** to undo it.

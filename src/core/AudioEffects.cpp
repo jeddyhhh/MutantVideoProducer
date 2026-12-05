@@ -1121,7 +1121,7 @@ std::vector<AudioEffectDef> buildAudioEffects()
     d.id = QStringLiteral("a_denoise");
     d.name = QStringLiteral("Noise Reduction");
     d.category = QStringLiteral("Restoration");
-    d.description = QStringLiteral("Removes steady background noise (hiss, hum, fans) with FFmpeg's FFT denoiser.");
+    d.description = QStringLiteral("Removes steady background noise (hiss, hum, fans).");
     d.params = {num("amount", "Reduction", 1, 60, 12, 0, " dB"), num("floor", "Noise floor", -80, -20, -40, 0, " dB"),
                 flag("adaptive", "Re-estimate noise continuously (for changing noise; weaker)", false)};
     d.create = [] {
@@ -1161,7 +1161,7 @@ std::vector<AudioEffectDef> buildAudioEffects()
     d.id = QStringLiteral("a_declick");
     d.name = QStringLiteral("De-click");
     d.category = QStringLiteral("Restoration");
-    d.description = QStringLiteral("Repairs clicks, pops and crackle (vinyl, mouth clicks, digital glitches) with FFmpeg's de-click: "
+    d.description = QStringLiteral("Repairs clicks, pops and crackle (vinyl, mouth clicks, digital glitches): "
                                    "short bursts are found and filled in from the sound either side. Can also repair clipping.");
     d.params = {num("threshold", "Sensitivity (lower finds more)", 1, 20, 2, 1), num("window", "Window", 10, 100, 55, 0, " ms"),
                 flag("declip", "Repair clipping too", false)};

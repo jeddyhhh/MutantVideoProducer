@@ -95,6 +95,22 @@ void TimelineWidget::paintMarkers(QPainter& p)
         p.drawText(QRectF(x + 4, bar.top() + 1, w - 6, bar.height() - 3), Qt::AlignVCenter | Qt::AlignLeft,
                    fm.elidedText(label, Qt::ElideRight, w - 6));
     }
+    // The tempo map's downbeats (where bar 1 starts, and each set later): a "1" flag in the beat lamp's colour, just
+    // before it (after it at the left edge), so a marker dropped on it still shows.
+    const TempoMap& tempo = m_project->timeline().tempo;
+    for (size_t i = 0; tempo.active() && i < tempo.points.size(); ++i) {
+        if (i > 0 && !tempo.points[i].bar)
+            continue;
+        const double x = timeToX(tempo.points[i].time);
+        const double w = fm.horizontalAdvance(QStringLiteral("1")) + 8, left = x - w >= kHeaderWidth ? x - w : x;
+        if (x >= kHeaderWidth && left <= W) {
+            const QColor c = theme::c().key;
+            p.fillRect(QRectF(left, bar.top() + 1, w, bar.height() - 3), c);
+            p.fillRect(QRectF(x - (left < x ? 1.5 : 0), bar.top(), 1.5, bar.height()), c.lighter(130));
+            p.setPen(QColor(0x18, 0x18, 0x18));
+            p.drawText(QRectF(left, bar.top() + 1, w, bar.height() - 3), Qt::AlignCenter, QStringLiteral("1"));
+        }
+    }
 }
 
 TimelineWidget::RulerSteps TimelineWidget::rulerSteps() const
@@ -176,7 +192,7 @@ void TimelineWidget::paintGrid(QPainter& p, const QRect& band)
         }
         return;
     }
-    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && !tempo.empty()) {
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && tempo.active()) {
         // The tempo map's beats, its bars stronger (only the bars where beats would crowd).
         const TimeUs from = std::max<TimeUs>(0, xToTime(band.left())), to = xToTime(band.right());
         const double beatPx = 60.0 / std::max(20.0, tempo.bpmAt(from)) * m_pxPerSec;
@@ -375,6 +391,12 @@ void TimelineWidget::paintEvent(QPaintEvent* e)
         c.setAlpha(120);
         p.setPen(QPen(c, 1, Qt::DotLine));
         p.drawLine(QPointF(x, kTopH), QPointF(x, H));
+    }
+    if (m_hoverX >= kHeaderWidth) {
+        QColor c = theme::c().ink;
+        c.setAlpha(45);
+        p.setPen(QPen(c, 1));
+        p.drawLine(m_hoverX, kTopH, m_hoverX, H);
     }
     if (m_dropX) {
         p.setPen(QPen(theme::c().accent, 2));
@@ -904,7 +926,7 @@ void TimelineWidget::paintRuler(QPainter& p)
     }
     paintMarkers(p);
 
-    if (const TempoMap& tempo = m_project->timeline().tempo; m_rulerBars && !tempo.empty()) {
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_rulerBars && tempo.active()) {
         // Bars and beats: a numbered mark every bar (or every few, zoomed out), the beats between (and their numbers,
         // zoomed in far enough).
         const TimeUs t0 = std::max<TimeUs>(0, xToTime(kHeaderWidth)), t1 = xToTime(W);

@@ -450,7 +450,7 @@ NodeEffectEditor::NodeEffectEditor(const std::vector<std::pair<QString, QString>
         QFileInfo::exists(clip) && m_example->findData(clip) < 0)
         m_example->addItem(QFileInfo(clip).fileName(), clip);
     // Patterns to try it on (the color bars are the empty entry, the default).
-    m_example->addItem(tr("Pattern: Color bars"), QString());
+    m_example->addItem(tr("Pattern: Colour bars"), QString());
     for (const char* id : {"bars_smpte", "gradient", "vignette_gradient", "checkerboard", "plasma_neon", "plasma_fire", "plasma_ocean",
                            "aurora", "starfield", "hyperspace", "retro_grid", "digital_rain", "bokeh_warm", "countdown"})
         if (const GeneratorPreset* p = findGeneratorPreset(QLatin1String(id)))

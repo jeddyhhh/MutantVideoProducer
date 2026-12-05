@@ -493,6 +493,9 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     for (const auto& t : finishing::targets())
         m_target->addItem(tr("%1 (%2 LUFS)").arg(t.name).arg(t.lufs, 0, 'f', 0));
     m_meter = new LoudnessMeter;
+    m_meter->setToolTip(tr("How loud the final mix sounds overall, in LUFS (loudness units: -14 is about where YouTube and Spotify play, "
+                           "lower is quieter), and its loudest moment in dBTP (true peak: keep it under about -1 so it doesn't crackle)"));
+    m_target->setToolTip(tr("The loudness the place you publish to plays at"));
     auto* measure = new QPushButton(tr("Measure"));
     measure->setObjectName(QStringLiteral("deliverMeasure"));
     measure->setToolTip(tr("Plays through the final mix (track and master effects included) and measures it"));

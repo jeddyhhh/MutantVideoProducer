@@ -1,4 +1,5 @@
 #include "ui/MainWindow.h"
+#include "ui/VoicePicker.h"
 
 #include "ui/TimelineWidget.h"
 
@@ -132,10 +133,8 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
     const auto settings = m_project->timeline().narrationSettings;
 
     auto* voice = new QComboBox;
-    for (const auto& v : localVoiceCatalog())
-        voice->addItem(v.name + (voiceAssetInstalled(v.asset) ? tr(" — installed") : tr(" — download in Generate Voice")), v.id);
-
-    voice->setCurrentIndex(std::max(0, voice->findData(settings.value("voice").toString("bm_george"))));
+    fillVoicePicker(voice, settings.value("voice").toString(lastVoiceId()));
+    voice->setToolTip(tr("Voices marked Download are downloaded in Tools > Captions > Generate Voice"));
     form->addRow(tr("Voice"), voice);
 
     auto* rate = new QDoubleSpinBox;
@@ -163,14 +162,14 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
         }
     }
 
-    auto* rvc = new QCheckBox(tr("Use RVC conversion: %1")
+    auto* rvc = new QCheckBox(tr("Change the voice (voice conversion): %1")
                                   .arg(previousRvc.isEmpty() ? tr("import a voice in Generate Voice first")
                                                              : QFileInfo(previousRvc["model"].toString()).completeBaseName()));
     rvc->setEnabled(!previousRvc.isEmpty());
     rvc->setChecked(!previousRvc.isEmpty() && settings["rvc"].isObject());
     form->addRow(rvc);
 
-    auto* align = new QCheckBox(tr("Align captions to the actual generated speech (local Whisper)"));
+    auto* align = new QCheckBox(tr("Time the captions to the generated speech (speech recognition, on this computer)"));
     QString model = whisperModelPath("ggml-base.bin");
     for (const auto& candidate : {"ggml-base.bin", "ggml-small.bin", "ggml-tiny.bin", "ggml-medium.bin"})
         if (QFileInfo::exists(whisperModelPath(candidate))) {
@@ -181,7 +180,7 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
     align->setEnabled(QFileInfo::exists(model));
     form->addRow(align);
 
-    auto* ripple = new QCheckBox(tr("Ripple following material if the replacement's length changes"));
+    auto* ripple = new QCheckBox(tr("Move what comes after if the new take is longer or shorter"));
     form->addRow(ripple);
 
     auto* take = new QComboBox;
@@ -191,8 +190,8 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
     auto* player = new QMediaPlayer(&dialog);
     player->setAudioOutput(audio);
 
-    auto* play = new QPushButton(tr("Audition selected take"));
-    auto* use = new QPushButton(tr("Use selected take"));
+    auto* play = new QPushButton(tr("Listen to Selected Take"));
+    auto* use = new QPushButton(tr("Use Selected Take"));
     auto* audition = new QHBoxLayout;
     audition->addWidget(play);
     audition->addWidget(use);
@@ -250,14 +249,14 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
             if (chapter["id"].toInt() == c->narration["chapter_id"].toInt()
                 && c->start + length > chapter["start"].toString().toLongLong() + chapter["narration"].toString().toLongLong()) {
                 QMessageBox::information(&dialog, tr("Alternate Take"),
-                                         tr("Expand this chapter's narration window first; this take enters the listening section."));
+                                         tr("This take runs into the chapter's listening time: make its narration window longer first."));
                 return;
             }
         }
 
         if (!ripple->isChecked() && length > c->length) {
             QMessageBox::information(&dialog, tr("Alternate Take"),
-                                     tr("This take is longer. Enable ripple or use a larger narration window."));
+                                     tr("This take is longer: tick \"Move what comes after\", or make the narration window longer."));
             return;
         }
 
@@ -455,7 +454,7 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
 
     connect(voiceJob(), &VoiceJob::completed, &dialog, [&](bool ok, const QString& error) {
         generate->setEnabled(true);
-        status->setText(ok ? tr("Ready. Earlier takes are retained; audition them before choosing.") : error);
+        status->setText(ok ? tr("Ready. Earlier takes are kept: listen to them before choosing.") : error);
         if (ok) {
             const auto result = voiceJob()->status();
             const auto ids = result["event_ids"].toArray();

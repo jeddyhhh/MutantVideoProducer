@@ -136,13 +136,13 @@ void MainWindow::collectProjectDialog()
     unused->setChecked(true);
     unused->setObjectName("collectionUnusedMedia");
     layout->addWidget(unused);
-    auto* models = new QCheckBox(tr("Include saved RVC voice models (for regenerating narration)"));
+    auto* models = new QCheckBox(tr("Include the voice conversion models (to generate the narration again)"));
     models->setChecked(true);
     models->setObjectName("collectionVoiceModels");
     layout->addWidget(models);
     auto* detail =
-        new QLabel(tr("Media, narration takes, graphics images, LUTs and waveform sources are copied. A report lists missing files and "
-                      "required fonts or VST plugins. Plugins, installed fonts and regenerable caches are not copied."));
+        new QLabel(tr("Media, narration takes, graphics pictures, colour LUTs and waveform sources are copied. A report lists missing files "
+                      "and the fonts or VST plugins it needs. Plugins, installed fonts and caches that can be made again are not copied."));
     detail->setWordWrap(true);
     layout->addWidget(detail);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

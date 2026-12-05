@@ -1387,6 +1387,105 @@ int cmdDecoding(const QString& mediaDir, const QString& outDir)
     return failures ? 1 : 0;
 }
 
+// A speed survey on the GPU renderer at 1080p (not part of the tests): every effect, every transition, every
+// generator preset and the masks, each as extra milliseconds per frame over the plain clip, slowest first, with
+// whether it fell back to the CPU. (mvp_selftest fxbench <media dir>)
+int cmdFxBench(const QString& mediaDir)
+{
+    auto surface = createGpuSurface();
+    QString err;
+    std::unique_ptr<GpuCompositor> gpu = surface ? GpuCompositor::create(surface.get(), true, &err) : nullptr;
+    if (!gpu) {
+        print(QStringLiteral("SKIP  no usable GPU: %1").arg(err));
+        return 0;
+    }
+    auto main = loadItem(QDir(mediaDir).filePath(QStringLiteral("h264_aac.mp4")), 1);
+    if (!main)
+        return 1;
+    const QSize hd(1920, 1080);
+    const FrameRate fps{30, 1};
+    auto baseSnap = [&] {
+        ProjectSnapshot s;
+        s.settings.width = 1920;
+        s.settings.height = 1080;
+        s.settings.fps = fps;
+        s.media[main->id] = main;
+        s.timeline = defaultTimeline();
+        ops::insertMedia(s.timeline, *main, 0, 0, fps);
+        s.timeline.tracks[0].clips[0].length = 4 * kUsPerSecond;
+        return s;
+    };
+    auto timeIt = [&](const ProjectSnapshot& s, TimeUs from, int* fellBack) {
+        for (int i = 0; i < 3; ++i)
+            gpu->render(s, from + fps.timeOf(i), hd);
+        const int before = gpu->cpuFallbacks();
+        QElapsedTimer t;
+        t.start();
+        for (int i = 3; i < 15; ++i)
+            gpu->render(s, from + fps.timeOf(i), hd);
+        *fellBack = gpu->cpuFallbacks() - before;
+        return t.nsecsElapsed() / 1e6 / 12;
+    };
+    int fb = 0;
+    const double plain = timeIt(baseSnap(), kUsPerSecond / 2, &fb);
+    print(QStringLiteral("INFO  plain clip at 1080p: %1 ms/frame (%2)").arg(plain, 0, 'f', 1).arg(gpu->name()));
+    struct Row { QString what; double ms; int cpu; };
+    std::vector<Row> rows;
+    auto add = [&](const QString& what, const ProjectSnapshot& s, TimeUs from) {
+        int cpu = 0;
+        const double ms = timeIt(s, from, &cpu) - plain;
+        rows.push_back({what, ms, cpu});
+    };
+    for (const EffectDef& def : videoEffects()) {
+        ProjectSnapshot s = baseSnap();
+        EffectInstance e = makeEffect(def, 500);
+        for (const auto& [id, v] : testValues(def.id))
+            e.params[id].value = v;
+        applyTestText(e);
+        s.timeline.tracks[0].clips[0].effects.push_back(e);
+        add(QStringLiteral("effect ") + def.id, s, kUsPerSecond / 2);
+    }
+    // Masks on an effect (a brightness change): each shape, still and moving.
+    for (int shape = 1; shape <= 3; ++shape)
+        for (bool moving : {false, true}) {
+            ProjectSnapshot s = baseSnap();
+            EffectInstance e = makeEffect(*findEffect(QStringLiteral("brightness_contrast")), 500);
+            e.params[QStringLiteral("brightness")].value = 0.3;
+            e.params[QStringLiteral("mask.shape")].value = shape;
+            e.params[QStringLiteral("mask.w")].value = 0.2;
+            e.params[QStringLiteral("mask.h")].value = 0.3;
+            e.params[QStringLiteral("mask.feather")].value = 2;
+            if (moving) {
+                e.params[QStringLiteral("mask.x")].addKey(0, 0.2);
+                e.params[QStringLiteral("mask.x")].addKey(4 * kUsPerSecond, 0.8);
+            }
+            s.timeline.tracks[0].clips[0].effects.push_back(e);
+            add(QStringLiteral("mask %1%2").arg(QStringList{QString(), QStringLiteral("rectangle"), QStringLiteral("ellipse"), QStringLiteral("freehand")}[shape], moving ? QStringLiteral(" (moving)") : QString()), s, kUsPerSecond / 2);
+        }
+    for (const TransitionDef& def : transitions()) {
+        ProjectSnapshot s = baseSnap();
+        Clip& a = s.timeline.tracks[0].clips[0];
+        a.length = 3 * kUsPerSecond;
+        Clip b = a;
+        b.id = s.timeline.allocId();
+        b.start = 2 * kUsPerSecond;
+        b.sourceIn = kUsPerSecond;
+        b.transitionIn = makeTransition(def);
+        s.timeline.tracks[0].clips.push_back(b);
+        add(QStringLiteral("transition ") + def.id, s, 2 * kUsPerSecond + kUsPerSecond / 5);
+    }
+    for (const GeneratorPreset& g : generatorPresets()) {
+        ProjectSnapshot s = baseSnap();
+        const int at = ops::addTrack(s.timeline, TrackType::Video, 0);
+        ops::insertGenerated(s.timeline, g, 0, at, fps);
+        add(QStringLiteral("generator ") + g.id, s, kUsPerSecond / 2);
+    }
+    std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.ms > b.ms; });
+    for (const Row& r : rows)
+        print(QStringLiteral("%1 ms  %2%3").arg(r.ms, 7, 'f', 1).arg(r.what).arg(r.cpu ? QStringLiteral("  [CPU fallback x%1]").arg(r.cpu) : QString()));
+    return 0;
+}
+
 int cmdGpu(const QString& mediaDir, const QString& outDir)
 {
     QDir().mkpath(outDir);
@@ -1877,6 +1976,13 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         inv.params[QStringLiteral("mask.p0y")].value = -0.9; // a spike up
         s.timeline.tracks[0].clips[0].effects.push_back(inv);
         compare(QStringLiteral("mask_freehand"), s, kUsPerSecond, 2.0);
+        // Moving: the shape the GPU keeps is sent again when it changes, and only then.
+        ParamMap& moving = s.timeline.tracks[0].clips[0].effects.back().params;
+        moving[QStringLiteral("mask.x")].addKey(0, 0.3);
+        moving[QStringLiteral("mask.x")].addKey(2 * kUsPerSecond, 0.7);
+        compare(QStringLiteral("mask_freehand_moving_a"), s, kUsPerSecond / 2, 2.0);
+        compare(QStringLiteral("mask_freehand_moving_b"), s, 3 * kUsPerSecond / 2, 2.0);
+        compare(QStringLiteral("mask_freehand_moving_b_again"), s, 3 * kUsPerSecond / 2, 2.0);
     }
     {
         ProjectSnapshot s = baseSnap(main);
@@ -4269,6 +4375,13 @@ int cmdEditing(const QString& mediaDir, const QString& outDir)
               QStringLiteral("with Automatic Crossfades off an edited event cuts what it lands on: the end before it and the start "
                              "after it (%1), the longer one around it (%2), one wholly under it (%3)")
                   .arg(spansOf(o1), spansOf(o2), spansOf(o3)));
+        // Crossfades on: the edited event (id 102, 2-8 s) keeps its overlaps at the ends (crossfades with 0-3 and
+        // 7-10) but the events it covers all of (3-5, 6-8) go.
+        Timeline c1 = events({{0, 3 * S}, {2 * S, 8 * S}, {3 * S, 5 * S}, {6 * S, 8 * S}, {7 * S, 10 * S}});
+        const int removed = ops::removeCovered(c1, {102});
+        check(removed == 2 && spansOf(c1) == QStringLiteral("0-3 2-8 7-10"),
+              QStringLiteral("with Automatic Crossfades on an edited event removes what it covers all of and keeps the "
+                             "crossfades at its ends (%1 removed: %2)").arg(removed).arg(spansOf(c1)));
     }
     // ---- Generated media and events inside other events ----
     {
@@ -6772,6 +6885,54 @@ int cmdCaptions(const QString& speech, const QString& model, const QString& dial
     return failures ? 1 : 0;
 }
 
+// For developers: the beats Tempo From the Music finds in a file's sound, and the tempo map made from them.
+int cmdTempoMap(const QString& path)
+{
+    if (path.endsWith(QLatin1String(".txt"))) { // (the BEATS line this printed before: the map again, without the scan)
+        QFile f(path);
+        f.open(QIODevice::ReadOnly);
+        std::vector<TimeUs> beats;
+        for (const QString& line : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')))
+            if (line.startsWith(QLatin1String("BEATS ")))
+                for (const QString& b : line.mid(6).split(QLatin1Char(' '), Qt::SkipEmptyParts))
+                    beats.push_back(TimeUs(std::llround(b.toDouble() * kUsPerSecond)));
+        for (const TempoPoint& p : tempoFromBeats(beats).points)
+            print(QStringLiteral("POINT %1 s  %2 BPM").arg(double(p.time) / kUsPerSecond, 0, 'f', 3).arg(p.bpm, 0, 'f', 2));
+        return 0;
+    }
+    ProjectSnapshot s;
+    auto item = loadItem(path, 1);
+    if (!item || item->info.audio.empty()) {
+        print(QStringLiteral("FAIL  no sound in %1").arg(path));
+        return 1;
+    }
+    s.media[1] = item;
+    Track a;
+    a.id = 2;
+    a.type = TrackType::Audio;
+    Clip c;
+    c.id = 3;
+    c.mediaId = 1;
+    c.streamIndex = item->info.audio.front().index;
+    c.length = item->info.duration;
+    a.clips.push_back(c);
+    s.timeline.tracks.push_back(a);
+    BeatSettings bs;
+    bs.minBpm = 60;
+    bs.maxBpm = 200;
+    const BeatScan scan = scanBeats(s, 0, c.length, {}, bs);
+    QStringList beats;
+    for (TimeUs b : scan.beats)
+        beats << QString::number(double(b) / kUsPerSecond, 'f', 3);
+    print(QStringLiteral("SCAN  %1 BPM (confidence %2), %3 beats").arg(scan.bpm, 0, 'f', 2).arg(scan.confidence, 0, 'f', 2).arg(scan.beats.size()));
+    print(QStringLiteral("BEATS %1").arg(beats.join(QLatin1Char(' '))));
+    for (const TempoPoint& p : tempoFromBeats(scan.beats).points)
+        print(QStringLiteral("BEATFIT %1 s  %2 BPM").arg(double(p.time) / kUsPerSecond, 0, 'f', 3).arg(p.bpm, 0, 'f', 2));
+    for (const TempoPoint& p : tempoFromScan(scan).points)
+        print(QStringLiteral("POINT %1 s  %2 BPM").arg(double(p.time) / kUsPerSecond, 0, 'f', 3).arg(p.bpm, 0, 'f', 2));
+    return 0;
+}
+
 // VST3: an installed effect plugin loads, changes the sound, keeps its state, and runs in the mixer.
 int cmdVst3(const QString& path)
 {
@@ -6845,6 +7006,37 @@ int cmdVst3(const QString& path)
             level += std::abs(v);
     }
     check(level / (4 * 9600 * 2) > 0.05, QStringLiteral("the VST3 Plugin effect plays it on a track (level %1)").arg(level / (4 * 9600 * 2), 0, 'f', 3));
+    {
+        // Playback's mixer (a realtime thread): the plugin is made on the main thread while the sound goes through, and
+        // it is the one the plugin's window shows.
+        s.session = std::make_shared<const int>(0);
+        AudioMixer live(48000);
+        double firstMs = 1e9, liveLevel = 0;
+        std::atomic<bool> done{false};
+        std::thread audio([&] {
+            vst3::setRealtimeThread(true);
+            std::vector<float> buf(960 * 2);
+            for (int block = 0; block < 400 && liveLevel / (960 * 2) < 0.05; ++block) {
+                QElapsedTimer t;
+                t.start();
+                live.mix(s, int64_t(block) * 960, 960, buf.data());
+                if (block == 0)
+                    firstMs = t.nsecsElapsed() / 1e6;
+                liveLevel = 0;
+                for (float v : buf)
+                    liveLevel += std::abs(v);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            done = true;
+        });
+        while (!done)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        audio.join();
+        const auto shown = vst3::makeLivePlugin(s.session.get(), 4, path, QString(), fx.params[QStringLiteral("state")].text);
+        check(firstMs < 50 && liveLevel / (960 * 2) > 0.05 && shown && shown == vst3::livePlugin(s.session.get(), 4, path, QString()),
+              QStringLiteral("playback doesn't wait for the plugin to load (first block %1 ms), then plays the copy its window shows")
+                  .arg(firstMs, 0, 'f', 1));
+    }
     QFile::remove(wav);
     return failures ? 1 : 0;
 }
@@ -8194,6 +8386,66 @@ int cmdTools(const QString& mediaDir, const QString& outDir)
         k[QStringLiteral("mask.p0y")].addKey(kUsPerSecond, -1.0);
         const EffectMask a0 = effectMask(k, 0, QSize(400, 400)), a1 = effectMask(k, kUsPerSecond, QSize(400, 400));
         check(a1.points[0].y() < a0.points[0].y() - 30, QStringLiteral("freehand mask points can be keyframed (rotoscoping)"));
+        // The shape is painted and softened round itself only: the same coverage as painting and blurring the whole
+        // layer (a small star, a big soft one, one off the edge of the frame), and quicker for a small shape on a big one.
+        auto fullFrame = [](const EffectMask& m, QSize size) {
+            QImage a(size, QImage::Format_ARGB32_Premultiplied);
+            a.fill(Qt::transparent);
+            {
+                QPainter painter(&a);
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.fillPath(m.outline, Qt::white);
+            }
+            if (m.feather > 0.5f)
+                imageops::gaussianBlur(a, m.feather / 2.5, m.feather / 2.5);
+            return a;
+        };
+        auto star = [](double x, double y, double size, double feather, double turn) {
+            ParamMap s;
+            s[QStringLiteral("mask.shape")].value = 3;
+            s[QStringLiteral("mask.points")].value = 10;
+            s[QStringLiteral("mask.smooth")].value = 0;
+            s[QStringLiteral("mask.x")].value = x;
+            s[QStringLiteral("mask.y")].value = y;
+            s[QStringLiteral("mask.w")].value = size * 9 / 16;
+            s[QStringLiteral("mask.h")].value = size;
+            s[QStringLiteral("mask.feather")].value = feather;
+            s[QStringLiteral("mask.rotation")].value = turn;
+            for (int i = 0; i < 10; ++i) {
+                const double pi = 3.14159265358979323846, a = -pi / 2 + 2 * pi * i / 10, r = i % 2 ? 0.24 : 0.5;
+                s[QStringLiteral("mask.p%1x").arg(i)].value = r * std::cos(a);
+                s[QStringLiteral("mask.p%1y").arg(i)].value = r * std::sin(a);
+            }
+            return s;
+        };
+        const QSize frame(1920, 1080);
+        int worst = 0;
+        for (const ParamMap& s : {star(0.78, 0.24, 0.3, 1.2, 0), star(0.5, 0.5, 0.9, 6, 30), star(0.97, 0.05, 0.4, 3, -45), star(0.3, 0.7, 0.2, 0, 10)}) {
+            const EffectMask m = effectMask(s, 0, frame);
+            const QImage ref = fullFrame(m, frame);
+            for (int y = 0; y < frame.height(); ++y)
+                for (int x = 0; x < frame.width(); ++x)
+                    worst = std::max(worst, std::abs(int(m.alpha.constScanLine(y)[x * 4 + 3]) - int(ref.constScanLine(y)[x * 4 + 3])));
+        }
+        QElapsedTimer clock;
+        clock.start();
+        for (int i = 0; i < 10; ++i)
+            effectMask(star(0.78, 0.24, 0.3, 1.2, i * 9.0), 0, frame);
+        const double each = clock.nsecsElapsed() / 1e7;
+        clock.restart();
+        for (int i = 0; i < 10; ++i)
+            fullFrame(effectMask(star(0.78, 0.24, 0.3, 1.2, i * 9.0 + 4), 0, frame), frame); // (not the ones made above)
+        const double whole = clock.nsecsElapsed() / 1e7 - each; // (the frame-wide paint and blur on top of making the mask)
+        check(worst == 0 && each * 2 < whole,
+              QStringLiteral("a freehand mask is softened round its shape only: the same as blurring the whole frame (worst "
+                             "difference %1 of 255) and quicker for a small star on a 1080p frame (%2 ms, against %3 ms frame-wide)")
+                  .arg(worst).arg(each, 0, 'f', 1).arg(whole, 0, 'f', 1));
+        // A shape that stays is made once (the GPU sends it once too); a moved one afresh.
+        const EffectMask still1 = effectMask(star(0.4, 0.4, 0.3, 2, 0), 0, frame), still2 = effectMask(star(0.4, 0.4, 0.3, 2, 0), 0, frame);
+        const EffectMask moved = effectMask(star(0.45, 0.4, 0.3, 2, 0), 0, frame);
+        check(still1.alpha.cacheKey() == still2.alpha.cacheKey() && still1.box == still2.box && moved.alpha.cacheKey() != still1.alpha.cacheKey()
+                  && moved.box.left() > still1.box.left() && moved.alpha != still1.alpha,
+              QStringLiteral("a freehand mask that stays still is drawn once, a moved one again"));
     }
     // ---- Remove Background: the person model ----
     {
@@ -8462,6 +8714,8 @@ int main(int argc, char** argv)
         return cmdConsoles(args[1], args[2]);
     if (args.size() == 3 && args[0] == QLatin1String("gpu"))
         return cmdGpu(args[1], args[2]);
+    if (args.size() == 2 && args[0] == QLatin1String("fxbench"))
+        return cmdFxBench(args[1]);
     if (args.size() == 3 && args[0] == QLatin1String("speed"))
         return cmdSpeed(args[1], args[2]);
     if (args.size() == 2 && args[0] == QLatin1String("generators"))
@@ -8472,6 +8726,8 @@ int main(int argc, char** argv)
         return cmdFormats();
     if ((args.size() == 3 || args.size() == 5) && args[0] == QLatin1String("captions"))
         return cmdCaptions(args[1], args[2], args.value(3), args.value(4));
+    if (args.size() == 2 && args[0] == QLatin1String("tempomap"))
+        return cmdTempoMap(args[1]);
     if (args.size() == 2 && args[0] == QLatin1String("vst3"))
         return cmdVst3(args[1]);
     if (args.size() == 1 && args[0] == QLatin1String("youtube-options"))

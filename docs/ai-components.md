@@ -7,7 +7,7 @@ Speech generation, RVC frameworks and model caches are excluded to keep it below
 Existing generated narration plays and renders without either AI engine.
 
 Open **Tools > AI Components...**, or **Install / Manage AI Components...** in Generate
-Voice. Choose **Speech Generation**, **RVC Conversion** or **Stem Separation**, select CPU or NVIDIA CUDA,
+Voice. Choose **Speech Generation**, **Voice Conversion (RVC)** or **Stem Separation**, select CPU or NVIDIA CUDA,
 and click **Download & Install / Repair**. The app downloads private Python from
 [Astral's managed distribution](https://docs.astral.sh/uv/concepts/python-versions/),
 dependencies from [PyPI](https://pypi.org/), and Windows PyTorch wheels from
@@ -29,6 +29,12 @@ Dependency versions and wheel hashes are locked; source builds are disabled so u
 need no compiler. An engine becomes available only after its imports are checked.
 Failed or cancelled repairs keep the existing working engine. You can install again
 to repair or switch between CPU and CUDA.
+
+**Downloaded models and voices**, under the engines, lists everything they downloaded besides themselves, with its
+size: the speech recognition models (Auto Captions), the speech model and voices (Generate Voice), the voice
+conversion files and each voice imported for it. **Remove...** deletes the selected one (it can be downloaded or
+imported again), **Open Folder** shows where it is, and **Get Speech Models...** / **Get Voices...** open Auto Captions
+and Generate Voice to download more.
 
 Engines live in per-user application data, shared across projects and profiles. They
 work offline after setup and need no administrator access. Voice and model downloads

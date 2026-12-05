@@ -111,6 +111,10 @@ bool overwriteContained(Timeline& tl, int clipId);
 // cut what they overlap on their tracks instead of crossfading with it: an
 // event under one of them is shortened, split around it or removed.
 void overwriteOverlaps(Timeline& tl, const std::set<int>& ids);
+// Automatic crossfades on: an event wholly under one of `ids` (just moved or placed) can't crossfade with it (it
+// would be hidden under it, all of it), so it's removed, as an overwrite. Overlaps at the ends stay crossfades.
+// Returns how many were removed.
+int removeCovered(Timeline& tl, const std::set<int>& ids);
 // Removes clips and closes the gaps they leave on their tracks.
 void rippleRemoveClips(Timeline& tl, const std::set<int>& ids);
 // Removes clips and closes the time they used on every track (and moves

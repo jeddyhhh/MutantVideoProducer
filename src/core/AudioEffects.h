@@ -15,6 +15,8 @@ public:
     // Output delay in samples with these settings (after reset). The mixer
     // compensates event FX by feeding their audio this far ahead.
     virtual int latency(const Params&) { return 0; }
+    // Which effect this is and in which project session (the mixer tells it once, after making it).
+    virtual void bind(int /*effectId*/, const void* /*session*/) {}
 };
 
 struct AudioEffectDef {

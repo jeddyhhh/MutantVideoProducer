@@ -43,7 +43,7 @@ Three tracks, 14 seconds:
 
 1. Click the *My First Edit* event. Its settings open in the **Properties** tab at the bottom.
 2. Change the **Text** to your own title.
-3. Change the **Font**, **Size** and **Text color**.
+3. Change the **Font**, **Size** and **Text colour**.
 4. On the preview, drag the title to move it.
 
 ## 5. Add an effect

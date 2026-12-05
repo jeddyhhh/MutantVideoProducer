@@ -130,10 +130,14 @@
 #include <QUndoStack>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGroupBox>
 #include <QWidgetAction>
 #include <atomic>
 #include <thread>
+#include <cmath>
 #include <functional>
+#include <optional>
 
 // Every command with a keyboard shortcut says it in its tooltip ("Play (Space)"), and keeps saying it when the shortcut
 // or the command's words change (Undo Move Events).
@@ -173,9 +177,9 @@ void MainWindow::createLayout()
     transport->setObjectName(QStringLiteral("transport"));
     transport->setIconSize(QSize(18, 18));
     tl->addWidget(transport);
-    // The tempo lane (Options > Grid > Tempo Map > Show Tempo Lane): the tempo map, lined up with the tracks.
+    // The tempo lane (shown while the project's tempo map is on: Options > Enable Tempo Map), lined up with the tracks.
     m_tempoLane = new TempoLane(m_project, m_timeline);
-    m_tempoLane->setVisible(QSettings().value(QStringLiteral("edit/tempoLane"), false).toBool());
+    m_tempoLane->setVisible(false);
     tl->addWidget(m_tempoLane);
     tl->addWidget(m_timeline, 1);
 
@@ -584,6 +588,7 @@ void MainWindow::createActions()
     file->addAction(act(tr("&Open..."), QKeySequence::Open, [this] { openProjectDialog(); }));
     m_recentMenu = file->addMenu(tr("Open &Recent"));
     m_recentMenu->setToolTipsVisible(true);
+    m_recentMenu->setProperty("rebuilt", true); // (no shortcuts for what's in it)
     connect(m_recentMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildRecentMenu);
     rebuildRecentMenu();
     file->addAction(act(tr("&Save"), QKeySequence::Save, [this] { save(); }));
@@ -617,8 +622,10 @@ void MainWindow::createActions()
     QMenu* edit = menuBar()->addMenu(tr("&Edit"));
     heading(edit, tr("History"));
     QAction* undoAct = undo->createUndoAction(this, tr("&Undo"));
+    undoAct->setProperty("commandName", tr("Undo")); // (its text names the step)
     undoAct->setShortcut(QKeySequence::Undo);
     QAction* redoAct = undo->createRedoAction(this, tr("&Redo"));
+    redoAct->setProperty("commandName", tr("Redo"));
     redoAct->setShortcuts({QKeySequence(QStringLiteral("Ctrl+Y")), QKeySequence(QStringLiteral("Ctrl+Shift+Z"))});
     addAction(undoAct);
     addAction(redoAct);
@@ -879,7 +886,7 @@ void MainWindow::createActions()
     insert->addAction(act(tr("&Text / Title"), QKeySequence(QStringLiteral("Ctrl+T")), [insertGenerated] { insertGenerated("title"); }));
     insert->addAction(act(tr("&Lower Third"), QKeySequence(), [insertGenerated] { insertGenerated("lower_third"); }));
     insert->addAction(act(tr("&Credits Roll"), QKeySequence(), [insertGenerated] { insertGenerated("credits"); }));
-    insert->addAction(act(tr("&Solid Color"), QKeySequence(), [insertGenerated] { insertGenerated("solid_black"); }));
+    insert->addAction(act(tr("&Solid Colour"), QKeySequence(), [insertGenerated] { insertGenerated("solid_black"); }));
     heading(insert, tr("Graphics and adjustment"));
     insert->addAction(act(tr("Graphics Overlay"), QKeySequence(), [insertGenerated] { insertGenerated("graphics_broadcast"); }));
     insert->addAction(act(tr("Animation"), QKeySequence(), [insertGenerated] { insertGenerated("animation_blank"); }));
@@ -998,6 +1005,7 @@ void MainWindow::createActions()
     builderAction->setToolTip(tr("Make your own video effect by wiring nodes together, with the result live as you go"));
     tools->addAction(builderAction);
     QMenu* userEffectsMenu = tools->addMenu(tr("Edit User Effect"));
+    userEffectsMenu->setProperty("rebuilt", true);
     connect(userEffectsMenu, &QMenu::aboutToShow, this, [this, userEffectsMenu] {
         userEffectsMenu->clear();
         const QDir dir(nodes::userEffectsFolder());
@@ -1027,7 +1035,7 @@ void MainWindow::createActions()
     tools->addAction(act(tr("Edit Compound Sequence..."),QKeySequence(),[this]{if(editorActive())editCompound();}));
     tools->addAction(act(tr("Unpack Compound Sequence"),QKeySequence(),[this]{if(editorActive())unpackCompound();}));
     heading(tools, tr("Finishing and publishing"));
-    auto* finishingAction = act(tr("Audio &Finishing…"), QKeySequence(), [this] {
+    auto* finishingAction = act(tr("Audio &Finishing..."), QKeySequence(), [this] {
         if (editorActive()) { stopPlayback(false); showAudioFinishing(this, m_project); }
     });
     finishingAction->setObjectName(QStringLiteral("audioFinishing"));
@@ -1087,8 +1095,90 @@ void MainWindow::createActions()
     QMenu* pluginsMenu = tools->addMenu(tr("Plu&gins"));
     pluginsMenu->setObjectName(QStringLiteral("pluginsMenu"));
     pluginsMenu->setToolTipsVisible(true); // (each command's plugin, version and author)
+    pluginsMenu->setProperty("rebuilt", true);
     connect(pluginsMenu, &QMenu::aboutToShow, this, [this, pluginsMenu] { fillPluginsMenu(pluginsMenu); });
     fillPluginsMenu(pluginsMenu); // (filled now too, for the shortcuts list and tests)
+
+    // Commands that need a selection are greyed out while their menu is open when there is none, the reason as their
+    // tooltip (and back to normal when it closes, so their shortcuts still say what they need in the status bar).
+    {
+        auto selected = [this](bool (*fits)(TrackType)) {
+            const Timeline& tl = m_project->timeline();
+            for (int id : m_timeline->selection()) {
+                int ti = -1;
+                if (tl.findClip(id, &ti) && fits(tl.tracks[size_t(ti)].type))
+                    return true;
+            }
+            return false;
+        };
+        auto anyEvent = [](TrackType) { return true; };
+        auto video = [](TrackType t) { return t != TrackType::Audio; };
+        auto audio = [](TrackType t) { return t == TrackType::Audio; };
+        const QString needEvent = tr("Select an event on the timeline first"), needVideo = tr("Select a video event on the timeline first"),
+                      needAudio = tr("Select an audio event on the timeline first");
+        const std::vector<std::pair<QString, std::function<QString()>>> rules = {
+            {tr("&Insert at Cursor"), [this] {
+                 return m_bin->selectedMediaIds().isEmpty() && !(m_youtubeBin && m_youtubeBin->isVisible() && !m_youtubeBin->selectedMediaIds().isEmpty())
+                            ? tr("Select files in Project Media first") : QString(); }},
+            {tr("&Overwrite at Cursor"), [this] {
+                 return m_bin->selectedMediaIds().isEmpty() && !(m_youtubeBin && m_youtubeBin->isVisible() && !m_youtubeBin->selectedMediaIds().isEmpty())
+                            ? tr("Select files in Project Media first") : QString(); }},
+            {tr("&Group Selected Events"), [=] { return m_timeline->selection().size() < 2 ? tr("Select two or more events first") : QString(); }},
+            {tr("&Ungroup Selected Events"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("&Mute / Unmute Event"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Nudge Left (1 frame)"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Nudge Right (1 frame)"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Nudge Left (10 frames)"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Nudge Right (10 frames)"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Trim Start to Cursor"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Trim End to Cursor"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("&Event FX..."), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("&Normalize Audio Events"), [=] { return selected(audio) ? QString() : needAudio; }},
+            {tr("Event &Pan/Crop..."), [=] { return selected(video) ? QString() : needVideo; }},
+            {tr("Event P&roperties..."), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("&Split Selected Events at Markers"), [=] { return selected(anyEvent) ? QString() : needEvent; }},
+            {tr("Split Selected Events at Scene &Changes..."), [=] { return selected(video) ? QString() : needVideo; }},
+            {tr("Match &Colour to the Cursor Frame"), [=] { return selected(video) ? QString() : needVideo; }},
+            {tr("&Auto Colour"), [=] { return selected(video) ? QString() : needVideo; }},
+            {tr("Spectrogram of the Selected Audio Event..."), [=] { return selected(audio) ? QString() : needAudio; }},
+            {tr("Auto Re&frame for Vertical..."), [=] { return selected(video) ? QString() : needVideo; }},
+            {tr("S&ync Selected Events by Audio"), [=] { return m_timeline->selection().size() < 2 ? tr("Select two or more events first") : QString(); }},
+            {tr("&Make Multicam from Selected Events"), [=] { return m_timeline->selection().size() < 2 ? tr("Select two or more video events first") : QString(); }},
+            {tr("Render Selection to &New Track"), [=] {
+                 return selected(anyEvent) || m_timeline->hasRegion() ? QString() : tr("Make a time selection or select events first"); }},
+            {tr("Create Proxies for Selected Media"), [this] { return m_bin->selectedMediaIds().isEmpty() ? tr("Select files in Project Media first") : QString(); }},
+        };
+        std::function<void(QMenu*)> watch = [&](QMenu* menu) {
+            std::vector<std::pair<QAction*, std::function<QString()>>> mine;
+            for (QAction* a : menu->actions()) {
+                if (a->menu())
+                    watch(a->menu());
+                for (const auto& [text, why] : rules)
+                    if (a->text() == text)
+                        mine.emplace_back(a, why);
+            }
+            if (mine.empty())
+                return;
+            menu->setToolTipsVisible(true);
+            connect(menu, &QMenu::aboutToShow, menu, [mine] {
+                for (const auto& [a, why] : mine) {
+                    if (!a->property("usualTip").isValid())
+                        a->setProperty("usualTip", a->toolTip());
+                    const QString reason = why();
+                    a->setEnabled(reason.isEmpty());
+                    a->setToolTip(reason.isEmpty() ? a->property("usualTip").toString() : reason);
+                }
+            });
+            connect(menu, &QMenu::aboutToHide, menu, [mine] {
+                for (const auto& [a, why] : mine) {
+                    a->setEnabled(true);
+                    a->setToolTip(a->property("usualTip").toString());
+                }
+            });
+        };
+        watch(edit);
+        watch(tools);
+    }
 
     // Options
     QMenu* options = menuBar()->addMenu(tr("&Options"));
@@ -1121,6 +1211,24 @@ void MainWindow::createActions()
     m_snapAction->setCheckable(true);
     m_snapAction->setChecked(true);
     options->addAction(m_snapAction);
+    // The project's tempo map on or off. On: it has one (120 BPM from the start if it had none), its lane shows, the ruler
+    // counts bars and beats and the grid and snapping follow it. Off: it's kept for next time, but none of that.
+    m_tempoAction = new QAction(tr("Enable &Tempo Map"), this);
+    m_tempoAction->setObjectName(QStringLiteral("tempoEnabled"));
+    m_tempoAction->setCheckable(true);
+    m_tempoAction->setToolTip(tr("A tempo map for this project: bars and beats on the ruler, a tempo lane, and a beat grid "
+                                 "and snapping that follow it. Off, the map is kept but not used"));
+    connect(m_tempoAction, &QAction::triggered, this, [this](bool on) {
+        Timeline tl = m_project->timeline();
+        if (tl.tempo.active() == on)
+            return;
+        tl.tempo.off = !on;
+        if (on && tl.tempo.empty())
+            tl.tempo.points.push_back({0, 120, false});
+        m_project->applyEdit(tl, on ? tr("Tempo Map On") : tr("Tempo Map Off"));
+    });
+    addAction(m_tempoAction);
+    options->addAction(m_tempoAction);
     QAction* shortcuts = options->addAction(tr("&Keyboard Shortcuts..."), this, [this] {
         ShortcutsDialog dlg(ShortcutsDialog::commands(this), this);
         dlg.exec();
@@ -1168,14 +1276,14 @@ void MainWindow::createActions()
     // The tempo map: a pulse that can change (and ramp) over the edit, which the ruler, the beat grid and snapping follow.
     QMenu* tempoMenu = gridMenu->addMenu(tr("&Tempo Map"));
     tempoMenu->setObjectName(QStringLiteral("tempoMenu"));
-    QAction* lane = tempoMenu->addAction(tr("Show Tempo Lane"));
-    lane->setObjectName(QStringLiteral("tempoLaneToggle"));
-    lane->setCheckable(true);
-    lane->setChecked(m_tempoLane->isVisible());
-    connect(lane, &QAction::toggled, this, [this](bool on) {
+    // The lane and the Enable Tempo Map button follow the project.
+    auto syncTempo = [this] {
+        const bool on = m_project->timeline().tempo.active();
         m_tempoLane->setVisible(on);
-        QSettings().setValue(QStringLiteral("edit/tempoLane"), on);
-    });
+        m_tempoAction->setChecked(on);
+    };
+    connect(m_project, &Project::changed, this, syncTempo);
+    syncTempo();
     QAction* bars = tempoMenu->addAction(tr("Ruler in Bars and Beats"));
     bars->setCheckable(true);
     bars->setChecked(QSettings().value(QStringLiteral("edit/rulerBars"), true).toBool());
@@ -1185,24 +1293,23 @@ void MainWindow::createActions()
         QSettings().setValue(QStringLiteral("edit/rulerBars"), on);
     });
     // (the project's: each event keeps its beats when the tempo changes)
-    QAction* follow = tempoMenu->addAction(tr("Clips Follow Tempo Changes"));
+    QAction* follow = tempoMenu->addAction(tr("Events Follow Tempo Changes"));
     follow->setObjectName(QStringLiteral("tempoFollow"));
     follow->setCheckable(true);
     connect(follow, &QAction::triggered, this, [this](bool on) {
         Timeline tl = m_project->timeline();
         if (tl.tempo.follow != on) {
             tl.tempo.follow = on;
-            m_project->applyEdit(tl, on ? tr("Clips Follow the Tempo") : tr("Clips Stay in Time"));
+            m_project->applyEdit(tl, on ? tr("Events Follow the Tempo") : tr("Events Stay in Time"));
         }
     });
     connect(tempoMenu, &QMenu::aboutToShow, this, [this, follow] {
         follow->setChecked(m_project->timeline().tempo.follow);
-        follow->setEnabled(!m_project->timeline().tempo.empty());
+        follow->setEnabled(m_project->timeline().tempo.active());
     });
     tempoMenu->addSeparator();
-    // (a tempo map made: its lane shows, and events snap to its beats)
-    auto tempoMade = [this, lane, grids] {
-        lane->setChecked(true);
+    // (a tempo map made: events snap to its beats; it's on, so its lane shows)
+    auto tempoMade = [this, grids] {
         m_timeline->setGrid(TimelineWidget::Grid::Beats);
         QSettings().setValue(QStringLiteral("edit/grid"), int(TimelineWidget::Grid::Beats));
         grids->actions().value(int(TimelineWidget::Grid::Beats))->setChecked(true);
@@ -1215,6 +1322,19 @@ void MainWindow::createActions()
         if (tempoFromMusic())
             tempoMade();
     });
+    connect(m_timeline, &TimelineWidget::tempoFromEventRequested, this, [this, tempoMade](int clipId) {
+        if (tempoFromMusic(clipId))
+            tempoMade();
+    });
+    QAction* barHere = tempoMenu->addAction(tr("A Bar Starts at the Cursor (Its Downbeat)"), this, [this] {
+        Timeline tl = m_project->timeline();
+        if (tl.tempo.active() && tl.tempo.barStartsAt(m_timeline->cursorTime()))
+            m_project->applyEdit(tl, tr("A Bar Starts Here"));
+        else
+            statusBar()->showMessage(tl.tempo.active() ? tr("The beat at the cursor is already the 1 of a bar") : tr("The tempo map is off (Enable Tempo Map)"), 4000);
+    });
+    barHere->setObjectName(QStringLiteral("barStartsAtCursor"));
+    barHere->setToolTip(tr("The tempo map's bars counted from the cursor: the beat nearest it is a 1. The beats and the tempo don't move"));
     tempoMenu->addAction(tr("Clear Tempo Changes (Keep the First)"), this, [this] {
         Timeline tl = m_project->timeline();
         if (tl.tempo.points.size() > 1 || (!tl.tempo.empty() && tl.tempo.points.front().ramp)) {
@@ -1366,7 +1486,7 @@ void MainWindow::createActions()
     updates->setCheckable(true);
     updates->setChecked(QSettings().value(QStringLiteral("updates/check"), true).toBool());
     updates->setToolTip(tr("Once a day, ask GitHub whether a newer Mutant Video Producer is out (the request carries only the version number)"));
-    QAction* gpuAct = act(tr("&GPU Acceleration (OpenGL rendering)"), QKeySequence(), [this](bool on) {
+    QAction* gpuAct = act(tr("&GPU Acceleration (use the graphics card)"), QKeySequence(), [this](bool on) {
         hw::settings().gpuCompositing = on;
         QSettings().setValue(QStringLiteral("gpu/compositing"), on);
         m_engine->resetRenderer();
@@ -1386,14 +1506,73 @@ void MainWindow::createActions()
     hwDecodeAct->setCheckable(true);
     hwDecodeAct->setChecked(hw::settings().hardwareDecoding);
     options->addAction(hwDecodeAct);
+    // The settings changed once and left (speed, projects, the program) live in Preferences; the menu keeps the
+    // ones used while editing. They stay the window's actions, so shortcuts and Find a Command still reach them.
+    const std::pair<QString, std::vector<QAction*>> preferenceSections[] = {
+        {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct}},
+        {tr("Projects"), {autosaveMenu->menuAction(), reopen}},
+        {tr("Program"), {liveLayout->menuAction(), updates}}};
+    QAction* preferences = options->addAction(tr("&Preferences..."), this, [this, preferenceSections] {
+        QDialog dlg(this);
+        dlg.setWindowTitle(tr("Preferences"));
+        dlg.setObjectName(QStringLiteral("preferencesDialog"));
+        auto* layout = new QVBoxLayout(&dlg);
+        auto plain = [](QString t) { return t.remove(QLatin1Char('&')).remove(QStringLiteral("...")); };
+        for (const auto& [title, actions] : preferenceSections) {
+            auto* box = new QGroupBox(title, &dlg);
+            auto* form = new QVBoxLayout(box);
+            for (QAction* a : actions) {
+                if (QMenu* menu = a->menu()) { // a choice of one (Autosave, Live Tab Layout)
+                    auto* row = new QHBoxLayout;
+                    row->addWidget(new QLabel(plain(a->text()) + QLatin1Char(':'), box));
+                    auto* combo = new QComboBox(box);
+                    for (QAction* item : menu->actions())
+                        if (item->isCheckable()) {
+                            combo->addItem(plain(item->text()), QVariant::fromValue<QObject*>(item));
+                            if (item->isChecked())
+                                combo->setCurrentIndex(combo->count() - 1);
+                        }
+                    connect(combo, &QComboBox::activated, combo, [combo](int i) {
+                        if (auto* item = qobject_cast<QAction*>(combo->itemData(i).value<QObject*>()); item && !item->isChecked())
+                            item->trigger();
+                    });
+                    row->addWidget(combo, 1);
+                    form->addLayout(row);
+                } else if (a->isCheckable()) {
+                    auto* check = new QCheckBox(plain(a->text()), box);
+                    check->setChecked(a->isChecked());
+                    check->setToolTip(a->toolTip() == plain(a->text()) ? QString() : a->toolTip());
+                    connect(check, &QCheckBox::toggled, a, [a](bool on) {
+                        if (a->isChecked() != on)
+                            a->trigger();
+                    });
+                    form->addWidget(check);
+                } else {
+                    auto* button = new QPushButton(plain(a->text()), box);
+                    button->setToolTip(a->toolTip() == plain(a->text()) ? QString() : a->toolTip());
+                    connect(button, &QPushButton::clicked, a, &QAction::trigger);
+                    form->addWidget(button, 0, Qt::AlignLeft);
+                }
+            }
+            layout->addWidget(box);
+        }
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+        connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        layout->addWidget(buttons);
+        dlg.exec();
+    });
+    preferences->setObjectName(QStringLiteral("preferences"));
+    preferences->setShortcut(QKeySequence(QStringLiteral("Ctrl+,")));
+    preferences->setToolTip(tr("Speed (pre-rendering, the graphics card), autosave, reopening the last project, the Live tab's layout and updates"));
+    for (const auto& [title, actions] : preferenceSections)
+        for (QAction* a : actions)
+            addAction(a); // (still the window's: shortcuts and Find a Command)
     // In the order of their headings (anything not named stays, at the end).
     {
         const std::pair<QString, std::vector<QAction*>> sections[] = {
-            {tr("Editing"), {m_snapAction, gridMenu->menuAction(), rippleMenu->menuAction(), crossfades}},
+            {tr("Editing"), {m_snapAction, m_tempoAction, gridMenu->menuAction(), rippleMenu->menuAction(), crossfades}},
             {tr("Playback"), {m_loopAction, m_clickJumpAction, scrubAct, syncAction}},
-            {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct}},
-            {tr("Projects"), {autosaveMenu->menuAction(), reopen}},
-            {tr("Program"), {shortcuts, liveLayout->menuAction(), updates}},
+            {tr("Program"), {preferences, shortcuts}},
             {tr("AI"), {aiControl, aiSetup}}};
         QList<QAction*> rest = options->actions();
         for (QAction* a : rest)
@@ -1405,6 +1584,9 @@ void MainWindow::createActions()
                 rest.removeAll(a);
             }
         }
+        for (const auto& [title, actions] : preferenceSections)
+            for (QAction* a : actions)
+                rest.removeAll(a);
         for (QAction* a : rest)
             options->addAction(a);
     }
@@ -1459,6 +1641,34 @@ void MainWindow::createActions()
     transport->addAction(end);
     transport->addSeparator();
     transport->addAction(m_snapAction);
+    transport->addAction(m_tempoAction);
+    // The tempo map's beat, flashing while the timeline plays (orange on the 1 of each bar), like the Live tab's.
+    auto* beatDot = new QLabel;
+    beatDot->setObjectName(QStringLiteral("tempoBeat"));
+    beatDot->setFixedSize(14, 14);
+    beatDot->setToolTip(tr("The tempo map's beat while the timeline plays (orange on the 1 of each bar)"));
+    const QString beatIdle = QStringLiteral("background: @raised; border-radius: 7px;");
+    theme::style(beatDot, beatIdle);
+    auto* beatOff = new QTimer(beatDot);
+    beatOff->setSingleShot(true);
+    connect(beatOff, &QTimer::timeout, beatDot, [beatDot, beatIdle] { theme::style(beatDot, beatIdle); });
+    connect(m_engine, &PlaybackEngine::positionChanged, beatDot, [this, beatDot, beatOff, last = std::optional<long long>()](TimeUs t) mutable {
+        const TempoMap& tempo = m_project->timeline().tempo;
+        if (!m_engine->isPlaying() || !tempo.active()) {
+            last.reset();
+            return;
+        }
+        const double at = tempo.beatAt(t);
+        const long long beat = (long long)std::floor(at + 1e-6);
+        const bool started = !last;
+        if (std::exchange(last, beat) == beat || (started && at - double(beat) > 0.1)) // (playing from between beats: the next one)
+            return;
+        const int bpb = std::max(1, tempo.beatsPerBar);
+        theme::style(beatDot, (beat % bpb + bpb) % bpb == 0 ? QStringLiteral("background: @key; border-radius: 7px;")
+                                                           : QStringLiteral("background: @good; border-radius: 7px;"));
+        beatOff->start(90);
+    });
+    transport->addWidget(beatDot);
     m_rippleButton = new QToolButton;
     m_rippleButton->setMenu(rippleMenu);
     m_rippleButton->setPopupMode(QToolButton::InstantPopup);

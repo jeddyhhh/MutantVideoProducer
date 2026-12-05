@@ -125,7 +125,7 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
             }
         }
     });
-    button(tr("Assign selected clips"), [this] {
+    button(tr("Assign selected events"), [this] {
         Timeline tl = m_project->timeline();
         QString error;
         if (!story::bindChapter(tl, currentId(), m_timeline->selection(), &error)) {

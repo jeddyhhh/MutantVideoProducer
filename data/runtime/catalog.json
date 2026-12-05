@@ -15,7 +15,7 @@
     },
     {
       "id": "rvc",
-      "name": "RVC Conversion",
+      "name": "Voice Conversion (RVC)",
       "python": "3.12.12",
       "lock": "locks/rvc.txt",
       "cuda_lock": "locks/rvc-cuda.txt",

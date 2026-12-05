@@ -58,7 +58,7 @@ void TimelineWidget::markerMenu(QMenu& menu, QPoint p)
         } else {
             menu.addAction(tr("Go to Marker"), this, [go, t0] { go(t0); });
         }
-        QMenu* colors = menu.addMenu(tr("Color"));
+        QMenu* colors = menu.addMenu(tr("Colour"));
         for (int i = 0; i < kMarkerColors; ++i) {
             QPixmap swatch(12, 12);
             swatch.fill(markerColor(i));
@@ -66,7 +66,7 @@ void TimelineWidget::markerMenu(QMenu& menu, QPoint p)
                 Timeline tl = m_project->timeline();
                 if (Marker* mm = tl.findMarker(id)) {
                     mm->color = i;
-                    m_project->applyEdit(tl, tr("Marker Color"));
+                    m_project->applyEdit(tl, tr("Marker Colour"));
                 }
             });
             a->setCheckable(true);
@@ -77,6 +77,15 @@ void TimelineWidget::markerMenu(QMenu& menu, QPoint p)
         menu.addSeparator();
     }
     menu.addAction(tr("Insert Marker Here"), this, [this, at] { addMarker(at); });
+    if (m_project->timeline().tempo.active()) { // (on a marker: at it)
+        const Marker* m = id ? m_project->timeline().findMarker(id) : nullptr;
+        Timeline tl = m_project->timeline();
+        const bool moves = tl.tempo.barStartsAt(m ? m->time : at);
+        QAction* bar = menu.addAction(tr("A Bar Starts Here (Its Downbeat)"), this, [this, tl] { m_project->applyEdit(tl, tr("A Bar Starts Here")); });
+        bar->setObjectName(QStringLiteral("barStartsHere"));
+        bar->setEnabled(moves);
+        bar->setToolTip(tr("The tempo map's bars counted from here: the beat nearest is a 1. The beats and the tempo don't move"));
+    }
     menu.addAction(tr("Insert Region from Time Selection\tR"), this, [this] { addRegionFromSelection(); })->setEnabled(hasRegion());
     if (!m_project->timeline().markers.empty())
         menu.addAction(tr("Delete All Markers and Regions"), this, [this] {
@@ -356,6 +365,9 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
             if (audio) {
                 QMenu* tools = menu.addMenu(tr("Audio"));
                 tools->setToolTipsVisible(true);
+                tools->addAction(tr("Tempo From This Music"), this, [this, cid] { emit tempoFromEventRequested(cid); })
+                    ->setToolTip(tr("The project's tempo map from this event's beat: bar 1 on its first beat, a new tempo wherever "
+                                    "it speeds up or slows down"));
                 tools->addAction(tr("Detect Beats (Markers)..."), this, [this] { emit beatsRequested(); });
                 tools->addAction(tr("Spectrogram..."), this, [this, cid] { emit spectrogramRequested(cid); })
                     ->setToolTip(tr("The event's sound as a picture: hum shows as flat lines, clicks as thin upright ones"));

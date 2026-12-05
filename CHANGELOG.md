@@ -6,11 +6,34 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Added
 
+- **Preferences** (Options > Preferences..., Ctrl+,): the settings you set once (pre-rendering, the graphics card,
+  autosave, reopening the last project, the Live tab's layout, update checks) moved out of the Options menu, which keeps
+  the ones used while editing.
+- **AI Components lists what the engines downloaded**: the speech recognition models, the voices and their model, the
+  voice conversion files and imported voices, each with its size, to remove or to download more.
+- **Commands that need a selection are greyed out** in the Edit and Tools menus when there is none, saying what to
+  select.
+- **A speed survey** for developers: `mvp_selftest fxbench <media dir>` times every effect, transition, generator and
+  mask on the GPU renderer at 1080p.
+
 - **A tempo map**: the edit on a pulse that can change. The ruler counts bars and beats, the Beats grid and snapping
   follow it, and a tempo lane above the tracks edits it (points held or ramping to the next, dragged, typed). Set it by
   hand, or Tempo From the Music makes it from the music's beat with its bars on the music's. Options > Grid > Tempo
   Map; saved with the project; `tempo_map` for plugins and AI Control.
-- **Clips Follow Tempo Changes**: with it on, a change of tempo keeps every event on its beats (they move, their ends
+- **Tempo From This Music**: right-click an audio event (Audio menu) to make the tempo map from it alone.
+- **Enable Tempo Map** (Options, and on the transport bar next to Enable Snapping): the switch for a project's tempo
+  map. On, it has one (120 BPM from the start until changed) and its tempo lane shows; off, it's kept for next time
+  but the ruler shows time, the grid and snapping ignore it, the lane hides and nothing follows it. A beat lamp next to
+  it flashes on the tempo map's beats while the timeline plays (orange on the 1 of each bar).
+- **A Bar Starts Here**: right-click the marker bar (or a marker) at the music's 1, or Tempo Map > A Bar Starts at the
+  Cursor: the bars are counted from that beat (its downbeat), with the beats and the tempo left where they are. Near
+  the start it moves bar 1; further on it adds another downbeat (the bar before it cut short), so a song that drops a
+  beat can be lined up again. An orange 1 on the marker bar shows each downbeat.
+- **A faint line follows the mouse** down the tracks, to aim a click.
+- **Tempo From the Music fits the hits**: the beats it hears are fitted to the music's own hits, so a steady song gets one
+  steady tempo that stays on its beat to the end (no more points jumping between half and double speed, or drifting a
+  beat off over a few minutes); a real change of tempo still gets its own point.
+- **Events Follow Tempo Changes**: with it on, a change of tempo keeps every event on its beats (they move, their ends
   with them; no change of speed), and markers, regions and automation follow.
 
 - **Plugin canvases**: a plugin's tab can be drawn by its script (`"canvas"` in plugin.json): shapes, cables, text and
@@ -42,6 +65,27 @@ What changed in each version of Mutant Video Producer. The newest is first.
   tab come and go at once), Turn All On / Off, and the plugins folder.
 
 ### Changed
+
+- **Plainer words throughout**: Render As keeps quality, encoder speed, colour format and the extra encoder and format
+  settings behind Show advanced settings; Render Status shows progress, time left and speed, its statistics and log
+  behind Show details; Audio Finishing speaks of overall loudness, the loudest moment and a peak ceiling (Measure Mix,
+  Set to Target) with LUFS and dBTP explained; and AI Components, Generate Voice, voice conversion, Narration Studio,
+  the YouTube downloader, AI Control and the error messages of the voice and stem engines say what they mean.
+- **Colour** everywhere, effect and generator names included (Colour Balance, Colour Match, Solid Colour...), and
+  "events" for what is on the timeline.
+- **A VST3 plugin's window shows the copy that plays**: its meters move and changes are heard at once, instead of a
+  second copy that only saved its settings.
+- **Still freehand masks are drawn once** and only the part round the shape is sent to the graphics card.
+
+### Fixed
+
+- **Loading a VST3 plugin no longer freezes the window**: plugins load on the main thread while playback carries on
+  with the sound unchanged, one at a time, and a change of settings no longer reloads them on the audio thread.
+- **Files couldn't be dragged out of Profile Media** (or Project Media after changing its view): pressing on one
+  started a selection box instead. They drag onto the timeline again, in every view.
+- **Open Plugin Window** stayed greyed out after a plugin was chosen (until the device was rebuilt some other way).
+- **Keyboard Shortcuts** listed "Undo" under the step it would undo (so a key given to it was lost) and Open Recent's
+  entries, which are made afresh each time.
 
 - **Batch Effects, Restyle Captions, Marker Board and Quick Titles are gone**: each only did what a menu command or
   a right-click already does.

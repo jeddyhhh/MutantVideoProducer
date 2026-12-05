@@ -37,7 +37,7 @@ Then:
 | Transition | What it does |
 |---|---|
 | Crossfade | A smooth blend (the default). |
-| Dip to Color | Fades out to a colour (black by default), then in. |
+| Dip to Colour | Fades out to a colour (black by default), then in. |
 | Linear Wipe | A straight edge sweeps across at any angle. |
 | Slide | The next picture slides in over the current one. |
 | Push | The next picture pushes the current one out. |

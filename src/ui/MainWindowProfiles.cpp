@@ -24,7 +24,7 @@ void MainWindow::profilesDialog()
 {
     QDialog dlg(this); dlg.setWindowTitle(tr("Profiles & Home Folders")); dlg.setObjectName(QStringLiteral("profilesDialog")); dlg.resize(660, 320);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* explanation = new QLabel(tr("Choose a home for this profile's projects, downloads, live recordings and generated voices. Its media library is available in every project. Imported files are shared by reference."));
+    auto* explanation = new QLabel(tr("Choose a home for this profile's projects, downloads, live recordings and generated voices. Its media library is available in every project. Imported files stay where they are (they aren't copied)."));
     explanation->setWordWrap(true); layout->addWidget(explanation);
     auto* form = new QFormLayout; layout->addLayout(form);
     auto* choices = new QComboBox; choices->setObjectName(QStringLiteral("profileChoice"));
@@ -59,7 +59,7 @@ void MainWindow::profilesDialog()
         }
         const QString id = choices->currentData().toString();
         if (!id.isEmpty() && (name->text().trimmed().isEmpty() || !QDir::isAbsolutePath(QDir::fromNativeSeparators(home->text())))) {
-            QMessageBox::warning(&dlg, tr("Profiles"), tr("Enter a profile name and choose an absolute home folder.")); return;
+            QMessageBox::warning(&dlg, tr("Profiles"), tr("Enter a profile name and choose its home folder.")); return;
         }
         const auto previous = Profiles::instance().active();
         const bool switching = id != previous.id || (!id.isEmpty() && Profiles::cleanPath(previous.home) != Profiles::cleanPath(QDir::fromNativeSeparators(home->text())));

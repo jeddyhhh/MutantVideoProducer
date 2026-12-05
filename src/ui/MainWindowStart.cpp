@@ -200,15 +200,15 @@ std::vector<MainWindow::CheckItem> MainWindow::systemCheck()
     const QString driver = tr("Update the graphics driver (from NVIDIA, AMD or Intel).");
 
     if (!hw::settings().gpuCompositing)
-        items.push_back({tr("Preview and renders"), tr("On the CPU: GPU Acceleration is off"), tr("Turn on Options > GPU Acceleration."), S::Note});
+        items.push_back({tr("Preview and renders"), tr("On the CPU: GPU Acceleration is off"), tr("Turn on Options > Preferences > GPU Acceleration."), S::Note});
     else if (m_rendererName.startsWith(QLatin1String("GPU")))
         items.push_back({tr("Preview and renders"), m_rendererName, {}, S::Ready});
     else
-        items.push_back({tr("Preview and renders"), tr("On the CPU (slower): OpenGL 3.3 isn't available"), driver, S::Problem});
+        items.push_back({tr("Preview and renders"), tr("On the CPU (slower): the graphics card or its driver is too old (OpenGL 3.3)"), driver, S::Problem});
 
     const QString decode = hw::decodeDeviceName();
     if (!hw::settings().hardwareDecoding)
-        items.push_back({tr("Video decoding"), tr("On the CPU: Hardware Video Decoding is off"), tr("Turn on Options > Hardware Video Decoding."), S::Note});
+        items.push_back({tr("Video decoding"), tr("On the CPU: Hardware Video Decoding is off"), tr("Turn on Options > Preferences > Hardware Video Decoding."), S::Note});
     else if (decode.isEmpty())
         items.push_back({tr("Video decoding"), tr("On the CPU (heavy 4K and HEVC files play slower)"), driver + QLatin1Char(' ') + tr("Proxies help too (Tools menu)."), S::Note});
     else
@@ -226,7 +226,7 @@ std::vector<MainWindow::CheckItem> MainWindow::systemCheck()
 
     QString error;
     if (!segmentationAvailable(SegmentModel::Fast, &error))
-        items.push_back({tr("Remove Background (AI)"), tr("Not available: %1").arg(error), tr("Reinstall Mutant Video Producer (the models folder or ONNX Runtime is missing)."), S::Problem});
+        items.push_back({tr("Remove Background (AI)"), tr("Not available: %1").arg(error), tr("Reinstall Mutant Video Producer (some of its files are missing)."), S::Problem});
     else if (segmentationDevice().contains(QLatin1String("GPU")))
         items.push_back({tr("Remove Background (AI)"), tr("On the graphics card (%1)").arg(segmentationDevice()), {}, S::Ready});
     else
@@ -480,7 +480,7 @@ void MainWindow::getScreenShaders()
     const QUrl url(QStringLiteral("https://github.com/libretro/glsl-shaders/archive/refs/heads/master.zip"));
     const bool again = retro::installed();
     if (QMessageBox::question(this, tr("Get Screen Shaders"),
-                              tr("%1 libretro's GLSL screen shaders, the ones RetroArch uses (CRT screens, scanlines, handheld LCDs, NTSC "
+                              tr("%1 the screen shaders from RetroArch, the retro games app (CRT screens, scanlines, handheld LCDs, NTSC "
                                  "and VHS looks, pixel-art upscalers...), from GitHub (about 30 MB):\n%2\n\nEach shader is under its own "
                                  "licence (in its file). They go into %3 and show as effects under Retro Shaders (the GPU renderer runs "
                                  "them).")

@@ -1,6 +1,7 @@
 # Options
 
-Everything in the **Options** menu. Settings are remembered between sessions.
+The **Options** menu has the settings used while editing; **Options > Preferences...** (**Ctrl+,**) has the ones you set
+once: speed, autosave, startup, the Live tab's layout and updates. Settings are remembered between sessions.
 
 ## Themes
 
@@ -43,29 +44,33 @@ desktops, normal for the rest), **Small** (more fits in the window), **Normal** 
 |---|---|
 | Allow AI Control (MCP) | Lets an AI assistant on this computer edit (see [AI Control](ai-control.md)). Off by default. |
 | AI Control Setup... | The lines to paste into Claude Code, Claude Desktop or another MCP client. |
-| Live Tab Layout | Sidebar, Stage or Compact (see [Live](live.md#the-layout)). |
+| Live Tab Layout (Preferences) | Sidebar, Stage or Compact (see [Live](live.md#the-layout)). |
 
 ## Editing
 
 | Option | Default | What it does |
 |---|---|---|
 | Enable Snapping (F8) | On | Events, edges and the cursor snap to edges, markers, the cursor and the grid. Hold **Shift** while dragging to bypass it. |
+| Enable Tempo Map | Off | A tempo map for this project: bars and beats on the ruler, the tempo lane, and a beat grid and snapping that follow it (120 BPM from the start until you change it). Off, the map is kept but not used (see [Tempo map](editing.md#tempo-map)). |
 | Keyboard Shortcuts... | | Every command and its key (see [Keyboard Shortcuts](shortcuts.md)). |
 | Automatic Crossfades | On | Overlapping events crossfade. Off: an event moved, copied, trimmed or placed over another cuts it. |
 | Grid | Off | Frames, Half Seconds, Seconds or Beats; **Tempo Map** puts the edit on a tempo that can change (bars and beats on the ruler, a tempo lane: see [Tempo map](editing.md#tempo-map)); **Beat Grid Tempo (Without a Tempo Map)...** sets one steady tempo and a beat. |
 | Loop Playback (Q) | Off | Plays the time selection over and over. |
 | Click While Playing Jumps There | On | A click on the timeline while it plays jumps there and carries on. Off: playback carries on and the click sets where Space stops and starts next. |
 | Auto Ripple (Ctrl+L) | Off | Off, Affected Tracks, or All Tracks, Markers and Regions (see [Auto ripple](editing.md#auto-ripple)). |
-| Autosave | Every 2 minutes | Off, or every 1, 2, 5 or 10 minutes (see [Autosave](media.md#autosave-and-recovery)). |
+| Autosave (Preferences) | Every 2 minutes | Off, or every 1, 2, 5 or 10 minutes (see [Autosave](media.md#autosave-and-recovery)). |
 | Audio Scrubbing | On | Hear the sound under the cursor while dragging it or stepping frames. |
-| Reopen Last Project on Start | On | Opens the last project when Mutant Video Producer starts. |
-| Check for Updates on Start | On | Once a day, asks GitHub whether a newer Mutant Video Producer is out (see [Updates](getting-started.md#updates)). |
+| Reopen Last Project on Start (Preferences) | On | Opens the last project when Mutant Video Producer starts. |
+| Check for Updates on Start (Preferences) | On | Once a day, asks GitHub whether a newer Mutant Video Producer is out (see [Updates](getting-started.md#updates)). |
 
 ## Performance
 
+In **Options > Preferences...**, under Rendering and speed, with **Pre-render Heavy Parts in the Background** and
+**Clear Pre-rendered Frames** (see [Speed](speed.md)).
+
 | Option | Default | What it does |
 |---|---|---|
-| GPU Acceleration (OpenGL rendering) | On | The preview and renders are drawn with OpenGL 3.3: colour conversion, scaling, Pan/Crop, blending, effects and transitions run as shaders. The FFmpeg Filter effect and text drawing run on the CPU. The result is the same either way. |
+| GPU Acceleration (use the graphics card) | On | The preview and renders are drawn with OpenGL 3.3: colour conversion, scaling, Pan/Crop, blending, effects and transitions run as shaders. The FFmpeg Filter effect and text drawing run on the CPU. The result is the same either way. |
 | Hardware Video Decoding | On | Decodes on the graphics card: D3D11VA on Windows, VAAPI or CUDA on Linux, for H.264, HEVC (and 10-bit), VP9, AV1 and others the card supports. Anything else decodes on the CPU. |
 
 The status bar shows what is in use, for example

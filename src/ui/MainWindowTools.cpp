@@ -23,6 +23,7 @@
 #include <QImageReader>
 #include <QInputDialog>
 #include <QProgressDialog>
+#include <set>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
@@ -407,7 +408,7 @@ void MainWindow::matchColour()
         return;
     }
     m_project->applyEdit(tl, tr("Match Colour"));
-    statusBar()->showMessage(tr("Matched %n event(s) to the frame at %1: each has a Color Match effect (its Amount tones it down)", nullptr, n)
+    statusBar()->showMessage(tr("Matched %n event(s) to the frame at %1: each has a Colour Match effect (its Amount tones it down)", nullptr, n)
                                  .arg(formatTimecode(m_timeline->cursorTime(), m_project->settings().fps)),
                              8000);
 }
@@ -790,7 +791,7 @@ void MainWindow::beatMontage()
     order->addItems({tr("In turn"), tr("Shuffled")});
     order->setCurrentIndex(1);
     form->addRow(tr("Clips"), order);
-    auto* note = new QLabel(tr("Makes a new video track on top with a clip from %1 between the cuts, each from a random part of "
+    auto* note = new QLabel(tr("Makes a new video track on top with an event from %1 between the cuts, each from a random part of "
                                "its file; %2 markers in %3.")
                                 .arg(selected ? tr("the %n selected file(s)", nullptr, int(media.size())) : tr("all %1 video files").arg(media.size()))
                                 .arg(markers.size())
@@ -816,7 +817,7 @@ void MainWindow::beatMontage()
     if (ids.empty())
         return;
     m_project->applyEdit(edited, tr("Beat Montage"));
-    statusBar()->showMessage(tr("Beat montage: %1 clips on a new track").arg(ids.size()), 6000);
+    statusBar()->showMessage(tr("Beat montage: %1 events on a new track").arg(ids.size()), 6000);
 }
 
 void MainWindow::stabilizeClip(int clipId)
@@ -1062,16 +1063,26 @@ bool MainWindow::setTempoDialog()
     tl.tempo.tidy();
     if (tl.tempo.follow)
         ops::followTempo(tl, m_project->timeline().tempo, [this](int id) { return m_project->mediaLength(id); });
+    tl.tempo.off = false; // (a tempo set is one to use)
     m_project->applyEdit(tl, tr("Tempo"));
     return true;
 }
 
-bool MainWindow::tempoFromMusic()
+bool MainWindow::tempoFromMusic(int clipId)
 {
     stopPlayback(false);
     const Timeline& tl = m_project->timeline();
-    const TimeUs from = m_timeline->hasRegion() ? m_timeline->regionStart() : 0;
-    const TimeUs to = m_timeline->hasRegion() ? m_timeline->regionEnd() : tl.duration();
+    TimeUs from = m_timeline->hasRegion() ? m_timeline->regionStart() : 0;
+    TimeUs to = m_timeline->hasRegion() ? m_timeline->regionEnd() : tl.duration();
+    std::set<int> only;
+    if (clipId) { // (one event's music, all of it, and nothing else that plays with it)
+        const Clip* c = tl.findClip(clipId);
+        if (!c)
+            return false;
+        from = c->start;
+        to = c->end();
+        only = {clipId};
+    }
     if (to - from < 4 * kUsPerSecond) {
         QMessageBox::information(this, tr("Tempo From the Music"), tr("There needs to be at least a few seconds of music to find its tempo."));
         return false;
@@ -1082,13 +1093,13 @@ bool MainWindow::tempoFromMusic()
     BeatSettings bs;
     bs.minBpm = 60;
     bs.maxBpm = 200;
-    const BeatScan scan = scanBeats(*m_project->snapshot(), from, to, {}, bs, [&](double p) {
+    const BeatScan scan = scanBeats(*m_project->snapshot(), from, to, only, bs, [&](double p) {
         progress.setValue(int(p * 1000));
         QCoreApplication::processEvents();
         return !progress.wasCanceled();
     });
     progress.close();
-    TempoMap found = tempoFromBeats(scan.beats, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
+    TempoMap found = tempoFromScan(scan, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
     if (found.empty()) {
         statusBar()->showMessage(tr("No steady beat found"), 5000);
         return false;

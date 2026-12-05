@@ -22,7 +22,9 @@
 #include <QSpinBox>
 #include <QDialogButtonBox>
 #include <QComboBox>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -287,6 +289,39 @@ private:
             return;
         }
         ++m_index;
+        // MVP_DIALOG_TOUR: first, every menu command that opens a window ("..."), once each, with every event selected
+        // (so the ones that need a selection open too), each window answered with Cancel straight away: with
+        // MVP_DIALOG_SHOTS, a picture of every dialog.
+        if (m_index == 1 && !qEnvironmentVariable("MVP_DIALOG_TOUR").isEmpty()) {
+            // (cancelled at once, so render, export, captions and the like open too; never what leaves, goes online or deletes)
+            static const QRegularExpression never(QStringLiteral("quit|exit|update|github|report|download|install|stream|go live|"
+                                                                 "camera|webcam|welcome|explorer|website|online|restart|delete|"
+                                                                 "remove|clear|record|making-of"),
+                                                  QRegularExpression::CaseInsensitiveOption);
+            for (QAction* a : m_window.findChildren<QAction*>()) {
+                const QString t = QString(a->text()).remove(QLatin1Char('&'));
+                if ((t.endsWith(QLatin1String("...")) || t.endsWith(QChar(0x2026))) && !a->menu() && !insideLive(a) && !never.match(t).hasMatch())
+                    m_tour << a;
+            }
+            m_touring = true;
+            write(QStringLiteral("dialog tour: %1 commands").arg(m_tour.size()));
+        }
+        if (m_touring) {
+            while (!m_tour.isEmpty() && (!m_tour.front() || !m_tour.front()->isEnabled()))
+                m_tour.removeFirst();
+            if (m_tour.isEmpty()) {
+                m_touring = false;
+            } else {
+                for (QAction* a : m_window.findChildren<QAction*>())
+                    if (a->text() == QLatin1String("Select &All"))
+                        a->trigger();
+                QPointer<QAction> a = m_tour.takeFirst();
+                write(QStringLiteral("%1 tour \"%2\"").arg(m_index).arg(QString(a->text()).remove(QLatin1Char('&'))));
+                a->trigger();
+                QTimer::singleShot(30, this, &Monkey::step);
+                return;
+            }
+        }
         // Its tab, with the project back now and then (New and Close empty it).
         if (auto* modes = m_window.findChild<QTabWidget*>(QStringLiteral("modeTabs")); modes && modes->currentIndex() != int(g_liveMonkey))
             modes->setCurrentIndex(int(g_liveMonkey));
@@ -396,6 +431,10 @@ private:
         if (auto* box = qobject_cast<QMessageBox*>(modal)) {
             const QList<QAbstractButton*> buttons = box->buttons();
             QAbstractButton* b = buttons.isEmpty() ? nullptr : buttons[pick(int(buttons.size()))];
+            if (m_touring) // (the tour only looks: No, Cancel or Close where there is one)
+                for (QAbstractButton* x : buttons)
+                    if (const auto role = box->buttonRole(x); role == QMessageBox::RejectRole || role == QMessageBox::NoRole)
+                        b = x;
             write(QStringLiteral("    message \"%1\": %2").arg(box->text().left(80), b ? b->text() : QStringLiteral("(closed)")));
             if (b)
                 b->click();
@@ -411,8 +450,18 @@ private:
             if (!dialog->inherits("QFileDialog") && !dialog->inherits("QProgressDialog") && !dialog->inherits("QColorDialog")
                 && !dialog->inherits("QFontDialog")) {
                 if (!m_dialogMoves.contains(dialog)) {
-                    m_dialogMoves[dialog] = 4 + pick(40);
+                    m_dialogMoves[dialog] = m_touring ? 0 : 4 + pick(40);
                     write(QStringLiteral("    dialog \"%1\" open: %2 moves").arg(dialog->windowTitle()).arg(m_dialogMoves[dialog]));
+                    // MVP_DIALOG_SHOTS=<folder>: a picture of each dialog as it first opens, to look the window over.
+                    if (const QString shots = qEnvironmentVariable("MVP_DIALOG_SHOTS"); !shots.isEmpty()) {
+                        QString name = dialog->windowTitle();
+                        name.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9 _-]")), QStringLiteral("_"));
+                        const QString file = QDir(shots).filePath((name.isEmpty() ? dialog->objectName() : name) + QStringLiteral(".png"));
+                        if (!QFileInfo::exists(file)) {
+                            QDir().mkpath(shots);
+                            dialog->grab().save(file);
+                        }
+                    }
                 }
                 if (m_dialogMoves[dialog]-- > 0) {
                     m_watch->lastStep = now();
@@ -422,7 +471,7 @@ private:
             }
             m_dialogMoves.remove(dialog);
             // (a progress window has no OK: accept() would hide it, the work going on with nothing left to stop it)
-            const bool accept = pick(3) == 0 && !isOffLimits(dialog->windowTitle(), dialog->objectName(), {})
+            const bool accept = !m_touring && pick(3) == 0 && !isOffLimits(dialog->windowTitle(), dialog->objectName(), {})
                                 && !dialog->inherits("QFileDialog") && !dialog->inherits("QProgressDialog");
             write(QStringLiteral("    dialog \"%1\": %2").arg(dialog->windowTitle(), accept ? QStringLiteral("OK") : QStringLiteral("Cancel")));
             if (accept)
@@ -613,6 +662,8 @@ private:
     std::mt19937 m_rng;
     QFile m_log;
     QHash<const QObject*, int> m_dialogMoves; // moves left in each open dialog
+    QList<QPointer<QAction>> m_tour;          // MVP_DIALOG_TOUR: the commands still to open
+    bool m_touring = false;
     struct Watch {
         std::atomic<int64_t> lastStep{0};
         std::atomic<bool> done{false};

@@ -630,7 +630,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_layerOpacity = new QSlider(Qt::Horizontal);
     m_layerOpacity->setRange(0, 100);
     m_layerOpacity->setMinimumWidth(90);
-    m_layerOpacity->setToolTip(tr("Layer opacity. Right-click: Learn MIDI (a knob or fader); OSC: /mvp/opacity/1..4 0..1"));
+    m_layerOpacity->setToolTip(tr("How see-through the layer is. Right-click: control it with a knob or fader (Learn MIDI)"));
     m_layerOpacity->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_layerOpacity, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
         QMenu menu(this);
@@ -653,9 +653,9 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     connect(m_velocity, &QCheckBox::toggled, this, [](bool on) { QSettings().setValue(QStringLiteral("live/midiVelocity"), on); });
     m_oscBox = new QCheckBox(tr("Listen on port"));
     m_oscBox->setObjectName(QStringLiteral("liveOsc"));
-    m_oscBox->setToolTip(tr("OSC from a phone or tablet app (TouchOSC, Lemur...) on the same network: point it at this computer's\n"
-                            "address and port. Right-click a pad or button > Learn MIDI and send a control to map it, or send\n"
-                            "/mvp/pad/1..16, /mvp/scene/1..8, /mvp/padmix 0..1, /mvp/blackout, /mvp/tap, /mvp/rec..."));
+    m_oscBox->setToolTip(tr("Control the Live tab from a phone or tablet app (TouchOSC, Lemur...) on the same network: point it at this\n"
+                            "computer's address and this port, then right-click a pad or button > Learn MIDI and move a control.\n"
+                            "(The messages it understands: Help > Live, OSC.)"));
     m_oscBox->setChecked(QSettings().value(QStringLiteral("live/osc"), false).toBool());
     m_oscPort = new QSpinBox;
     m_oscPort->setRange(1024, 65535);
@@ -667,9 +667,8 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_midi = new QComboBox;
     m_midi->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_midi->setMinimumContentsLength(12);
-    m_midi->setToolTip(tr("A MIDI controller or an Xbox controller: right-click a pad (or Tap, Set 1, Rec, Save Replay) > Learn MIDI to map\n"
-                          "it to a key or button; knobs, faders, triggers and sticks can move effect settings (right-click a Live FX knob >\n"
-                          "Modulate > MIDI)"));
+    m_midi->setToolTip(tr("A MIDI or Xbox controller. To use a button on it: right-click a pad or button here > Learn MIDI, then press it.\n"
+                          "A knob, fader or stick can move an effect setting: right-click the setting's knob > Modulate > MIDI."));
     for (int i = 0; i < kLiveScenes; ++i) {
         auto* b = new QToolButton;
         b->setText(QString::number(i + 1));
@@ -895,7 +894,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         layoutButton->setObjectName(QStringLiteral("liveLayoutButton"));
         layoutButton->setText(tr("Layout"));
         layoutButton->setPopupMode(QToolButton::InstantPopup);
-        layoutButton->setToolTip(tr("How the Live tab is laid out (also Options > Live Tab Layout)"));
+        layoutButton->setToolTip(tr("How the Live tab is laid out (also Options > Preferences > Live Tab Layout)"));
         auto* menu = new QMenu(layoutButton);
         for (int i = 0; i < kLayoutCount; ++i)
             menu->addAction(layoutName(i), this, [this, i] { setLayoutMode(i); });

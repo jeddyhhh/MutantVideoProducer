@@ -802,8 +802,8 @@ void addAnimatedGenerators(std::vector<GeneratorDef>& list)
     list.back().paint = paintPlasma;
     list.back().gpuShader = true;
     add("aurora", "Aurora", "Animated", "Northern lights rippling over a starry night sky.",
-        {color("color1", "Light color", 0x3dffa0), color("color2", "Top color", 0x8a5cff), color("sky", "Sky color", 0x02040f),
-         color("horizon", "Horizon color", 0x0b2340), num("speed", "Speed", 0, 5, 1), flag("stars", "Stars", true)},
+        {color("color1", "Light colour", 0x3dffa0), color("color2", "Top colour", 0x8a5cff), color("sky", "Sky colour", 0x02040f),
+         color("horizon", "Horizon colour", 0x0b2340), num("speed", "Speed", 0, 5, 1), flag("stars", "Stars", true)},
         renderAurora, always);
     list.back().paint = paintAurora;
     list.back().gpuShader = true;
@@ -811,36 +811,36 @@ void addAnimatedGenerators(std::vector<GeneratorDef>& list)
     list.back().paintScale = 2;
     add("starfield", "Starfield", "Animated", "Flying through the stars; long trails make it hyperspace.",
         {num("count", "Stars", 20, 3000, 600, 0), num("speed", "Speed", 0, 10, 1), num("trails", "Trails", 0, 1, 0.3),
-         color("color", "Star color", 0xffffff), color("background", "Background", 0x000005)},
+         color("color", "Star colour", 0xffffff), color("background", "Background", 0x000005)},
         renderStarfield, always);
     list.back().paint = paintStarfield; // (on the GPU too, drawn twice as big for smooth lines)
     list.back().paintScale = 2;
     add("bokeh", "Bokeh Lights", "Animated", "Soft out-of-focus lights drifting and twinkling. Lower the background opacity to lay it over footage.",
-        {choice("palette", "Colors", kLightPalettes), num("count", "Lights", 5, 200, 40, 0), num("size", "Size (% of height)", 2, 40, 12, 1, "%"),
+        {choice("palette", "Colours", kLightPalettes), num("count", "Lights", 5, 200, 40, 0), num("size", "Size (% of height)", 2, 40, 12, 1, "%"),
          num("speed", "Speed", 0, 5, 1), color("background", "Background", 0x07050f), num("backgroundOpacity", "Background opacity", 0, 1, 1)},
         renderBokeh, always);
     list.back().paint = paintBokeh;
     list.back().paintScale = 2;
     add("retro_grid", "Retro Grid", "Animated", "An endless neon grid racing towards a striped sunset.",
-        {color("color", "Grid color", 0xff2bd6), num("speed", "Speed", 0, 5, 1), num("horizon", "Horizon", 0.3, 0.8, 0.55),
+        {color("color", "Grid colour", 0xff2bd6), num("speed", "Speed", 0, 5, 1), num("horizon", "Horizon", 0.3, 0.8, 0.55),
          flag("sun", "Sun", true)},
         renderRetroGrid, always);
     list.back().paint = paintRetroGrid;
     list.back().paintScale = 2;
     add("digital_rain", "Digital Rain", "Animated", "Columns of glowing glyphs raining down the screen.",
-        {color("color", "Color", 0x35ff69), num("speed", "Speed", 0.1, 5, 1), num("size", "Glyph size (% of height)", 1, 8, 2.4, 1, "%"),
+        {color("color", "Colour", 0x35ff69), num("speed", "Speed", 0.1, 5, 1), num("size", "Glyph size (% of height)", 1, 8, 2.4, 1, "%"),
          flag("background", "Black background", true)},
         renderDigitalRain, always);
     list.back().paint = paintDigitalRain;
     add("confetti", "Confetti", "Overlays", "Falling, tumbling confetti over whatever is below.",
-        {choice("palette", "Colors", {QStringLiteral("Party"), QStringLiteral("Gold")}), num("count", "Pieces", 10, 1000, 220, 0),
+        {choice("palette", "Colours", {QStringLiteral("Party"), QStringLiteral("Gold")}), num("count", "Pieces", 10, 1000, 220, 0),
          num("speed", "Speed", 0.1, 4, 1), num("size", "Size", 0.3, 3, 1)},
         renderConfetti, always);
     list.back().paint = paintConfetti;
     list.back().paintScale = 2;
     add("progress_bar", "Progress Bar", "Overlays", "A bar that fills up over the length of the event.",
         {choice("position", "Position", {QStringLiteral("Bottom"), QStringLiteral("Top")}), num("height", "Height (% of frame)", 0.2, 10, 1.2, 1, "%"),
-         num("margin", "Margin (% of frame)", 0, 10, 0, 1, "%"), color("color", "Bar color", 0xff3b3b), color("trackColor", "Track color", 0xffffff),
+         num("margin", "Margin (% of frame)", 0, 10, 0, 1, "%"), color("color", "Bar colour", 0xff3b3b), color("trackColor", "Track colour", 0xffffff),
          num("trackOpacity", "Track opacity", 0, 1, 0.25), flag("rounded", "Rounded ends", false)},
         renderProgressBar, always);
     list.back().paint = paintProgressBar;
@@ -849,26 +849,26 @@ void addAnimatedGenerators(std::vector<GeneratorDef>& list)
         {choice("aspect", "Aspect",
                 {QStringLiteral("2.39:1 (scope)"), QStringLiteral("2:1"), QStringLiteral("1.85:1"), QStringLiteral("4:3 (pillarbox)"),
                  QStringLiteral("1:1"), QStringLiteral("9:16 (pillarbox)")}),
-         color("color", "Color", 0x000000), num("opacity", "Opacity", 0, 1, 1), flag("animate", "Slide in and out", true),
+         color("color", "Colour", 0x000000), num("opacity", "Opacity", 0, 1, 1), flag("animate", "Slide in and out", true),
          num("duration", "Slide duration", 0, 5, 0.6, 2, " s")},
         renderLetterbox, letterboxAnimating);
     list.back().paint = paintLetterbox;
     add("shape", "Shape", "Overlays", "A rectangle, ellipse, star, heart, arrow or ring, with fill and outline. Drag it on the preview.",
         {choice("shape", "Shape", shapes, 1), num("x", "Position X", -0.5, 1.5, 0.5, 3), num("y", "Position Y", -0.5, 1.5, 0.5, 3),
          num("width", "Width (% of height)", 1, 400, 40, 1, "%"), num("height", "Height (% of height)", 1, 400, 40, 1, "%"),
-         num("angle", "Rotation", -360, 360, 0, 0, "°"), color("color", "Fill color", 0xff3b6b), num("opacity", "Fill opacity", 0, 1, 1),
+         num("angle", "Rotation", -360, 360, 0, 0, "°"), color("color", "Fill colour", 0xff3b6b), num("opacity", "Fill opacity", 0, 1, 1),
          num("corner", "Corner radius (%)", 0, 50, 15, 0, "%"), num("outline", "Outline width", 0, 60, 0, 1, " px"),
-         color("outlineColor", "Outline color", 0xffffff)},
+         color("outlineColor", "Outline colour", 0xffffff)},
         renderShape, nullptr);
     list.back().paint = paintShape;
     list.back().paintScale = 2;
     add("kinetic_text", "Kinetic Text", "Text", "Words pop on one at a time, the newest highlighted, like social-media captions.",
         {text("text", "Text", QStringLiteral("Make every single word count"), true), font("font", "Font", "Arial Black"),
-         num("size", "Size (% of height)", 1, 30, 9, 1, "%"), flag("bold", "Bold", true), color("color", "Color", 0xffffff),
-         color("highlight", "Newest word color", 0xffd400), num("rate", "Words per second", 0.5, 12, 3, 1),
+         num("size", "Size (% of height)", 1, 30, 9, 1, "%"), flag("bold", "Bold", true), color("color", "Colour", 0xffffff),
+         color("highlight", "Newest word colour", 0xffd400), num("rate", "Words per second", 0.5, 12, 3, 1),
          choice("style", "Animation", {QStringLiteral("Pop"), QStringLiteral("Slide up"), QStringLiteral("Fade")}),
          num("y", "Position Y", -0.5, 1.5, 0.5, 3), num("outline", "Outline width", 0, 30, 0, 1, " px"),
-         color("outlineColor", "Outline color", 0x000000)},
+         color("outlineColor", "Outline colour", 0x000000)},
         renderKineticText, kineticAnimating);
     list.back().paint = paintKineticText;
     list.back().paintScale = 2;
@@ -878,7 +878,7 @@ void addAnimatedGenerators(std::vector<GeneratorDef>& list)
         renderCountdown, always);
     list.back().paint = paintCountdown;
     list.back().paintScale = 2;
-    add("color_bars", "Color Bars", "Test Patterns", "SMPTE-style colour bars (or full-field 100% bars) for checking levels.",
+    add("color_bars", "Colour Bars", "Test Patterns", "SMPTE-style colour bars (or full-field 100% bars) for checking levels.",
         {choice("style", "Style", {QStringLiteral("SMPTE"), QStringLiteral("Full-field 100%")})}, renderColorBars, nullptr);
     list.back().paint = paintColorBars;
 }
@@ -927,6 +927,6 @@ void addAnimatedGeneratorPresets(std::vector<GeneratorPreset>& list)
         {{QStringLiteral("size"), 6}, {QStringLiteral("y"), 0.82}, {QStringLiteral("style"), 1}, {QStringLiteral("outline"), 5}},
         {{QStringLiteral("text"), QStringLiteral("Captions that keep up with you")}}, 4 * kUsPerSecond);
     add("countdown", "Countdown leader", "Text", "countdown", {}, {}, 5 * kUsPerSecond);
-    add("bars_smpte", "Color bars (SMPTE)", "Test Patterns", "color_bars");
-    add("bars_full", "Color bars (full field)", "Test Patterns", "color_bars", {{QStringLiteral("style"), 1}});
+    add("bars_smpte", "Colour bars (SMPTE)", "Test Patterns", "color_bars");
+    add("bars_full", "Colour bars (full field)", "Test Patterns", "color_bars", {{QStringLiteral("style"), 1}});
 }

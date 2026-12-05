@@ -143,7 +143,7 @@ offered back too (see [Autosave and recovery](media.md#autosave-and-recovery)).
 Once a day, when it starts, Mutant Video Producer asks GitHub whether a newer version is out. If one is, the status
 bar says so; click it to open the download page. The request carries only Mutant Video Producer's version number.
 **Help > Check for Updates...**
-checks now, and **Options > Check for Updates on Start** turns the daily check off.
+checks now, and **Options > Preferences > Check for Updates on Start** turns the daily check off.
 
 ## Undo
 

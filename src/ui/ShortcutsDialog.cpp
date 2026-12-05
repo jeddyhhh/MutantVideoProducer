@@ -19,9 +19,12 @@
 
 namespace {
 
-// A command's name in the settings: its menu text without '&' and "...".
+// A command's name in the settings: its menu text without '&' and "..." (or a steady name, when its text changes:
+// "Undo Add Sharpen" is Undo).
 QString commandName(const QAction* a)
 {
+    if (const QString name = a->property("commandName").toString(); !name.isEmpty())
+        return name;
     return ShortcutsDialog::plainText(a->text()).remove(QStringLiteral("...")).trimmed();
 }
 
@@ -37,8 +40,10 @@ QList<QAction*> ShortcutsDialog::commands(QMainWindow* window)
     QList<QAction*> list;
     std::function<void(const QList<QAction*>&)> walk = [&](const QList<QAction*>& actions) {
         for (QAction* a : actions) {
-            if (a->menu())
-                walk(a->menu()->actions());
+            if (a->menu()) {
+                if (!a->menu()->property("rebuilt").toBool()) // (made afresh each time it opens: Open Recent, Plugins)
+                    walk(a->menu()->actions());
+            }
             // (not a menu's placeholder: Open Recent's "(none yet)")
             else if (!a->isSeparator() && !a->text().isEmpty() && !a->text().startsWith(QLatin1Char('(')) && !list.contains(a))
                 list << a;

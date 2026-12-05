@@ -130,7 +130,7 @@ void MainWindow::createClipFromYouTube()
     session->setCurrentIndex(std::max(0, session->findData(settings.value(QStringLiteral("youtube/session")))));
     form->addRow(tr("Browser session (optional)"), session);
     auto* cookies = new QLineEdit(settings.value(QStringLiteral("youtube/cookiesFile")).toString());
-    cookies->setPlaceholderText(tr("Netscape-format YouTube cookies.txt"));
+    cookies->setPlaceholderText(tr("A cookies.txt exported from your browser while signed in to YouTube"));
     auto* browseCookies = new QPushButton(tr("Browse..."));
     auto* cookieRow = new QHBoxLayout; cookieRow->addWidget(cookies, 1); cookieRow->addWidget(browseCookies);
     form->addRow(tr("Cookies file"), cookieRow);
@@ -141,10 +141,10 @@ void MainWindow::createClipFromYouTube()
         if (!path.isEmpty()) cookies->setText(path);
     });
     const QString runtime = youtubeJsRuntime();
-    auto* runtimeNote = new QLabel(runtime.isEmpty() ? tr("JavaScript runtime missing: install Deno 2.3+ or Node 22+ to improve YouTube support.")
-                                                    : tr("JavaScript challenges: %1 ready").arg(runtime.section(QLatin1Char(':'), 0, 0)));
+    auto* runtimeNote = new QLabel(runtime.isEmpty() ? tr("Some YouTube videos may not download: installing Deno (2.3 or later) or Node.js (22 or later), both free, lets the downloader answer YouTube's checks.")
+                                                    : tr("YouTube's checks: answered with %1").arg(runtime.section(QLatin1Char(':'), 0, 0).replace(0, 1, runtime.left(1).toUpper())));
     runtimeNote->setWordWrap(true); form->addRow(runtimeNote);
-    auto* sessionNote = new QLabel(tr("If YouTube asks to verify you're not a bot, open the video in your browser first, then choose that browser or a cookies file. Chrome/Edge cookie encryption can require Firefox or an exported file. Session details are not saved in the project."));
+    auto* sessionNote = new QLabel(tr("If YouTube asks to verify you're not a bot, open the video in your browser first, then choose that browser here (Firefox works best; Chrome and Edge may need a cookies file instead). Nothing about your sign-in is saved in the project."));
     sessionNote->setWordWrap(true); form->addRow(sessionNote);
     auto* note = new QLabel(tr("Saved in %1 and placed on the timeline at the cursor. Only use videos you have the right to "
                                "use (your own, Creative Commons, or with permission).").arg(QDir::toNativeSeparators(folder)));

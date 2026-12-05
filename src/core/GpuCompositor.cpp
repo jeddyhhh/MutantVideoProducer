@@ -1056,6 +1056,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         std::unique_ptr<EffectState> state;
         QString type; // the effect the state belongs to (an id reused by another kind starts afresh)
         uint64_t lastUsed = 0;
+        Layer coverage;            // its freehand mask, uploaded (again only when the shape changes)
+        qint64 coverageKey = 0;    // (the QImage::cacheKey() of what was uploaded)
     };
     struct SequenceResources {
         std::vector<std::unique_ptr<Entry>> entries;
@@ -1440,14 +1442,18 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         return img;
     }
 
-    void upload(Target& t, const QImage& img)
+    // The picture into the target (only `part` of it, if given: the rest is left as it is).
+    void upload(Target& t, const QImage& img, QRect part = {})
     {
         const QImage src = img.format() == QImage::Format_ARGB32_Premultiplied ? img : img.convertToFormat(QImage::Format_ARGB32_Premultiplied);
         if (src.size() != t.size())
             return;
+        part = part.isNull() ? src.rect() : part & src.rect();
         glBindTexture(GL_TEXTURE_2D, t.tex);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, int(src.bytesPerLine() / 4));
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t.w, t.h, GL_BGRA, GL_UNSIGNED_BYTE, src.constBits());
+        if (!part.isEmpty())
+            glTexSubImage2D(GL_TEXTURE_2D, 0, part.x(), part.y(), part.width(), part.height(), GL_BGRA, GL_UNSIGNED_BYTE,
+                            src.constScanLine(part.y()) + part.x() * 4);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         t.mipmapped = false;
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -2047,16 +2053,25 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 if (!mask.active() || layer->size() != unmasked->size())
                     return;
                 Layer out = acquire(layer->size(), false);
-                Layer coverage; // freehand: drawn on the CPU (EffectMask.cpp), read by the shader
+                // Freehand: drawn on the CPU (EffectMask.cpp), read by the shader; only its box is sent.
+                Target* coverage = nullptr;
                 if (mask.shape == 3) {
-                    coverage = acquire(layer->size(), false);
-                    upload(*coverage, mask.alpha);
+                    StateEntry& st = effectStates[e.id];
+                    st.lastUsed = tick;
+                    if (!st.coverage || st.coverage->size() != layer->size() || st.coverageKey != mask.alpha.cacheKey()) {
+                        if (!st.coverage || st.coverage->size() != layer->size())
+                            st.coverage = acquire(layer->size(), false);
+                        clear(*st.coverage, 0, 0, 0, 0);
+                        upload(*st.coverage, mask.alpha, mask.box);
+                        st.coverageKey = mask.alpha.cacheKey();
+                    }
+                    coverage = &*st.coverage;
                 }
                 fxPass(*out, gpufx::EffectMask, *layer, [&](QOpenGLShaderProgram& g) {
                     g.setUniformValue("uA", QVector4D(mask.cx, mask.cy, mask.hw, mask.hh));
                     g.setUniformValue("uB", QVector4D(mask.cs, mask.sn, mask.feather, float(mask.shape)));
                     g.setUniformValue("uC", QVector4D(mask.invert ? 1.0f : 0.0f, 0, 0, 0));
-                }, &*unmasked, coverage ? &*coverage : nullptr);
+                }, &*unmasked, coverage);
                 layer = std::move(out);
             };
             if (e.isRack()) {

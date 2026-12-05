@@ -11,7 +11,7 @@ Generated events behave like any other event: trim, move, fade, add effects and 
 ## Adding one
 
 - **Ctrl+T** (**Insert > Text / Title**) puts a title at the cursor.
-- **Insert > Lower Third**, **Insert > Credits Roll** and **Insert > Solid Color** add those.
+- **Insert > Lower Third**, **Insert > Credits Roll** and **Insert > Solid Colour** add those.
 - Or drag any preset from the **Generators** list (in the **Effects** tab) onto a video track, or double-click it to put it at
   the cursor.
 - A title dropped wholly inside a video event goes on the track above, so it shows over the picture.
@@ -23,7 +23,7 @@ can be [keyframed](effects.md#keyframes).
 
 The **Graphics** category contains **Broadcast Frame**, **Broadcast Lower Third**, **Information Card**,
 **History Timeline** and **Blank Graphics Canvas**. These are editable compositions, not flattened images.
-Drag a preset onto the timeline, select it, and click **Compose Graphics…** in Properties. Characters, sets,
+Drag a preset onto the timeline, select it, and click **Compose Graphics...** in Properties. Characters, sets,
 cameras and the rest of the animation tools are in the separate [Animation](animation-scenes.md) clip type.
 
 The composer has a preview with safe-area guides and a layer list ordered bottom to top. Add text,
@@ -62,7 +62,7 @@ The presets: *Title (centered)*, *Title over subtitle*, *Lower third (name + rol
 
 Settings:
 
-- **Text** (several lines), **Font**, **Size** (% of the frame height), **Bold**, **Italic**, **Text color**.
+- **Text** (several lines), **Font**, **Size** (% of the frame height), **Bold**, **Italic**, **Text colour**.
 - **Alignment**, **Position X / Y**, **Line spacing**, **Letter spacing**.
 - **Outline** width and colour.
 - **Shadow**: opacity, colour, offset and blur (a soft shadow).
@@ -77,7 +77,7 @@ On the preview, drag the text to move it and scroll to resize it.
 
 Words pop on one at a time, the newest highlighted, like social-media captions.
 
-- **Words per second**, **Animation** (Pop, Slide up or Fade), **Newest word color**, outline.
+- **Words per second**, **Animation** (Pop, Slide up or Fade), **Newest word colour**, outline.
 - Presets: *Kinetic words* and *Kinetic caption (lower)*.
 - [Auto Captions](captions.md) can make kinetic text paced to the speech.
 
@@ -101,8 +101,8 @@ background, sweep and ink colours.
 
 | Generator | What it is |
 |---|---|
-| Solid Color | One colour. |
-| Color Gradient | A linear or radial blend between two colours (presets: *Gradient (blue)*, *Radial spotlight*). Drag its centre and angle on the preview. |
+| Solid Colour | One colour. |
+| Colour Gradient | A linear or radial blend between two colours (presets: *Gradient (blue)*, *Radial spotlight*). Drag its centre and angle on the preview. |
 | Checkerboard | Alternating squares. |
 
 ## Animated backgrounds
@@ -129,7 +129,7 @@ Animated generators are worked out from the time alone, so any frame renders the
 
 ## Test Patterns
 
-**Color Bars**: SMPTE bars at 75%, or full-field 100% bars. Use them with the
+**Colour Bars**: SMPTE bars at 75%, or full-field 100% bars. Use them with the
 [video scopes](video-effects.md#video-scopes).
 
 ## Try it

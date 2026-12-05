@@ -1,7 +1,8 @@
 # Keyboard Shortcuts
 
 **Options > Keyboard Shortcuts...** lists every command. Double-click one to give it a key. A key
-already in use can be moved to the new command. **Reset All** brings back the defaults.
+already in use can be moved to the new command. **Reset All** brings back the defaults. Lists that change
+(Open Recent, Edit User Effect, the Plugins menu's entries) aren't in it.
 
 ## Playback and moving around
 

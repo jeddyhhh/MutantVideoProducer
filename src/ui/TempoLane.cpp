@@ -89,7 +89,7 @@ void TempoLane::edit(const std::function<void(TempoMap&)>& change, const QString
     const TempoMap before = tl.tempo;
     change(tl.tempo);
     tl.tempo.tidy();
-    if (tl.tempo.follow) // (Clips Follow Tempo Changes: the events keep their beats)
+    if (tl.tempo.follow) // (Events Follow Tempo Changes: the events keep their beats)
         ops::followTempo(tl, before, [this](int id) { return m_project->mediaLength(id); });
     if (tl.tempo != m_project->timeline().tempo)
         m_project->applyEdit(tl, what);

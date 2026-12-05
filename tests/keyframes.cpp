@@ -1,4 +1,5 @@
 // Keyframe curves, their file format and the Keyframe Editor's edits (core/KeyframeOps.h).
+#include "core/BeatMarkers.h"
 #include "core/Effects.h"
 #include "core/Generators.h"
 #include "core/KeyframeOps.h"
@@ -240,8 +241,75 @@ int main(int argc, char** argv)
         for (size_t i = 0; i + 4 < beats.size(); i += 4)
             onBars &= std::llabs(found.timeAtBeat(double(i)) - beats[i]) < S / 100;
         check(found.points.size() == 2 && std::abs(found.points[0].bpm - 120) < 0.1 && std::abs(found.points[1].bpm - 140) < 0.1 && onBars
-                  && found.points[0].time == beats[0],
+                  && std::llabs(found.points[0].time - beats[0]) < S / 100,
               QStringLiteral("tempo from the music: %1 point(s), its bars on the music's").arg(found.points.size()));
+        // Fitted to the hits (tempoFromScan): wandering tracker beats over a steady 150 (one stretch skipping, on the
+        // off-beat) give one point on the hits; 120 then 140 in the hits keeps both.
+        auto scanOf = [](const std::vector<double>& hits, const std::vector<double>& tracked) {
+            BeatScan scan;
+            scan.onsets.assign(7000, 0.0f);
+            for (double h : hits) {
+                scan.onsets[size_t(std::lround(h * BeatScan::kOnsetRate))] += 10;
+                scan.onsets[size_t(std::lround((h + 0.2) * BeatScan::kOnsetRate))] += 3; // (a hat between)
+            }
+            for (double b : tracked)
+                scan.beats.push_back(TimeUs(std::llround(b * S)));
+            scan.heard = scan.beats.front();
+            return scan;
+        };
+        std::vector<double> hits, tracked;
+        for (int i = 0; i < 150; ++i) {
+            hits.push_back(1.0 + 0.4 * i);
+            if (i >= 60 && i < 80) { // (half speed, on the off-beat)
+                if (i % 2 == 0)
+                    tracked.push_back(1.2 + 0.4 * i);
+            } else {
+                tracked.push_back(1.0 + 0.4 * i + 0.04 * std::sin(i * 1.7) + 0.003 * i * (i % 3 == 0)); // (wandering, drifting)
+            }
+        }
+        const TempoMap steadyFit = tempoFromScan(scanOf(hits, tracked));
+        hits.clear();
+        for (double h = 1.0; h < 65; h += h < 31 ? 0.5 : 60.0 / 140)
+            hits.push_back(h);
+        const TempoMap changeFit = tempoFromScan(scanOf(hits, hits));
+        check(steadyFit.points.size() == 1 && std::abs(steadyFit.points[0].bpm - 150) < 0.05 && std::llabs(steadyFit.points[0].time - S) < S / 100
+                  && changeFit.points.size() == 2 && std::abs(changeFit.points[0].bpm - 120) < 0.1 && std::abs(changeFit.points[1].bpm - 140) < 0.1,
+              QStringLiteral("tempo fitted to the hits: steady %1 point(s) (%2 BPM at %3 s), a change %4 point(s)")
+                  .arg(steadyFit.points.size()).arg(steadyFit.points[0].bpm, 0, 'f', 2).arg(double(steadyFit.points[0].time) / S, 0, 'f', 3)
+                  .arg(changeFit.points.size()));
+        // A bar starts here (barStartsAt): the bars counted from the nearest beat, every beat where it was.
+        auto sameBeats = [](const TempoMap& a, const TempoMap& b, int offset) {
+            bool same = true;
+            for (int k = 0; k < 12; ++k)
+                same &= std::llabs(a.timeAtBeat(k) - b.timeAtBeat(k + offset)) < 2;
+            return same;
+        };
+        TempoMap early;
+        early.points = {{0, 120, false}};
+        TempoMap moved = early;
+        const bool near0 = moved.barStartsAt(TimeUs(1.52 * S)) && moved.points.size() == 1 && moved.points[0].time == TimeUs(1.5 * S)
+                           && sameBeats(moved, early, 3) && !moved.barStartsAt(TimeUs(3.5 * S));
+        TempoMap later;
+        later.points = {{2 * S, 120, false}};
+        moved = later;
+        const bool earlier = moved.barStartsAt(3 * S) && moved.points[0].time == S && sameBeats(moved, later, -2);
+        TempoMap ramped;
+        ramped.points = {{2 * S, 120, true}, {6 * S, 240, false}};
+        moved = ramped;
+        const bool held = moved.barStartsAt(TimeUs(2.5 * S)) && moved.points.size() == 3 && moved.points[0].time == S / 2 && sameBeats(moved, ramped, -3);
+        // Further on, a downbeat of its own: the bar before it cut short, the bars counted again from it; again within a
+        // bar of it moves it; saved.
+        TempoMap local;
+        local.points = {{0, 120, false}};
+        const bool added = local.barStartsAt(5 * S) && local.points.size() == 2 && local.points[1].bar && local.points[1].time == 5 * S;
+        const auto listed = local.beatsBetween(TimeUs(4.4 * S), TimeUs(5.6 * S));
+        const bool counted = local.beatAt(TimeUs(4.5 * S)) == 9 && local.beatAt(5 * S) == 12 && local.timeAtBeat(11) == 5 * S
+                             && local.timeAtBeat(13) == TimeUs(5.5 * S) && local.barBeat(5 * S) == QLatin1String("4.1") && listed.size() == 3
+                             && listed[1] == std::pair<TimeUs, long long>(5 * S, 12);
+        const bool movedOn = local.barStartsAt(TimeUs(5.5 * S)) && local.points.size() == 2 && local.points[1].time == TimeUs(5.5 * S)
+                             && local.points[1].bar && local.beatAt(TimeUs(5.5 * S)) == 12 && TempoMap::fromJson(local.toJson()) == local;
+        check(added && counted && movedOn, QStringLiteral("a downbeat further on: added %1, counted %2, moved %3").arg(added).arg(counted).arg(movedOn));
+        check(near0 && earlier && held,"a bar starts here: the bars counted from the nearest beat, every beat and the tempo where they were (a ramp too)");
     }
     {   // Clips following a change of tempo (ops::followTempo): 120 to 60 BPM doubles every time after bar 1.
         Timeline tl;
@@ -278,6 +346,13 @@ int main(int argc, char** argv)
         Timeline moved = tl;
         moved.tempo.points = {{S / 4, 120, false}}; // (bar 1 moved: the grid lined up again, the edit stays)
         ops::followTempo(moved, before, {});
+        Timeline off = tl; // (switched off: kept and saved, but nothing follows it)
+        off.tempo.points = {{0, 60, false}};
+        off.tempo.off = true;
+        ops::followTempo(off, before, [](int) { return TimeUs(60 * S); });
+        const bool offKept = off.tracks[0].clips[0].start == tl.tracks[0].clips[0].start && !off.tempo.active()
+                             && TempoMap::fromJson(off.tempo.toJson()).off && !TempoMap::fromJson(tl.tempo.toJson()).off;
+        check(offKept, "a tempo map switched off is kept and saved, and events don't follow it");
         check(followed && moved.tracks[0].clips[0].start == S,
               "clips follow the tempo: halved, a shot keeps its beats (twice as far, twice as long), a short file ends with itself, "
               "markers and automation follow, a locked track stays; moving bar 1 moves nothing");

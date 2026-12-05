@@ -214,7 +214,7 @@ with `mvp.writeText(path, text)`. **Shot List Export** writes its CSV that way.
 ```javascript
 const track = mvp.call("add_track", { type: "video" }).index;   // a new video track goes on top: index 0
 mvp.call("edit_track", { track: track, name: "Countdown" });
-mvp.call("add_text", { preset: "title", text: "3", at: 10, length: 1, track: track, params: { color: "#ffcc00" } });
+mvp.call("add_text", { preset: "title", text: "3", at: 10, length: 1, track: track, params: { colour: "#ffcc00" } });
 ```
 
 Text presets include `title`, `kinetic_text`, `lower_third`, `subtitle` and `title_subtitle`; `params` takes the

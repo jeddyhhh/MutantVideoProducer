@@ -15,7 +15,7 @@ Check a finished edit, render it for several platforms at once and write its pub
 ## 2. Check the loudness
 
 1. Choose a target (YouTube: −14 LUFS) and press **Measure**.
-2. If it is amber, press **Fix...** to open Audio Finishing. With a **Limiter** in Master FX, **Apply safe gain** brings
+2. If it is amber, press **Fix...** to open Audio Finishing. With a **Limiter** in Master FX, **Set to Target** brings
    the mix right up to the target.
 
 ## 3. Choose the outputs

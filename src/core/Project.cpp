@@ -1324,7 +1324,7 @@ QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool
         root[QStringLiteral("liveScenes")] = liveScenesToJson(m_timeline.liveScenes);
     if (!m_timeline.liveSetlist.empty())
         root[QStringLiteral("liveSetlist")] = liveSetlistToJson(m_timeline.liveSetlist);
-    if (!m_timeline.tempo.empty())
+    if (!m_timeline.tempo.empty() || m_timeline.tempo.off)
         root[QStringLiteral("tempo")] = m_timeline.tempo.toJson();
     if (!(m_timeline.liveSequence == LiveSequence{}))
         root[QStringLiteral("liveSequence")] = liveSequenceToJson(m_timeline.liveSequence);

@@ -607,6 +607,8 @@ void TimelineWidget::insertMedia(const std::vector<int>& mediaIds, TimeUs at, in
     rippleAfterInsert(tl, std::max<TimeUs>(0, at), created);
     if (!m_autoCrossfade)
         ops::overwriteOverlaps(tl, created);
+    else
+        ops::removeCovered(tl, created);
     m_project->applyEdit(tl, tr("Add Media"));
     setSelection(created);
     setCursorTime(pos);
@@ -1297,7 +1299,7 @@ std::optional<TimeUs> TimelineWidget::snapTo(TimeUs t) const
             best = s;
     }
     // The nearest grid line (events, markers and the cursor win when as close): with a tempo map, its nearest beat.
-    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && !tempo.empty()) {
+    if (const TempoMap& tempo = m_project->timeline().tempo; m_grid == Grid::Beats && tempo.active()) {
         const TimeUs line = std::max<TimeUs>(0, tempo.timeAtBeat(std::round(tempo.beatAt(t))));
         const TimeUs d = std::llabs(line - t);
         if (d <= tolerance && (!best || d < std::llabs(*best - t)))
@@ -1581,6 +1583,8 @@ int TimelineWidget::insertGenerator(const QString& presetId, TimeUs at, int trac
         rippleAfterInsert(tl, c->start, {id});
     if (!m_autoCrossfade)
         ops::overwriteOverlaps(tl, {id});
+    else
+        ops::removeCovered(tl, {id});
     m_project->applyEdit(tl, tr("Insert %1").arg(preset->name));
     setSelection({id});
     if (const Clip* c = m_project->timeline().findClip(id)) {

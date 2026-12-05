@@ -40,7 +40,7 @@ before changing the timeline. Image paths are file references; shapes and text n
 `waveform_graphic` actions: `create`, `get`, `update`, `refresh`.
 
 ```json
-{"action":"create","source_event_id":123,"params":{"color":"#66dddf",
+{"action":"create","source_event_id":123,"params":{"colour":"#66dddf",
  "played_color":"#ffffff","y":0.72,"height":0.18,"style":"Bars","stereo":true}}
 ```
 

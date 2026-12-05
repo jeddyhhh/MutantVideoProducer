@@ -57,7 +57,7 @@ For heavy footage (4K, HEVC, ProRes, 10-bit) the preview can play light copies:
 ## 7. Autosave and recovery
 
 1. Make a change and don't save.
-2. Wait 2 minutes: Mutant Video Producer keeps a copy in the background (**Options > Autosave** sets how often).
+2. Wait 2 minutes: Mutant Video Producer keeps a copy in the background (**Options > Preferences > Autosave** sets how often).
 3. If Mutant Video Producer ever crashes or the computer turns off, the next start offers to recover the copy.
 
 ## 8. From Live

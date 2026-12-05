@@ -1,6 +1,6 @@
 # 5. Colour Grading and Scopes
 
-You learn: reading the scopes, Curves, Color Wheels, LUTs, the grading presets, and grading a whole
+You learn: reading the scopes, Curves, Colour Wheels, LUTs, the grading presets, and grading a whole
 track or the whole video at once.
 
 **Example project:** [colour-grading](../../data/examples/colour-grading.mvp)
@@ -24,21 +24,21 @@ track or the whole video at once.
 
 1. Put the cursor on *Original*, then on *Teal and Orange*. Watch the vectorscope: the colours lean
    towards teal and orange.
-2. Click the *Teal and Orange* event. Its **Color Wheels** device shows the settings: Lift (shadows)
+2. Click the *Teal and Orange* event. Its **Colour Wheels** device shows the settings: Lift (shadows)
    pushed towards teal, Gain (highlights) towards orange.
 3. Click the *Vintage Film* event: a chain of several devices. Switch each off and on to see what it adds.
 
 ## 3. Grade with Curves
 
 1. Click the *Original* event.
-2. Drag **Curves** from the Video FX list (Color) onto it.
+2. Drag **Curves** from the Video FX list (Colour) onto it.
 3. Lower **Shadows** and raise **Highlights**: an S-curve, more contrast. Watch the waveform spread out.
 4. Raise **Shadows** instead: a faded, milky look.
 5. Change only the blue **Shadows** for a cool tint in the dark parts.
 
-## 4. Grade with Color Wheels
+## 4. Grade with Colour Wheels
 
-1. Drag **Color Wheels (Lift / Gamma / Gain)** onto the same event.
+1. Drag **Colour Wheels (Lift / Gamma / Gain)** onto the same event.
 2. Push **Gain** towards orange and **Lift** towards blue.
 3. Lower the Lift level a little for deeper blacks.
 
@@ -63,4 +63,4 @@ If you have a `.cube` file (from a LUT pack, DaVinci Resolve, or your camera mak
 ## Next
 
 - [Glitch and Retro Looks](06-glitch-and-retro.md)
-- [Video Effects](../video-effects.md#color) in the guide.
+- [Video Effects](../video-effects.md#colour) in the guide.

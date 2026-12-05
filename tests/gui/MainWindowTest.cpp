@@ -757,7 +757,7 @@ int MainWindow::runEditorTest(QStringList& log)
             m_project->setTimelineLive(storyTimeline);
             m_timeline->selectClips({extra.id});
             for (auto* button : panel->findChildren<QPushButton*>())
-                if (button->text() == tr("Assign selected clips"))
+                if (button->text() == tr("Assign selected events"))
                     button->click();
             check(script && script->toPlainText() == "Keep this unsaved draft",
                   "assigning chapter footage preserves the unsaved script draft");
@@ -2433,6 +2433,20 @@ int MainWindow::runEditorTest(QStringList& log)
         check(rated && fiveStars == 0 && found == 1 && marked && kept,
               QStringLiteral("Project Media: 4 rates a file, the rating and folder filters and the search find it, its in / out "
                              "marks the part placed, and all of it is saved"));
+        {   // Files drag out of the media lists in every view (Qt's static icon layout switches dragging off)
+            bool draggable = true;
+            QStringList seen;
+            for (MediaBin* bin : {findChild<MediaBin*>(QStringLiteral("profileMedia")), m_bin})
+                if (bin)
+                    for (FileList::View v : {FileList::View::LargeIcons, FileList::View::Details, FileList::View::MediumIcons}) {
+                        bin->setView(v);
+                        draggable &= bin->dragEnabled();
+                        seen << QStringLiteral("%1%2").arg(bin->dragEnabled()).arg(bin->viewport()->acceptDrops());
+                    }
+            check(draggable && findChild<MediaBin*>(QStringLiteral("profileMedia")),
+                  QStringLiteral("Project Media and Profile Media files can be dragged (onto the timeline) in every view (drag, drop: %1)")
+                      .arg(seen.join(QLatin1Char(' '))));
+        }
         auto* history = findChild<QUndoView*>(QStringLiteral("history"));
         const QList<QAction*> commands = ShortcutsDialog::commands(this);
         QAction* split = nullptr;
@@ -2449,6 +2463,12 @@ int MainWindow::runEditorTest(QStringList& log)
         const bool changed = split && split->shortcut() == QKeySequence(QStringLiteral("Ctrl+Alt+K"));
         QSettings().remove(QStringLiteral("shortcuts"));
         ShortcutsDialog::applySaved(commands);
+        bool steady = false; // (Undo is Undo whatever it would undo; Open Recent's list isn't offered)
+        for (QAction* a : commands)
+            steady |= a->property("commandName").toString() == tr("Undo");
+        for (QAction* a : commands)
+            steady &= a->text() != tr("Clear List");
+        check(steady, QStringLiteral("Keyboard Shortcuts lists Undo by a name that stays, and not Open Recent's entries"));
         check(history && history->stack() == m_project->undoStack() && commands.size() > 60 && changed && split->shortcut() == before,
               QStringLiteral("the History tab lists the undo steps; %1 commands have editable shortcuts (%2 moved to Ctrl+Alt+K and back)")
                   .arg(commands.size())
@@ -2489,11 +2509,17 @@ int MainWindow::runEditorTest(QStringList& log)
         const QString path = plugins.front();
         Timeline tl = m_project->timeline();
         EffectInstance fx = makeEffectOfType(QStringLiteral("a_vst3"), tl.allocId());
-        fx.params[QStringLiteral("plugin")].text = path;
         tl.tracks[size_t(audioTrack)].effects.push_back(fx);
         m_project->applyEdit(tl, QStringLiteral("vst3"));
         m_devices->setTarget({FxTarget::Kind::Track, tl.tracks[size_t(audioTrack)].id});
         wait(300);
+        auto openButton = [&] { return m_devices->findChild<QPushButton*>(QStringLiteral("vst3OpenWindow")); };
+        const bool greyed = openButton() && !openButton()->isEnabled();
+        tl.tracks[size_t(audioTrack)].effects.back().params[QStringLiteral("plugin")].text = path; // (as Choose Plugin does)
+        m_project->applyEdit(tl, QStringLiteral("vst3 plugin"));
+        wait(300);
+        check(greyed && openButton() && openButton()->isEnabled(),
+              QStringLiteral("a VST3 Plugin device's Open Plugin Window button works once a plugin is chosen"));
         bool named = false, stateHidden = true;
         for (QLabel* l : m_devices->findChildren<QLabel*>()) {
             named |= l->text() == tr("VST3: %1").arg(QFileInfo(path).completeBaseName());
@@ -2502,6 +2528,7 @@ int MainWindow::runEditorTest(QStringList& log)
         check(named && stateHidden,
               QStringLiteral("a VST3 Plugin device is named after its plugin (%1) and keeps its state out of sight")
                   .arg(QFileInfo(path).fileName()));
+        m_project->undoStack()->undo();
         m_project->undoStack()->undo();
     }
 

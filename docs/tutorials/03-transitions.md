@@ -36,7 +36,7 @@ first, fast at the end. Try **Smooth** (an S-curve).
 
 ## 5. A transition from black
 
-1. Drag **Dip to Color** onto the very start of the first event. With nothing before it, it fades
+1. Drag **Dip to Colour** onto the very start of the first event. With nothing before it, it fades
    from the tracks below (here, black). A 1-second fade is made for it.
 2. Drag **Iris** onto the end of the last event: it closes to black.
 

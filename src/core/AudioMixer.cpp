@@ -231,6 +231,7 @@ AudioMixer::FxState& AudioMixer::fxState(const EffectInstance& e, const AudioEff
     st.lastUsed = m_tick;
     if (!st.proc) {
         st.proc = def.create();
+        st.proc->bind(e.id, m_session.get());
         st.proc->reset(m_rate);
         st.expected = -2; // fresh: no reset needed on first use
     }

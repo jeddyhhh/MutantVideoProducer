@@ -191,7 +191,7 @@ bool editEmbeddedSequence(Project* project, int clipId, QWidget* parent)
     properties->setTarget({});
     Timeline content = child.timeline();
     if (content.duration() <= 0) {
-        QMessageBox::information(parent, QObject::tr("Sequence"), QObject::tr("A sequence must contain at least one clip."));
+        QMessageBox::information(parent, QObject::tr("Sequence"), QObject::tr("A sequence needs at least one event."));
         return false;
     }
     // Import new files, remapping their media ids if the parent's pool has holes.

@@ -9,12 +9,14 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QTimer>
 #include <QUrl>
 #include <QScrollBar>
 #include <QTextCursor>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -80,8 +82,8 @@ RenderStatusDialog::RenderStatusDialog(const ExportSettings& s, const ProjectSna
 {
     m_clock.start();
     setWindowTitle(tr("Render Status - %1").arg(QFileInfo(s.path).fileName()));
-    resize(900, 740);
-    setMinimumSize(600, 450);
+    resize(640, 260);
+    setMinimumSize(520, 220);
     auto* layout = new QVBoxLayout(this);
     m_stage = new QLabel(tr("Preparing render"));
     m_stage->setWordWrap(true);
@@ -97,15 +99,33 @@ RenderStatusDialog::RenderStatusDialog(const ExportSettings& s, const ProjectSna
     m_summary = new QLabel;
     m_summary->setWordWrap(true);
     layout->addWidget(m_summary);
+    // The numbers behind it (statistics, settings, what is being worked on, the log): folded away until asked for.
+    auto* more = new QToolButton;
+    more->setObjectName(QStringLiteral("renderDetails"));
+    more->setCheckable(true);
+    more->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    more->setAutoRaise(true);
+    layout->addWidget(more);
     auto* tabs = new QTabWidget;
     layout->addWidget(tabs, 1);
+    auto showDetails = [this, more, tabs](bool on) {
+        more->setArrowType(on ? Qt::DownArrow : Qt::RightArrow);
+        more->setText(on ? tr("Hide details") : tr("Show details (statistics, settings and the log)"));
+        tabs->setVisible(on);
+        if (on && height() < 600)
+            resize(std::max(width(), 900), 740);
+        else if (!on)
+            resize(width(), minimumSizeHint().height());
+    };
+    connect(more, &QToolButton::toggled, this, showDetails);
+    showDetails(false);
     auto page = [&](const QString& title) {
         auto* w = new QPlainTextEdit;
         w->setReadOnly(true);
         tabs->addTab(w, title);
         return w;
     };
-    m_metrics = page(tr("Live statistics"));
+    m_metrics = page(tr("Statistics"));
     auto* settings = page(tr("Output and timeline"));
     qint64 clips = 0, effects = 0;
     for (const auto& t : project.timeline.tracks) {
@@ -144,7 +164,7 @@ RenderStatusDialog::RenderStatusDialog(const ExportSettings& s, const ProjectSna
             .arg(effects)
             .arg(project.media.size())
             .arg(s.captions.size()));
-    m_active = page(tr("Active clips and effects"));
+    m_active = page(tr("Active events and effects"));
     m_log = page(tr("Stage log"));
     auto* buttons = new QHBoxLayout;
     layout->addLayout(buttons);
@@ -203,13 +223,13 @@ void RenderStatusDialog::refresh()
     QString eta = producing && s.progress > .001 ? tr("%1 s (production only)").arg(s.elapsed * (1 / s.progress - 1), 0, 'f', 1)
                                                  : tr("Unavailable during setup/finalization");
     m_summary->setText(
-        tr("Elapsed: %1 s | Remaining estimate: %2\nAverage throughput: %3 fps | Timeline speed: %4x real time | Output: %5 MiB")
+        tr("Elapsed: %1 s  ·  about %2 left\nSpeed: %3 frames a second (%4x real time)  ·  File so far: %5 MB")
             .arg(s.elapsed, 0, 'f', 1)
             .arg(eta)
             .arg(fps, 0, 'f', 2)
             .arg(speed, 0, 'f', 2)
             .arg(s.fileBytes / 1048576.0, 0, 'f', 2));
-    updateText(m_active, s.activeClips.isEmpty() ? tr("No clips currently being processed in this stage.") : s.activeClips.join("\n\n"));
+    updateText(m_active, s.activeClips.isEmpty() ? tr("No events are being worked on at this stage.") : s.activeClips.join("\n\n"));
     updateText(m_metrics,
                tr("STAGE\n%1\n%2\n\nPICTURE\nFrames produced: %3 / %4\nTimeline position: %5 s\nRenderer: %6\nActual encoder: %7\nActual "
                   "size: %8 x %9\nActual pixel format: %10\n\nAUDIO\nSamples mixed (per channel): %11 / %12\nActual encoder: %13\nActual "

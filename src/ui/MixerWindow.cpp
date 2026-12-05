@@ -304,9 +304,9 @@ MixerWindow::MixerWindow(Project* project, QWidget* parent) : QWidget(parent, Qt
     connect(fx, &QToolButton::clicked, this, &MixerWindow::masterEffectsRequested);
     ml->addWidget(fx, 0, Qt::AlignHCenter);
     auto* finish = new QToolButton;
-    finish->setText(tr("Finish mix…"));
+    finish->setText(tr("Finish mix..."));
     finish->setObjectName(QStringLiteral("mixerAudioFinishing"));
-    finish->setToolTip(tr("Measure integrated loudness and true peaks, check the final mix and apply safe master gain."));
+    finish->setToolTip(tr("Measure how loud the final mix is, check it, and set the master volume to a safe level."));
     connect(finish, &QToolButton::clicked, this, [this] { showAudioFinishing(this, m_project); });
     ml->addWidget(finish, 0, Qt::AlignHCenter);
     m_master = new LevelMeter;

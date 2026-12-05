@@ -919,7 +919,7 @@ The Live output as it is now (with effects and overlays), as an image.
 
 ### tempo_map
 
-The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp}]); from_music: found in the music on the timeline; clear: no tempo map. With follow on, a set moves the events to keep their beats. One undo step.
+The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp}]); from_music: found in the music on the timeline; clear: no tempo map. With follow on, a set moves the events to keep their beats. enabled false (Options > Enable Tempo Map) keeps the map but the ruler, grid, snapping and follow ignore it. One undo step.
 
 | Argument | Type | What it is |
 |---|---|---|
@@ -927,6 +927,7 @@ The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can chang
 | `at` | number | get: a time (seconds; default: the cursor) |
 | `beats_per_bar` | integer | set: beats in a bar (default 4) |
 | `bpm` | number | set: the starting tempo, 20-400 |
+| `enabled` | boolean | set: the tempo map switched on or off (kept either way) |
 | `follow` | boolean | set: the events follow tempo changes, keeping their beats (they move, and their ends with them) |
 | `points` | list of values | set: every point, [{time (seconds), bpm, ramp (to the next point)}] |
 | `start` | number | set: where bar 1 begins, seconds (default 0) |

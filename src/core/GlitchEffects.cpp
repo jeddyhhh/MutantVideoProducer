@@ -2140,8 +2140,8 @@ void addGlitchEffects(std::vector<EffectDef>& list)
          num("colorGlitch", "Colour glitches", 0, 1, 0)},
         pure(sliceGlitch));
     add("jpeg_glitch", "Compression Artifacts", G,
-        "Real JPEG-style DCT compression: blocky macroblocks, ringing and smeared colour. Corruption smashes coefficients in random "
-        "blocks: any of them, only the block colour (DC) or only the detail. Colour can be compressed harder than brightness.",
+        "Real JPEG compression: blocky squares, ringing round edges and smeared colour. Corruption scrambles random blocks: "
+        "anything in them, only their colour (DC) or only their detail. Colour can be squashed harder than brightness.",
         {num("quality", "Quality", 1, 100, 8, 0), num("corruption", "Corruption", 0, 1, 0.0), flag("subsample", "Chroma subsampling", true),
          flag("animated", "New corruption every frame", true), num("chromaQuality", "Colour quality (0 = same)", 0, 100, 0, 0),
          choice("blockScale", "Block size", {S("8 px"), S("16 px"), S("32 px")}),
@@ -2358,7 +2358,7 @@ void addGlitchEffects(std::vector<EffectDef>& list)
          choice("direction", "Direction", {QStringLiteral("Top to bottom"), QStringLiteral("Bottom to top"), QStringLiteral("Left to right"),
                                            QStringLiteral("Right to left"), QStringLiteral("Centre outwards")})},
         [](QImage& img, const Params& p, const RenderContext& ctx, St& st) { slitScan(img, p, ctx, st); });
-    add("psychedelic", "Psychedelic Colors", P, "Cycling rainbow hues that shift with brightness and position.",
+    add("psychedelic", "Psychedelic Colours", P, "Cycling rainbow hues that shift with brightness and position.",
         {num("speed", "Cycle speed", -720, 720, 90, 0, "°/s"), num("lumaSpread", "By brightness", 0, 1080, 360, 0, "°"),
          num("positionSpread", "Across the frame", 0, 1080, 0, 0, "°"), num("saturation", "Saturation", 0, 4, 1.6)},
         pure(psychedelicColors));

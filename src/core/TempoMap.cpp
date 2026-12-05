@@ -55,13 +55,20 @@ double TempoMap::beatAt(TimeUs t) const
         return -seconds(points.front().time - t) * points.front().bpm / 60;
     double beats = 0;
     for (size_t i = 0; i < points.size(); ++i) {
+        beats = barFrom(i, beats);
         const Stretch s = stretchOf(points, i);
         const double into = seconds(t - points[i].time);
-        if (!std::isfinite(s.length) || into <= s.length)
+        if (!std::isfinite(s.length) || into < s.length)
             return beats + s.beatsIn(into);
         beats += s.beatsIn(s.length);
     }
     return beats;
+}
+
+double TempoMap::barFrom(size_t i, double beats) const
+{
+    const int bpb = std::max(1, beatsPerBar);
+    return i > 0 && points[i].bar ? std::ceil(beats / bpb - 1e-6) * bpb : beats;
 }
 
 TimeUs TempoMap::timeAtBeat(double beat) const
@@ -72,6 +79,9 @@ TimeUs TempoMap::timeAtBeat(double beat) const
         return points.front().time + TimeUs(std::llround(beat * 60 / points.front().bpm * kUsPerSecond));
     double beats = 0;
     for (size_t i = 0; i < points.size(); ++i) {
+        beats = barFrom(i, beats);
+        if (beat < beats) // (a number a bar cut short skipped: its downbeat)
+            return points[i].time;
         const Stretch s = stretchOf(points, i);
         const double here = std::isfinite(s.length) ? s.beatsIn(s.length) : INFINITY;
         if (beat - beats <= here)
@@ -92,7 +102,9 @@ std::vector<std::pair<TimeUs, long long>> TempoMap::beatsBetween(TimeUs from, Ti
         const TimeUs t = timeAtBeat(double(n));
         if (t > to)
             break;
-        if (t >= from)
+        if (t >= from && !out.empty() && out.back().first == t)
+            out.back().second = n; // (numbers a bar cut short skipped all land on its downbeat)
+        else if (t >= from)
             out.emplace_back(t, n);
     }
     return out;
@@ -105,6 +117,60 @@ QString TempoMap::barBeat(TimeUs t) const
     if (within < 0)
         return QStringLiteral("%1.%2").arg(bar).arg(within + beatsPerBar + 1);
     return QStringLiteral("%1.%2").arg(bar + 1).arg(within + 1);
+}
+
+bool TempoMap::barStartsAt(TimeUs t)
+{
+    if (points.empty())
+        return false;
+    const int bpb = std::max(1, beatsPerBar);
+    const long long beat = std::llround(beatAt(t));
+    const long long shift = (beat % bpb + bpb) % bpb;
+    if (shift == 0)
+        return false;
+    // The nearest downbeat set (bar 1's, or a later one) within a bar moves; none, a new one starts the bars again.
+    const TimeUs on = timeAtBeat(double(beat));
+    size_t near = 0;
+    double nearest = INFINITY;
+    for (size_t i = 0; i < points.size(); ++i)
+        if (i == 0 || points[i].bar)
+            if (const double d = std::abs(double(beat) - beatAt(points[i].time)); d < nearest) {
+                nearest = d;
+                near = i;
+            }
+    auto mark = [&] {
+        auto at = std::lower_bound(points.begin(), points.end(), on, [](const TempoPoint& p, TimeUs time) { return p.time < time; });
+        if (at != points.end() && at->time == on)
+            at->bar = true;
+        else
+            points.insert(at, {on, bpmAt(on), std::prev(at)->ramp, true}); // (in a ramp, a point on it: the ramp unchanged)
+        return true;
+    };
+    if (nearest >= bpb && on > points.front().time)
+        return mark();
+    if (near > 0 && on > points.front().time) {
+        // That downbeat taken away (its point too, when it only marked the bar), and one put here.
+        const TempoPoint& was = points[near];
+        if (!was.ramp && !points[near - 1].ramp && was.bpm == points[near - 1].bpm)
+            points.erase(points.begin() + std::ptrdiff_t(near));
+        else
+            points[near].bar = false;
+        return mark();
+    }
+    // Back to the bar's 1 before it (before the first point the first tempo runs on), or on to the one after when
+    // that'd be before the start.
+    TimeUs start = timeAtBeat(double(shift - bpb));
+    if (start < 0)
+        start = timeAtBeat(double(shift));
+    TempoPoint& first = points.front();
+    if (start < first.time && first.ramp) {
+        points.insert(points.begin(), {start, first.bpm, false}); // (held up to the ramp, as before it)
+        return true;
+    }
+    if (first.ramp || (points.size() > 1 && start >= points[1].time))
+        return false;
+    first.time = start;
+    return true;
 }
 
 void TempoMap::tidy()
@@ -124,11 +190,15 @@ QJsonObject TempoMap::toJson() const
         QJsonObject o{{QStringLiteral("time"), QString::number(p.time)}, {QStringLiteral("bpm"), p.bpm}};
         if (p.ramp)
             o[QStringLiteral("ramp")] = true;
+        if (p.bar)
+            o[QStringLiteral("bar")] = true;
         list.append(o);
     }
     QJsonObject o{{QStringLiteral("points"), list}, {QStringLiteral("beatsPerBar"), beatsPerBar}};
     if (follow)
         o[QStringLiteral("follow")] = true;
+    if (off)
+        o[QStringLiteral("off")] = true;
     return o;
 }
 
@@ -137,11 +207,13 @@ TempoMap TempoMap::fromJson(const QJsonObject& o)
     TempoMap m;
     m.beatsPerBar = o[QStringLiteral("beatsPerBar")].toInt(4);
     m.follow = o[QStringLiteral("follow")].toBool(false);
+    m.off = o[QStringLiteral("off")].toBool(false);
     for (const QJsonValue v : o[QStringLiteral("points")].toArray()) {
         TempoPoint p;
         p.time = std::max<TimeUs>(0, v[QStringLiteral("time")].toString().toLongLong());
         p.bpm = v[QStringLiteral("bpm")].toDouble(120);
         p.ramp = v[QStringLiteral("ramp")].toBool(false);
+        p.bar = v[QStringLiteral("bar")].toBool(false);
         m.points.push_back(p);
     }
     m.tidy();
@@ -152,25 +224,121 @@ TempoMap tempoFromBeats(const std::vector<TimeUs>& beats, int beatsPerBar, doubl
 {
     TempoMap m;
     m.beatsPerBar = std::max(1, beatsPerBar);
-    const size_t bpb = size_t(m.beatsPerBar);
-    if (beats.size() < bpb + 1)
+    const long bpb = m.beatsPerBar;
+    std::vector<double> t;
+    for (TimeUs b : beats)
+        if (t.empty() || seconds(b) > t.back() + 0.05)
+            t.push_back(seconds(b));
+    if (t.size() < size_t(bpb) + 2)
         return m;
-    // The bars as the music has them (every beatsPerBar-th beat), each with its own tempo.
-    std::vector<TimeUs> bars;
-    for (size_t i = 0; i < beats.size(); i += bpb)
-        bars.push_back(beats[i]);
-    auto barBpm = [&](size_t k) { return 60.0 * double(bpb) / seconds(bars[k + 1] - bars[k]); };
-    // A tempo holds while the bars it lays down land within `tolerance` hundredths of a second of the music's (and its
-    // own tempo stays near); then a new point starts, on that bar, so the grid never drifts off the music.
-    size_t start = 0;
-    m.points.push_back({bars[0], std::round(barBpm(0) * 100) / 100, false});
-    for (size_t k = 1; k + 1 < bars.size(); ++k) {
-        const double bpm = m.points.back().bpm;
-        const double predicted = seconds(bars[start]) + double(k - start) * 60.0 * double(bpb) / bpm;
-        if (std::abs(predicted - seconds(bars[k])) > tolerance / 100 * 1.5 || std::abs(barBpm(k) - bpm) > 8 * tolerance) {
-            start = k;
-            m.points.push_back({bars[k], std::round(barBpm(k) * 100) / 100, false});
+    auto median = [](std::vector<double> v) {
+        std::nth_element(v.begin(), v.begin() + std::ptrdiff_t(v.size() / 2), v.end());
+        return v[v.size() / 2];
+    };
+    // The length of a beat. A beat tracker skips beats, or counts at half (or double) speed for a while, and its beats
+    // wander by a few hundredths: the gaps folded into one octave (100-200 BPM) give the beat. The quicker octave is
+    // used when the music shows it often (the slower one's gaps are then two beats each), else the one it shows more.
+    std::vector<double> gaps, folded;
+    for (size_t i = 0; i + 1 < t.size(); ++i) {
+        double g = t[i + 1] - t[i];
+        gaps.push_back(g);
+        while (g >= 0.6)
+            g /= 2;
+        while (g < 0.3)
+            g *= 2;
+        folded.push_back(g);
+    }
+    double beat = median(folded);
+    auto near = [&](double length) { return std::count_if(gaps.begin(), gaps.end(), [&](double g) { return std::abs(g / length - 1) < 0.08; }); };
+    if (near(beat) < std::ptrdiff_t(gaps.size()) * 15 / 100 && near(2 * beat) > near(beat))
+        beat *= 2;
+    // Beats within a quarter of a beat of the line count (so a slightly wrong tempo is corrected as they come); the
+    // off-beat, half a beat away, doesn't.
+    const double gate = 0.25 * tolerance;
+
+    // Stretches of steady tempo: each beat numbered (gaps are whole beats) and a straight line fitted through them;
+    // beats off the line are left out (a stray hit, a stretch on the off-beat), and only beats that keep drifting
+    // away from it, more and more, start a new stretch at a bar: a change of tempo.
+    struct Stretch {
+        long n0;   // its first beat's number (from bar 1)
+        double t0; // and time
+        double length; // of a beat
+    };
+    std::vector<Stretch> stretches;
+    long n0 = 0;
+    double t0 = t[0], length = beat;
+    double sx = 0, sy = 0, sxx = 0, sxy = 0, count = 0;
+    auto add = [&](long n, double time) {
+        const double x = double(n - n0), y = time - t0;
+        sx += x, sy += y, sxx += x * x, sxy += x * y, count += 1;
+    };
+    auto line = [&](double& a, double& b) { // time = t0 + a + b * (n - n0)
+        const double det = count * sxx - sx * sx;
+        if (count >= 4 && det > 1e-9) {
+            b = (count * sxy - sx * sy) / det;
+            a = (sy - b * sx) / count;
+        } else {
+            a = 0;
+            b = length;
         }
+    };
+    add(0, t[0]);
+    long lastN = 0, prevN = 0; // the last beat on the line's number, and the last beat's
+    std::vector<size_t> off;   // the beats off the line since the last one on it
+    size_t restarted = 0;      // (where the last stretch was started from: never twice from one beat)
+    for (size_t i = 1; i < t.size(); ++i) {
+        double a, b;
+        line(a, b);
+        auto away = [&](long n) { return std::abs(t[i] - (t0 + a + b * double(n - n0))); };
+        // Numbered from the line; but once off it, from the gap to the last beat, so beats drifting away (a new
+        // tempo) keep drifting rather than coming round to the next beat's place on the line.
+        const long n = off.empty() ? std::max(n0 + std::lround((t[i] - t0 - a) / b), lastN + 1)
+                                   : prevN + std::max(1L, std::lround((t[i] - t[i - 1]) / b));
+        prevN = n;
+        if (away(n) <= gate * b) {
+            add(n, t[i]);
+            lastN = n;
+            off.clear();
+            continue;
+        }
+        off.push_back(i);
+        if (off.size() < 6 || off[0] <= restarted)
+            continue;
+        // Six in a row off the line: the same tempo shifted (the off-beat) is left out; a new tempo starts a stretch.
+        std::vector<double> steps;
+        for (size_t k = 0; k + 1 < off.size(); ++k)
+            steps.push_back((t[off[k + 1]] - t[off[k]]) / std::max(1L, std::lround((t[off[k + 1]] - t[off[k]]) / b)));
+        const double newLength = median(steps);
+        if (std::abs(newLength / b - 1) < 0.02) {
+            off.clear(); // (and the next beat numbered from the line again)
+            continue;
+        }
+        // It starts at the last bar before the first beat off the line (at least a bar into this stretch).
+        const long firstOff = std::max(lastN + 1, n0 + std::lround((t[off[0]] - t0 - a) / b));
+        long bar = (firstOff - 1) / bpb * bpb;
+        if (bar <= n0)
+            bar = std::max(lastN, n0 + 1);
+        stretches.push_back({n0, t0 + a, b});
+        t0 = t0 + a + b * double(bar - n0);
+        n0 = bar;
+        length = newLength;
+        sx = sy = sxx = sxy = count = 0;
+        add(n0, t0);
+        lastN = prevN = n0;
+        restarted = off[0];
+        i = off[0] - 1; // (those beats again, against the new stretch)
+        off.clear();
+    }
+    double a, b;
+    line(a, b);
+    stretches.push_back({n0, t0 + a, b});
+    // A point for each, held for exactly its beats (so the bars after it stay on the music's).
+    for (size_t k = 0; k < stretches.size(); ++k) {
+        const Stretch& s = stretches[k];
+        const double bpm = k + 1 < stretches.size()
+                               ? 60.0 * double(stretches[k + 1].n0 - s.n0) / (stretches[k + 1].t0 - s.t0)
+                               : 60.0 / s.length;
+        m.points.push_back({TimeUs(std::llround(s.t0 * kUsPerSecond)), bpm, false});
     }
     m.tidy();
     return m;

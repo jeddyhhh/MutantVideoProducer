@@ -19,7 +19,7 @@ or send the picture to other programs.
   works like the Editor's (racks, presets, knobs, undo) and is saved with the project.
 
 Three layouts arrange the same controls. Switch with the **Layout** button on the show bar, or
-**Options > Live Tab Layout**. Each layout remembers its dividers, and each fits a 1366x768 screen.
+**Options > Preferences > Live Tab Layout**. Each layout remembers its dividers, and each fits a 1366x768 screen.
 
 - **Sidebar**: pads on the left, the picture in the middle, the setup on the right, effects below.
 - **Stage**: the picture across the top with the setup beside it; pads and effects share a deck
@@ -144,7 +144,7 @@ A 4x4 grid of pads. Each holds its own effect chain, applied on top of the Live 
 
 - **Press a pad** to switch it on, and again to switch it off.
 - **Pressing another pad** switches to it with the chosen **Transition** (Cut, Crossfade, Dip to
-  Color, wipes, Push, Iris, Cross Zoom...) and length.
+  Colour, wipes, Push, Iris, Cross Zoom...) and length.
 - **Filling a pad**: drop effects or presets on it, or pick it under **Edit** (or right-click >
   **Edit Chain**) to build its chain in the device chain below.
 - Right-click a pad to rename it, **Copy Live FX Here** (the pad gets a copy of the Live FX chain,

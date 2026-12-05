@@ -197,6 +197,7 @@ signals:
     void cursorMoved(TimeUs t);
     void cursorSet(TimeUs t); // the cursor put somewhere by the program (setCursorTime: a seek, a marker...), to follow it
     void beatsRequested(); // right-click > Detect Beats
+    void tempoFromEventRequested(int clipId); // right-click > Audio > Tempo From This Music
     void stabilizeRequested(int clipId);
     void matchColourRequested();
     void autoColourRequested();
@@ -227,6 +228,7 @@ protected:
     void scrollContentsBy(int dx, int dy) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
+    bool viewportEvent(QEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
     void mouseDoubleClickEvent(QMouseEvent*) override;
     void wheelEvent(QWheelEvent*) override;
@@ -444,6 +446,8 @@ private:
     std::vector<TimeUs> m_snapPoints;
 
     std::optional<int> m_dropX;
+    int m_hoverX = -1; // the mouse over the tracks: a faint line down them, to aim a click (-1: away)
+    void setHoverX(int x);
     // Effect being dragged over the timeline: the event it would go on, or the
     // track (header or empty lane) whose Track FX it would join.
     int m_fxDropClip = 0;

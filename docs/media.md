@@ -178,7 +178,7 @@ streams differently, events use its first video or audio stream.
 ## Autosave and recovery
 
 - While a project has unsaved changes, Mutant Video Producer keeps a copy every 2 minutes in the app's data
-  folder. **Options > Autosave** sets it to off, 1, 2, 5 or 10 minutes.
+  folder. **Options > Preferences > Autosave** sets it to off, 1, 2, 5 or 10 minutes.
 - Saving, or closing normally, removes the copy.
 - If Mutant Video Producer crashes or the computer turns off, the next start offers to recover the copy. It opens
   under the project's own name, unsaved, ready for **File > Save**.
@@ -214,7 +214,7 @@ to save the current project first. Starting Mutant Video Producer itself again o
 ## Recent projects
 
 - **File > Open Recent** lists the last 10 projects. **Clear List** at its foot empties it.
-- The last project reopens when Mutant Video Producer starts (**Options > Reopen Last Project on Start**). If
+- The last project reopens when Mutant Video Producer starts (**Options > Preferences > Reopen Last Project on Start**). If
   Mutant Video Producer closed while opening it, it isn't reopened again automatically.
 
 ## From Live

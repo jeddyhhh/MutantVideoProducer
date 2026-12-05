@@ -601,6 +601,23 @@ void overwriteOverlaps(Timeline& tl, const std::set<int>& ids)
     tl.sortClips();
 }
 
+int removeCovered(Timeline& tl, const std::set<int>& ids)
+{
+    std::set<int> covered;
+    for (int id : ids) {
+        int ti = -1;
+        const Clip* x = tl.findClip(id, &ti);
+        if (!x)
+            continue;
+        for (const Clip& p : tl.tracks[size_t(ti)].clips)
+            if (!ids.count(p.id) && p.start >= x->start && p.end() <= x->end())
+                covered.insert(p.id);
+    }
+    if (!covered.empty())
+        removeClips(tl, covered);
+    return int(covered.size());
+}
+
 namespace {
 // The time the events in `ids` cover (overlapping ones, a crossfade, counted once), as sorted separate spans.
 using Spans = std::vector<std::pair<TimeUs, TimeUs>>;
@@ -1003,7 +1020,7 @@ int replaceMedia(Timeline& tl, const MediaMap& media, const std::set<int>& ids, 
 void followTempo(Timeline& tl, const TempoMap& before, const std::function<TimeUs(int mediaId)>& mediaLength)
 {
     const TempoMap& after = tl.tempo;
-    if (before.empty() || after.empty())
+    if (before.empty() || after.empty() || after.off)
         return;
     TempoMap moved = before; // (bar 1 moved, nothing else: the grid lined up again, the edit stays)
     moved.points.front().time = after.points.front().time;

@@ -80,7 +80,7 @@ QColor familyColour(const QString& type)
     if (type.startsWith(QLatin1String("retro.")))
         return QColor(0x5ce1e6);
     static const std::map<QString, QColor> kFamilies = {
-        {QStringLiteral("Color"), QColor(0xff8a3d)},        {QStringLiteral("Blur & Sharpen"), QColor(0x4fa3ff)},
+        {QStringLiteral("Colour"), QColor(0xff8a3d)},        {QStringLiteral("Blur & Sharpen"), QColor(0x4fa3ff)},
         {QStringLiteral("Stylize"), QColor(0xc86bff)},      {QStringLiteral("Keying & Compositing"), QColor(0x3ddc84)},
         {QStringLiteral("Utility"), QColor(0x9aa4b2)},      {QStringLiteral("Advanced"), QColor(0xffd23f)},
         {QStringLiteral("Dynamics"), QColor(0xff5a7a)},     {QStringLiteral("EQ & Filters"), QColor(0x33d1c6)},
@@ -3260,6 +3260,8 @@ QString DeviceChainView::structureKey() const
                        .arg(shape != e.params.end() && shape->second.value >= 0.5);
             if (const auto graph = e.params.find(QStringLiteral("graph")); graph != e.params.end()) // (its settings come from it)
                 key += QStringLiteral(":g%1").arg(qHash(graph->second.text));
+            if (const auto plugin = e.params.find(QStringLiteral("plugin")); plugin != e.params.end()) // (its buttons follow it)
+                key += QStringLiteral(":p%1").arg(qHash(plugin->second.text));
             for (const auto& ch : e.chains) {
                 key += QStringLiteral("{%1:%2:%3").arg(ch.name).arg(ch.enabled).arg(ch.solo);
                 walk(ch.effects);

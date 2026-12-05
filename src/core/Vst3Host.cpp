@@ -1,9 +1,13 @@
 #include "core/Vst3Host.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QThread>
+#include <chrono>
+#include <thread>
 #include <algorithm>
 #include <atomic>
 #include <map>
@@ -351,6 +355,7 @@ struct Vst3Plugin::Impl : public Vst::IComponentHandler, public IPlugFrame {
     {
         std::lock_guard lock(editMutex);
         edits[id] = value;
+        touched = true;
         return kResultOk;
     }
     tresult PLUGIN_API endEdit(Vst::ParamID) override { return kResultOk; }
@@ -380,7 +385,12 @@ struct Vst3Plugin::Impl : public Vst::IComponentHandler, public IPlugFrame {
     std::vector<float> inBuf, outBuf;
     std::mutex editMutex;
     std::map<Vst::ParamID, Vst::ParamValue> edits;
-    ParamChanges changes, outChanges; // ponytail: output values (meters) aren't passed on to the editor; add if a plugin's meters need it.
+    std::map<Vst::ParamID, Vst::ParamValue> outValues; // what the processor reported (meters), for the editor
+    std::atomic<bool> touched{false};                  // edited in the editor since the last flushEdits()
+    QString knownState;                                // (under editMutex)
+    std::atomic<double> rate{0};
+    std::mutex procMutex;                              // processing, the state and preparing (see Vst3Host.h)
+    ParamChanges changes, outChanges;
 
     void takeEdits()
     {
@@ -418,6 +428,12 @@ struct Vst3Plugin::Impl : public Vst::IComponentHandler, public IPlugFrame {
         data.inputParameterChanges = &changes; // (both always given: plugins may expect them)
         data.outputParameterChanges = &outChanges;
         processor->process(data);
+        if (outChanges.used > 0 && controller) {
+            std::lock_guard lock(editMutex);
+            for (int i = 0; i < outChanges.used; ++i)
+                if (const auto& q = outChanges.queues[size_t(i)]; !q->points.empty())
+                    outValues[q->id] = q->points.back().second;
+        }
     }
 
     ~Impl()
@@ -551,6 +567,7 @@ QString Vst3Plugin::name() const
 
 bool Vst3Plugin::prepare(double sampleRate, int maxBlock)
 {
+    std::lock_guard lock(d->procMutex);
     if (d->active) {
         d->processor->setProcessing(false);
         d->component->setActive(false);
@@ -571,6 +588,7 @@ bool Vst3Plugin::prepare(double sampleRate, int maxBlock)
     d->maxBlock = std::max(1, maxBlock);
     d->inBuf.assign(size_t(std::max(1, d->inChannels)) * d->maxBlock, 0.0f);
     d->outBuf.assign(size_t(std::max(1, d->outChannels)) * d->maxBlock, 0.0f);
+    d->rate = sampleRate;
     Vst::ProcessSetup setup{Vst::kRealtime, Vst::kSample32, d->maxBlock, sampleRate};
     if (d->processor->setupProcessing(setup) != kResultOk)
         return false;
@@ -582,7 +600,8 @@ bool Vst3Plugin::prepare(double sampleRate, int maxBlock)
 
 void Vst3Plugin::process(float* stereo, int frames)
 {
-    if (!d->active)
+    std::unique_lock lock(d->procMutex, std::try_to_lock); // (the main thread has it: this block goes through as it is)
+    if (!lock.owns_lock() || !d->active)
         return;
     for (int done = 0; done < frames;) {
         const int n = std::min(frames - done, d->maxBlock);
@@ -607,12 +626,14 @@ int Vst3Plugin::latency() const
 
 QByteArray Vst3Plugin::state() const
 {
+    std::lock_guard lock(d->procMutex);
     MemoryStream s;
     return d->component->getState(&s) == kResultOk ? s.data : QByteArray();
 }
 
 bool Vst3Plugin::setState(const QByteArray& state)
 {
+    std::lock_guard lock(d->procMutex);
     MemoryStream s;
     s.data = state;
     if (d->component->setState(&s) != kResultOk)
@@ -669,16 +690,48 @@ void Vst3Plugin::setEditorSize(QSize size)
 
 bool Vst3Plugin::flushEdits()
 {
+    bool pending;
     {
         std::lock_guard lock(d->editMutex);
-        if (d->edits.empty())
-            return false;
+        pending = !d->edits.empty();
     }
-    if (d->active)
-        d->run(0, false); // (a call with no audio delivers parameter changes)
-    else
-        d->takeEdits();
-    return true;
+    if (pending) { // (what the audio thread hasn't taken yet)
+        std::lock_guard lock(d->procMutex);
+        if (d->active)
+            d->run(0, false); // (a call with no audio delivers parameter changes)
+        else
+            d->takeEdits();
+    }
+    return d->touched.exchange(false) || pending;
+}
+
+QString Vst3Plugin::knownState() const
+{
+    std::lock_guard lock(d->editMutex);
+    return d->knownState;
+}
+
+void Vst3Plugin::setKnownState(const QString& state)
+{
+    std::lock_guard lock(d->editMutex);
+    d->knownState = state;
+}
+
+double Vst3Plugin::preparedRate() const
+{
+    return d->rate;
+}
+
+void Vst3Plugin::deliverOutputs()
+{
+    std::map<Vst::ParamID, Vst::ParamValue> values;
+    {
+        std::lock_guard lock(d->editMutex);
+        values.swap(d->outValues);
+    }
+    if (d->controller)
+        for (const auto& [id, value] : values)
+            d->controller->setParamNormalized(id, value);
 }
 
 #else // no VST3 in this build
@@ -711,41 +764,195 @@ QSize Vst3Plugin::openEditor(void*) { return {}; }
 void Vst3Plugin::closeEditor() {}
 void Vst3Plugin::setEditorSize(QSize) {}
 bool Vst3Plugin::flushEdits() { return false; }
+void Vst3Plugin::deliverOutputs() {}
+QString Vst3Plugin::knownState() const { return {}; }
+void Vst3Plugin::setKnownState(const QString&) {}
+double Vst3Plugin::preparedRate() const { return 0; }
 
 #endif
 
+namespace vst3 {
+namespace {
+thread_local bool t_realtime = false;
+struct Live {
+    QString path, className;
+    std::weak_ptr<Vst3Plugin> plugin;
+};
+std::mutex g_liveMutex;
+std::map<std::pair<const void*, int>, Live> g_live;
+} // namespace
+
+void setRealtimeThread(bool on) { t_realtime = on; }
+bool isRealtimeThread() { return t_realtime; }
+
+void onMainThread(std::function<void()> fn)
+{
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app || QThread::currentThread() == app->thread()) {
+        fn();
+        return;
+    }
+    QMetaObject::invokeMethod(app, std::move(fn), Qt::QueuedConnection);
+}
+
+// A plugin made here is deleted on the main thread too, whichever thread lets go of it last.
+std::shared_ptr<Vst3Plugin> shared(std::unique_ptr<Vst3Plugin> p)
+{
+    return std::shared_ptr<Vst3Plugin>(p.release(), [](Vst3Plugin* raw) { onMainThread([raw] { delete raw; }); });
+}
+
+std::shared_ptr<Vst3Plugin> livePlugin(const void* session, int effectId, const QString& path, const QString& className)
+{
+    std::lock_guard lock(g_liveMutex);
+    const auto it = g_live.find({session, effectId});
+    if (it == g_live.end() || it->second.path != path || it->second.className != className)
+        return nullptr;
+    return it->second.plugin.lock();
+}
+
+void setLivePlugin(const void* session, int effectId, const QString& path, const QString& className, std::shared_ptr<Vst3Plugin> p)
+{
+    std::lock_guard lock(g_liveMutex);
+    for (auto it = g_live.begin(); it != g_live.end();) // (those nothing holds any more)
+        it = it->second.plugin.expired() ? g_live.erase(it) : std::next(it);
+    g_live[{session, effectId}] = Live{path, className, p};
+}
+
+// Made, prepared and given its state: on the main thread (the caller's job).
+std::shared_ptr<Vst3Plugin> make(const QString& path, const QString& className, const QString& state, double rate, QString* error)
+{
+    std::unique_ptr<Vst3Plugin> p = Vst3Plugin::open(path, className, error);
+    if (!p)
+        return nullptr;
+    p->prepare(rate, 1024);
+    if (!state.isEmpty())
+        p->setState(QByteArray::fromBase64(state.toLatin1()));
+    p->setKnownState(state);
+    return shared(std::move(p));
+}
+
+std::shared_ptr<Vst3Plugin> makeLivePlugin(const void* session, int effectId, const QString& path, const QString& className,
+                                           const QString& state, QString* error)
+{
+    if (auto p = livePlugin(session, effectId, path, className))
+        return p;
+    auto p = make(path, className, state, 48000, error);
+    if (p)
+        setLivePlugin(session, effectId, path, className, p);
+    return p;
+}
+
+namespace {
+// Work for the main thread that another thread waits for, or (realtime) only checks on.
+struct Job {
+    std::mutex mutex;
+    bool started = false, done = false, cancelled = false;
+    std::shared_ptr<Vst3Plugin> plugin;
+};
+
+// Waits for a job given to the main thread; false if the main thread didn't take it up within two seconds (it is
+// busy, perhaps waiting for this thread): the job is called off, and the caller does the work itself.
+bool waitFor(const std::shared_ptr<Job>& job)
+{
+    using namespace std::chrono;
+    const auto from = steady_clock::now();
+    for (;;) {
+        {
+            std::lock_guard lock(job->mutex);
+            if (job->done)
+                return true;
+            if (!job->started && steady_clock::now() - from > seconds(2)) {
+                job->cancelled = true;
+                return false;
+            }
+        }
+        std::this_thread::sleep_for(milliseconds(2));
+    }
+}
+
+// Runs fn on the main thread and waits for it (with waitFor's way out); true if it ran there.
+bool onMainThreadAndWait(const std::function<void()>& fn)
+{
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app || QThread::currentThread() == app->thread()) {
+        fn();
+        return true;
+    }
+    auto job = std::make_shared<Job>();
+    QMetaObject::invokeMethod(app, [job, fn] {
+        {
+            std::lock_guard lock(job->mutex);
+            if (job->cancelled)
+                return;
+            job->started = true;
+        }
+        fn();
+        std::lock_guard lock(job->mutex);
+        job->done = true;
+    }, Qt::QueuedConnection);
+    return waitFor(job);
+}
+} // namespace
+} // namespace vst3
+
 namespace {
 
-// The a_vst3 effect: loads the plugin named in its settings (again when they
-// change) and follows the saved state.
+// The a_vst3 effect: the plugin named in its settings (again when they change), made and given its state on the main
+// thread. The playback engine's is the editor's live one (its window shows it); there the sound goes through until it
+// is ready, elsewhere (renders, measuring) it is waited for.
 class Vst3Processor : public AudioProcessor {
 public:
+    ~Vst3Processor() override
+    {
+        cancel();
+    }
+    void bind(int effectId, const void* session) override
+    {
+        m_effectId = effectId;
+        m_session = session;
+    }
     void reset(int sampleRate) override
     {
+        const bool changed = sampleRate != m_rate;
         m_rate = sampleRate;
-        m_prepared = false;
+        if (!m_plugin || !changed)
+            return; // (a seek: not started again, which takes some plugins a while)
+        auto again = [p = m_plugin, rate = m_rate] { p->prepare(rate, 1024); };
+        if (vst3::isRealtimeThread())
+            vst3::onMainThread(again);
+        else if (!vst3::onMainThreadAndWait(again))
+            again();
     }
     void process(float* stereo, int frames, const Params& p) override
     {
         const QString path = p.text(QStringLiteral("plugin")), cls = p.text(QStringLiteral("class"));
+        const QString state = p.text(QStringLiteral("state"));
         if (path != m_path || cls != m_class) {
             m_path = path;
             m_class = cls;
-            m_state.clear();
-            m_plugin = path.isEmpty() ? nullptr : Vst3Plugin::open(path, cls);
-            m_prepared = false;
-        }
-        if (!m_plugin)
-            return; // (no plugin: the sound goes through)
-        if (!m_prepared) {
-            m_prepared = m_plugin->prepare(m_rate, 1024);
-            m_state.clear(); // set again below
-        }
-        const QString state = p.text(QStringLiteral("state"));
-        if (state != m_state) {
             m_state = state;
-            if (!state.isEmpty())
-                m_plugin->setState(QByteArray::fromBase64(state.toLatin1()));
+            m_plugin.reset();
+            cancel();
+            if (!path.isEmpty())
+                load(state);
+        }
+        if (m_job && !adopt())
+            return; // (not ready yet: the sound goes through)
+        if (!m_plugin)
+            return;
+        if (state != m_state) { // (undo, a preset, another project's state: not one its window just saved)
+            m_state = state;
+            if (state != m_plugin->knownState()) {
+                m_plugin->setKnownState(state);
+                auto set = [p = m_plugin, state] {
+                    if (!state.isEmpty())
+                        p->setState(QByteArray::fromBase64(state.toLatin1()));
+                };
+                if (vst3::isRealtimeThread())
+                    vst3::onMainThread(set);
+                else if (!vst3::onMainThreadAndWait(set))
+                    set();
+            }
         }
         const float mix = float(std::clamp(p.num(QStringLiteral("mix")), 0.0, 1.0));
         if (mix < 1.0f)
@@ -758,10 +965,70 @@ public:
     int latency(const Params&) override { return m_plugin ? m_plugin->latency() : 0; }
 
 private:
+    void cancel()
+    {
+        if (m_job) {
+            std::lock_guard lock(m_job->mutex);
+            m_job->cancelled = true;
+        }
+        m_job.reset();
+    }
+    // Asks the main thread for the plugin: the editor's live one when this is the playback engine's.
+    void load(const QString& state)
+    {
+        auto job = std::make_shared<vst3::Job>();
+        const bool live = vst3::isRealtimeThread() && m_session;
+        auto work = [job, live, session = m_session, id = m_effectId, path = m_path, cls = m_class, state, rate = m_rate] {
+            {
+                std::lock_guard lock(job->mutex);
+                if (job->cancelled)
+                    return;
+                job->started = true;
+            }
+            std::shared_ptr<Vst3Plugin> p = live ? vst3::livePlugin(session, id, path, cls) : nullptr;
+            if (p && p->preparedRate() != rate)
+                p->prepare(rate, 1024);
+            if (!p) {
+                p = vst3::make(path, cls, state, rate, nullptr);
+                if (p && live)
+                    vst3::setLivePlugin(session, id, path, cls, p);
+            }
+            std::lock_guard lock(job->mutex);
+            job->plugin = p;
+            job->done = true;
+        };
+        m_job = job;
+        QCoreApplication* app = QCoreApplication::instance();
+        if (!app || QThread::currentThread() == app->thread()) {
+            work();
+            return;
+        }
+        QMetaObject::invokeMethod(app, work, Qt::QueuedConnection);
+        if (!vst3::isRealtimeThread() && !vst3::waitFor(job)) { // (the main thread is busy: made here)
+            m_job.reset();
+            m_plugin = vst3::make(m_path, m_class, state, m_rate, nullptr);
+        }
+    }
+    // The plugin the main thread made, once it's ready; false until then.
+    bool adopt()
+    {
+        const std::shared_ptr<vst3::Job> job = m_job; // (kept until the lock is let go)
+        std::lock_guard lock(job->mutex);
+        if (!job->done)
+            return false;
+        m_plugin = job->plugin;
+        if (m_plugin)
+            m_state = m_plugin->knownState();
+        m_job.reset();
+        return true;
+    }
+
     int m_rate = 48000;
-    bool m_prepared = false;
+    int m_effectId = 0;
+    const void* m_session = nullptr;
     QString m_path, m_class, m_state;
-    std::unique_ptr<Vst3Plugin> m_plugin;
+    std::shared_ptr<Vst3Plugin> m_plugin;
+    std::shared_ptr<vst3::Job> m_job;
     std::vector<float> m_dry;
 };
 

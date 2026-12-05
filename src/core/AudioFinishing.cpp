@@ -122,8 +122,8 @@ Report analyze(const ProjectSnapshot& snap, const std::function<bool(double)>& p
     auto r = analyze(snap.settings.sampleRate, av_rescale(end, snap.settings.sampleRate, kUsPerSecond),
                      [&](int64_t pos, int n, float* out) { mixer.mix(snap, pos, n, out); }, progress);
     for (const auto& t : snap.timeline.tracks) if (t.type == TrackType::Audio) {
-        if (t.muted && !t.clips.empty()) r.warnings << "Muted audio track: " + t.name;
-        if (t.solo) r.warnings << "Solo is active: " + t.name;
+        if (t.muted && !t.clips.empty()) r.warnings << "A muted audio track isn't in the mix: " + t.name;
+        if (t.solo) r.warnings << "Solo is on, so only some tracks are heard: " + t.name;
     }
     QSet<int> used;
     std::function<void(const Timeline&,int)> collect = [&](const Timeline& timeline, int depth) {
@@ -137,7 +137,7 @@ Report analyze(const ProjectSnapshot& snap, const std::function<bool(double)>& p
     collect(snap.timeline,0);
     for (int id : used) {
         auto it=snap.media.find(id);
-        if (it==snap.media.end()) r.warnings << QString("Unresolved audio source ID: %1").arg(id);
+        if (it==snap.media.end()) r.warnings << QString("An event's sound file isn't in the project (media %1).").arg(id);
         else if (!QFileInfo::exists(it->second->path)) r.warnings << "Missing audio source: " + it->second->path;
     }
     return r;
@@ -154,20 +154,20 @@ double safeGain(const Report& r, const Target& t, bool limited) {
 QStringList warnings(const Report& r, const Target& t) {
     auto out = r.warnings;
     if (!r.error.isEmpty()) out << r.error;
-    if (r.cancelled) out << "Analysis cancelled; results are incomplete.";
-    if (!r.audible) out << "No measurable programme loudness (silence, below the gate or less than 400 ms).";
-    if (r.invalidSamples) out << QString("Invalid audio samples: %1. Fix the source or effect before finishing.").arg(r.invalidSamples);
-    if (r.clippedSamples) out << QString("%1 channel samples reach or exceed full scale.").arg(r.clippedSamples);
-    if (r.truePeak > t.truePeak + .05) out << QString("True peak exceeds the %1 dBTP ceiling.").arg(t.truePeak);
-    if (r.audible && std::abs(r.integrated-t.lufs) > 1) out << QString("Mix is %1 LU from the selected loudness target.").arg(r.integrated-t.lufs, 0, 'f', 1);
-    if (r.audible && r.correlation < -.25) out << "Strong negative stereo correlation: check playback in mono.";
-    if (r.audible && std::abs(r.rmsLeft-r.rmsRight) > 6) out << "Left/right RMS levels differ by more than 6 dB.";
-    if (r.silenceSeconds >= 3) out << QString("Longest near-silent section: %1 s. Check whether the pause is intentional.").arg(r.silenceSeconds, 0, 'f', 1);
-    if (r.seconds < 3) out << "Short mix: short-term loudness and loudness range are not representative.";
+    if (r.cancelled) out << "Measuring was cancelled: the numbers are for part of the mix only.";
+    if (!r.audible) out << "Nothing loud enough to measure (silence, or under half a second of sound).";
+    if (r.invalidSamples) out << QString("%1 broken audio samples: a file or an effect is producing bad sound. Find it and fix it first.").arg(r.invalidSamples);
+    if (r.clippedSamples) out << QString("Clipping: %1 samples hit the very top of the scale, which distorts.").arg(r.clippedSamples);
+    if (r.truePeak > t.truePeak + .05) out << QString("The loudest moment goes over the %1 dBTP ceiling.").arg(t.truePeak);
+    if (r.audible && std::abs(r.integrated-t.lufs) > 1) out << QString("The mix is %1 LU off the loudness target (positive: too loud).").arg(r.integrated-t.lufs, 0, 'f', 1);
+    if (r.audible && r.correlation < -.25) out << "Left and right cancel each other out a lot: it may sound thin or vanish on a phone or mono speaker.";
+    if (r.audible && std::abs(r.rmsLeft-r.rmsRight) > 6) out << "One side is much louder than the other (more than 6 dB).";
+    if (r.silenceSeconds >= 3) out << QString("A near-silent stretch of %1 s: check that the pause is meant to be there.").arg(r.silenceSeconds, 0, 'f', 1);
+    if (r.seconds < 3) out << "A very short mix: the loudness numbers are only rough.";
     // (only while the mix is short of the target: one already on it, with peaks near the ceiling, needs nothing)
     auto gain = safeGain(r, t);
     if (std::isfinite(gain) && t.lufs - r.integrated > .5 && gain < t.lufs-r.integrated-.1)
-        out << "True-peak headroom limits the gain: reaching the loudness target needs dynamics control (a Limiter in Master FX: the gain then goes in front of it).";
+        out << "It can't get louder without going over the peak ceiling: add a Limiter to Master FX, then Set to Target again (the change then goes in front of the limiter).";
     return out;
 }
 int masterLimiter(const Timeline& timeline) {

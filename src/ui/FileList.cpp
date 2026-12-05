@@ -280,8 +280,13 @@ void FileList::resort()
 void FileList::applyView()
 {
     const bool icons = m_view == View::LargeIcons || m_view == View::MediumIcons;
-    setViewMode(icons ? IconMode : ListMode); // (resets the flow, wrapping and movement)
+    // (setViewMode resets the flow, wrapping and movement, and setMovement(Static) switches dragging and dropping off:
+    // what the list had is put back, or files can't be dragged out of it)
+    const bool drag = dragEnabled(), drops = viewport()->acceptDrops();
+    setViewMode(icons ? IconMode : ListMode);
     setMovement(Static);
+    setDragEnabled(drag);
+    viewport()->setAcceptDrops(drops);
     setResizeMode(Adjust);
     setWordWrap(icons);
     switch (m_view) {

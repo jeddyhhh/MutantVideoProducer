@@ -123,7 +123,7 @@ void showCleanUp(QWidget* parent, const QString& prerenderDir, const std::functi
         list->clear();
         for (size_t i = 0; i < items.size(); ++i) {
             sizes[i] = items[i].size();
-            auto* row = new QTreeWidgetItem(list, {items[i].name, locale.formattedDataSize(sizes[i], 1), items[i].what});
+            auto* row = new QTreeWidgetItem(list, {items[i].name, locale.formattedDataSize(sizes[i], 1, QLocale::DataSizeTraditionalFormat), items[i].what});
             row->setFlags(row->flags() | Qt::ItemIsUserCheckable);
             row->setCheckState(0, items[i].ticked && sizes[i] > 0 ? Qt::Checked : Qt::Unchecked);
             if (sizes[i] == 0)
@@ -138,8 +138,8 @@ void showCleanUp(QWidget* parent, const QString& prerenderDir, const std::functi
                 chosen += sizes[size_t(i)];
         const QStorageInfo disk(brand::storageLocation(QStandardPaths::AppLocalDataLocation));
         totals->setText(QObject::tr("Ticked: %1. Free on %2: %3.")
-                            .arg(locale.formattedDataSize(chosen, 1), QDir::toNativeSeparators(disk.rootPath()),
-                                 locale.formattedDataSize(disk.bytesAvailable(), 1)));
+                            .arg(locale.formattedDataSize(chosen, 1, QLocale::DataSizeTraditionalFormat), QDir::toNativeSeparators(disk.rootPath()),
+                                 locale.formattedDataSize(disk.bytesAvailable(), 1, QLocale::DataSizeTraditionalFormat)));
         clean->setEnabled(chosen > 0);
     };
     QObject::connect(list, &QTreeWidget::itemChanged, &dlg, [&] { sum(); });

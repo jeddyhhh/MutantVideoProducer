@@ -37,7 +37,7 @@ setting in reach.
 
 1. In the Effects tab's **Generators** list, drag **Blank Graphics Canvas** (in the Graphics category) onto a video track and make it
    as long as the shot.
-2. Select it and choose **Compose Graphics…** in Properties.
+2. Select it and choose **Compose Graphics...** in Properties.
 
 ## 4. Build a character
 
@@ -62,7 +62,7 @@ On the **Layout** tab:
 
 ## 5. Lip sync
 
-1. On the **Scene** tab, press **Bind audio for animation…**
+1. On the **Scene** tab, press **Bind audio for animation...**
 2. In the list, choose **Track: Gus (its events during this scene)** and type the binding name `gus`. Every Gus line
    during the scene is analysed at its place on the timeline. Press OK.
 3. Select the mouth, open **Layer data** and give it:
@@ -104,7 +104,7 @@ On the **Keys** tab, choose the camera:
 ## 7. Sound and finishing
 
 1. Import music and sound effects (CC0 packs such as Kenney's work well) onto their own tracks.
-2. **Tools > Audio Finishing...**: add a **Limiter** to **Master FX** first, then **Apply safe gain**. The gain goes in
+2. **Tools > Audio Finishing...**: add a **Limiter** to **Master FX** first, then **Set to Target**. The gain goes in
    front of the limiter, so even a quiet mix with loud peaks reaches −14 LUFS for YouTube. See
    [Audio Finishing](../audio-finishing.md).
 3. Render with **Render As**, or send it to every platform from the [Deliver](../deliver.md) tab.

@@ -52,7 +52,7 @@ When the thing you're masking changes shape:
 2. Drag **Remove Background (AI)** (Video FX > Keying & Compositing) onto the person.
 3. **Background**: *Transparent*. The track below shows through around the person.
 4. Switch **Model** to *Quality (video matting)*: the edge follows hair more closely.
-5. Try **Background**: *Blurred*, for a portrait look, or *Color* for a plain backdrop.
+5. Try **Background**: *Blurred*, for a portrait look, or *Colour* for a plain backdrop.
 6. Tick **Remove the person instead** to keep the room and lose the person.
 
 It runs on the graphics card through DirectML on any DirectX 12 card, or on the CPU without one.

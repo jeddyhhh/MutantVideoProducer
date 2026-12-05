@@ -212,8 +212,8 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     m_padMixLabel = new QLabel;
     form->addWidget(m_padMixLabel, 2, 2);
     form->addWidget(new QLabel(tr("All pads")), 3, 0);
-    m_padsMix = slider(QStringLiteral("livePadsMix"), tr("A fader for every pad at once: how much of their chains shows over the Live FX.\n"
-                                                         "Right-click: Learn MIDI (a knob or fader); OSC: /mvp/padmix 0..1."));
+    m_padsMix = slider(QStringLiteral("livePadsMix"), tr("A fader for every pad at once: how much of their effects shows over the Live FX.\n"
+                                                         "Right-click: control it with a knob or fader (Learn MIDI)."));
     form->addWidget(m_padsMix, 3, 1);
     auto* blackRow = new QHBoxLayout;
     blackRow->setSpacing(4);

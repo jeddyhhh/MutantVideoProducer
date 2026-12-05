@@ -372,9 +372,9 @@ std::vector<Preset> buildFactory()
     single("color_wheels", "Cool Moonlight", "Blue shadows and midtones, slightly darker.",
            {{"lift", -0.05}, {"liftHue", 220}, {"liftAmount", 0.3}, {"gammaHue", 215}, {"gammaAmount", 0.25}, {"gain", -0.05}});
     single("color_wheels", "Matrix Green", "Everything pushed towards green.", {{"liftHue", 120}, {"liftAmount", 0.25}, {"gammaHue", 110}, {"gammaAmount", 0.3}});
-    chain("Color", "Blockbuster Grade", "Contrast curve plus teal shadows and orange highlights.",
+    chain("Colour", "Blockbuster Grade", "Contrast curve plus teal shadows and orange highlights.",
           {{"curves", {{"darks", -0.06}, {"lights", 0.05}}}, {"color_wheels", {{"liftHue", 190}, {"liftAmount", 0.3}, {"gainHue", 30}, {"gainAmount", 0.25}}}});
-    chain("Color", "Vintage Film", "Faded blacks, warm midtones, a little less saturation.",
+    chain("Colour", "Vintage Film", "Faded blacks, warm midtones, a little less saturation.",
           {{"curves", {{"shadows", 0.1}, {"highlights", -0.06}}}, {"color_wheels", {{"gammaHue", 40}, {"gammaAmount", 0.2}}},
            {"hsl", {{"saturation", -0.25}}}});
     video(firstVideo);

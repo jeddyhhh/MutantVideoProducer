@@ -12,10 +12,11 @@
 
 The template fills in the format and codecs. You can change any of them:
 
-- **Format** and **Format options** (FFmpeg muxer options, such as `hls_time=6`).
-- **Video**:
-  - **Codec**, **Frame size** (or *Project size*), **Frame rate**.
-  - **Quality** (CRF / q) or **Bitrate**, and the **Encoder preset**.
+- **Format**.
+- **Video**: **Codec**, **Frame size** (or *Project size*), **Frame rate**, **Bitrate**.
+- **Show advanced settings** (remembered) adds the ones few renders need:
+  - **Format options**: FFmpeg muxer options, such as `hls_time=6`.
+  - **Quality** (CRF / q: lower looks better and makes a bigger file) and the **Encoder preset** (slower makes a smaller file).
   - **Extra options**: FFmpeg encoder options, such as `profile=high:tune=film`.
   - **Pixel format**: Automatic, or 10-bit, 4:2:2 or 4:4:4 output.
 - **Audio**: **Codec**, **Sample rate**, **Channels** (stereo or mono), **Bitrate**.
@@ -82,11 +83,11 @@ working. Each job is the project as it was when it was added, so later edits don
 
 ## Render Status
 
-Every export opens a Render Status window, including exports started through MCP. The window shows the current stage, elapsed time, a production ETA, average frames per second, timeline speed and output size.
+Every export opens a Render Status window, including exports started through MCP. The window shows the current stage, elapsed time, the time left, the speed and the file size so far. **Show details** opens four tabs:
 
-- **Live statistics** reports produced frames and mixed audio samples, the actual renderer and codecs, pixel and sample formats, packet counts, encoded payload size and measured time spent compositing, converting, mixing, encoding and muxing.
+- **Statistics** reports produced frames and mixed audio samples, the actual renderer and codecs, pixel and sample formats, packet counts, encoded payload size and measured time spent compositing, converting, mixing, encoding and muxing.
 - **Output and timeline** records the output settings, render range, project counts and caption settings.
-- **Active clips and effects** identifies the clips, source files and clip/track effects being processed at the reported timeline position.
+- **Active events and effects** identifies the events, source files and event/track effects being processed at the reported timeline position.
 - **Stage log** records setup, rendering, encoder flushing, container finalization and file closure, with timestamps and errors.
 
 Frame production reaching 100% does not mean the file is complete. The window shows finalization separately; MP4 fast-start can take additional time and has no reliable ETA. **Cancel render** requests cancellation; the window stays available while the worker releases the file. After completion or failure, use **Copy report**, **Open output folder** (successful exports) or **Close**.
@@ -159,7 +160,7 @@ it the picture where that step changed it.
 ## What a render uses
 
 - Renders always use the original files, never [proxies](media.md#proxies).
-- With **Options > GPU Acceleration** on, the picture is rendered on the graphics card; the result
+- With **Options > Preferences > GPU Acceleration** on, the picture is rendered on the graphics card; the result
   is the same as on the CPU.
 - Everything on the timeline is included: effects, transitions, speed, stabilisation, ducking, the
   master effects and VST3 plugins.

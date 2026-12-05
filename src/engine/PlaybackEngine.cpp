@@ -1,4 +1,5 @@
 #include "engine/PlaybackEngine.h"
+#include "core/Vst3Host.h"
 
 #include "core/AudioEffects.h"
 #include "core/AudioMixer.h"
@@ -784,6 +785,7 @@ void PlaybackEngine::preRenderThreadMain()
 
 void PlaybackEngine::audioThreadMain()
 {
+    vst3::setRealtimeThread(true); // (plugins are made on the main thread for it)
     AudioMixer mixer(m_sampleRate);
     std::vector<float> chunk(size_t(kAudioChunk) * 2);
     std::unique_lock lock(m_ringMutex);

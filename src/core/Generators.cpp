@@ -91,21 +91,21 @@ std::vector<ParamDef> textStyleParams(double size, int align, double x, double y
             num("size", "Size (% of height)", 0.5, 50, size, 1, "%"),
             flag("bold", "Bold", true),
             flag("italic", "Italic", false),
-            color("color", "Text color", 0xffffff),
+            color("color", "Text colour", 0xffffff),
             choice("align", "Alignment", {QStringLiteral("Left"), QStringLiteral("Center"), QStringLiteral("Right")}, align),
             num("x", "Position X", -0.5, 1.5, x, 3),
             num("y", "Position Y", -0.5, 1.5, y, 3),
             num("lineSpacing", "Line spacing", 0.5, 3, 1.0),
             num("tracking", "Letter spacing", -50, 200, 0, 0, "%"),
             num("outline", "Outline width", 0, 40, 0, 1, " px"),
-            color("outlineColor", "Outline color", 0x000000),
+            color("outlineColor", "Outline colour", 0x000000),
             num("shadow", "Shadow opacity", 0, 1, 0.6),
-            color("shadowColor", "Shadow color", 0x000000),
+            color("shadowColor", "Shadow colour", 0x000000),
             num("shadowX", "Shadow offset X", -50, 50, 4, 1, " px"),
             num("shadowY", "Shadow offset Y", -50, 50, 4, 1, " px"),
             num("shadowBlur", "Shadow blur", 0, 50, 6, 1, " px"),
             num("box", "Background box opacity", 0, 1, 0),
-            color("boxColor", "Background box color", 0x000000),
+            color("boxColor", "Background box colour", 0x000000),
             num("boxPadding", "Background box padding", 0, 200, 20, 0, " px"),
             num("boxRadius", "Background box corner radius", 0, 100, 6, 0, " px")};
 }
@@ -457,20 +457,20 @@ std::vector<GeneratorDef> buildGenerators()
 
     d = {};
     d.id = QStringLiteral("solid");
-    d.name = QStringLiteral("Solid Color");
+    d.name = QStringLiteral("Solid Colour");
     d.category = QStringLiteral("Backgrounds");
     d.description = QStringLiteral("Fills the frame with one colour.");
-    d.params = {color("color", "Color", 0x000000)};
+    d.params = {color("color", "Colour", 0x000000)};
     d.render = [](QImage& layer, const Params& p, const GeneratorContext&) { layer.fill(p.color(QStringLiteral("color"))); };
     list.push_back(d);
 
     d = {};
     d.id = QStringLiteral("gradient");
-    d.name = QStringLiteral("Color Gradient");
+    d.name = QStringLiteral("Colour Gradient");
     d.category = QStringLiteral("Backgrounds");
     d.description = QStringLiteral("Linear or radial blend between two colours.");
-    d.params = {choice("shape", "Shape", {QStringLiteral("Linear"), QStringLiteral("Radial")}), color("color1", "Color 1", 0x1e3c72),
-                color("color2", "Color 2", 0x2a5298), num("angle", "Angle", -180, 180, 90, 0, "°"),
+    d.params = {choice("shape", "Shape", {QStringLiteral("Linear"), QStringLiteral("Radial")}), color("color1", "Colour 1", 0x1e3c72),
+                color("color2", "Colour 2", 0x2a5298), num("angle", "Angle", -180, 180, 90, 0, "°"),
                 num("centerX", "Center X", 0, 1, 0.5), num("centerY", "Center Y", 0, 1, 0.5)};
     d.render = [](QImage& layer, const Params& p, const GeneratorContext&) {
         const double w = layer.width(), h = layer.height();
@@ -499,7 +499,7 @@ std::vector<GeneratorDef> buildGenerators()
     d.name = QStringLiteral("Checkerboard");
     d.category = QStringLiteral("Backgrounds");
     d.description = QStringLiteral("Alternating squares, handy as a test pattern.");
-    d.params = {num("size", "Square size", 2, 400, 60, 0, " px"), color("color1", "Color 1", 0xffffff), color("color2", "Color 2", 0x000000)};
+    d.params = {num("size", "Square size", 2, 400, 60, 0, " px"), color("color1", "Colour 1", 0xffffff), color("color2", "Colour 2", 0x000000)};
     d.render = [](QImage& layer, const Params& p, const GeneratorContext& ctx) {
         const double size = std::max(1.0, p.num(QStringLiteral("size")) * ctx.scale);
         layer.fill(p.color(QStringLiteral("color1")));
@@ -602,7 +602,7 @@ std::vector<GeneratorPreset> buildPresets()
     list.push_back(p);
 
     for (auto [id, name, rgb] : {std::tuple{"solid_black", "Solid black", 0x000000}, std::tuple{"solid_white", "Solid white", 0xffffff},
-                                 std::tuple{"solid_blue", "Solid color (blue)", 0x1e5aa8}}) {
+                                 std::tuple{"solid_blue", "Solid colour (blue)", 0x1e5aa8}}) {
         p = {};
         p.id = QString::fromLatin1(id);
         p.name = QString::fromLatin1(name);

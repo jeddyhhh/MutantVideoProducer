@@ -311,9 +311,9 @@ void addSegmentationEffects(std::vector<EffectDef>& list)
     model.tooltip = QStringLiteral("Fast: a quick person mask (Threshold and Edge softness shape its edge). "
                                    "Quality: a finer matte that follows hair, slower (used as it is)");
     d.params = {model,
-                choice("mode", "Background", {QStringLiteral("Transparent"), QStringLiteral("Blurred"), QStringLiteral("Color"), QStringLiteral("Show mask")}),
+                choice("mode", "Background", {QStringLiteral("Transparent"), QStringLiteral("Blurred"), QStringLiteral("Colour"), QStringLiteral("Show mask")}),
                 num("threshold", "Threshold", 0.05, 0.95, 0.5), num("softness", "Edge softness", 0, 0.8, 0.2),
-                num("blur", "Background blur", 1, 80, 18, 0, " px"), color("color", "Background color", 0x00b140),
+                num("blur", "Background blur", 1, 80, 18, 0, " px"), color("color", "Background colour", 0x00b140),
                 flag("steady", "Steady (less flicker)", true), flag("invert", "Remove the person instead", false)};
     d.apply = [](QImage& img, const Params& p, const RenderContext& ctx, std::unique_ptr<EffectState>& state) {
         // (The GPU renderer does the same steps: GpuCompositor::removeBackground.)

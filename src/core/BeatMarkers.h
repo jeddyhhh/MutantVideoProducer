@@ -16,6 +16,11 @@ struct BeatScan {
     std::vector<TimeUs> beats; // timeline times, steady from the first beat in the stretch
     double bpm = 0;
     double confidence = 0;
+    TimeUs heard = 0; // when the sound starts
+    // How strongly new sounds start (spectral flux), kOnsetRate a second from onsetsFrom: what the beats are fitted to.
+    static constexpr int kOnsetRate = 100;
+    std::vector<float> onsets;
+    TimeUs onsetsFrom = 0;
 };
 
 // Mixes the timeline's sound from `from` to `to` (only the audio events in
@@ -24,6 +29,10 @@ struct BeatScan {
 // scans at most 4 hours.
 BeatScan scanBeats(const ProjectSnapshot& snap, TimeUs from, TimeUs to, const std::set<int>& onlyClips, const BeatSettings& settings,
                    const std::function<bool(double)>& progress = {});
+
+// The tempo map of scanned music: tempoFromBeats on its beats, then each stretch's tempo and first beat fitted to the
+// hits themselves (a beat tracker's beats wander, and a tempo from them alone drifts off the music over a song).
+TempoMap tempoFromScan(const BeatScan& scan, int beatsPerBar = 4);
 
 // Markers on every `every`-th beat (1 = each beat, 4 = each bar...), the first
 // beat counting as the 1; bars are named by number. With `replace`, markers

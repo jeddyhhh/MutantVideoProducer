@@ -1033,7 +1033,7 @@ void MainWindow::setAiControl(bool on)
         return;
     }
     m_mcpLabel->setText(tr("AI control on"));
-    m_mcpLabel->setToolTip(tr("An MCP client can connect at http://127.0.0.1:%1/mcp (Options > AI Control Setup...)").arg(port));
+    m_mcpLabel->setToolTip(tr("AI Control is on: AI assistants on this computer can connect, on port %1 (Options > AI Control Setup...)").arg(port));
     m_mcpLabel->setVisible(true);
 }
 

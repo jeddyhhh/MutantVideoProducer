@@ -1,4 +1,5 @@
 #include "ui/MainWindow.h"
+#include "ui/VoicePicker.h"
 #include "ui/VoiceJob.h"
 #include "ui/TimelineWidget.h"
 #include "core/Voice.h"
@@ -59,7 +60,7 @@ bool MainWindow::ensureVoiceAssets(QWidget* parent, const std::vector<VoiceAsset
         }
         if (!verifyVoiceAsset(destination, asset)) {
             QFile::remove(destination);
-            QMessageBox::warning(parent, tr("Voice Download"), tr("The download failed its SHA-256 check. Please download it again."));
+            QMessageBox::warning(parent, tr("Voice Download"), tr("The download came through damaged. Please download it again."));
             return false;
         }
     }
@@ -129,22 +130,11 @@ void MainWindow::generateVoice()
     region->setEnabled(m_timeline->hasRegion());
     form->addRow(QString(), region);
     auto* voice = new QComboBox(&dlg);
-    auto refresh = [&] {
-        const int current = std::max(0, voice->currentIndex());
-        voice->clear();
-        for (const auto& v : voices) {
-            const QString accent = v.language == QLatin1String("en-gb") ? tr("UK") : tr("US");
-            const QString gender = v.id.at(1) == QLatin1Char('f') ? tr("female") : tr("male");
-            voice->addItem(
-                tr("%1 · %2, %3 · %4").arg(v.name, accent, gender, voiceAssetInstalled(v.asset) ? tr("Installed") : tr("Download")), v.id);
-        }
-        voice->setCurrentIndex(std::min(current, voice->count() - 1));
-    };
-    refresh();
-    voice->setCurrentIndex(std::max(0, voice->findData(settings.value(QStringLiteral("voice/id"), QStringLiteral("af_heart")))));
+    auto refresh = [&] { fillVoicePicker(voice); };
+    fillVoicePicker(voice, lastVoiceId());
     form->addRow(tr("Voice library"), voice);
-    auto* credit = new QLabel(tr("Kokoro · hexgrad · Apache-2.0 · English US / UK\nEach voice: about 510 KB. CPU model: 92 MB. GPU model: "
-                                 "326 MB.\nCUDA inference is automatic when supported, with CPU fallback."),
+    auto* credit = new QLabel(tr("Kokoro voices (English, US and UK; by hexgrad, Apache-2.0 licence)\nEach voice is about 510 KB, plus the speech model "
+                                 "once: 92 MB, or 326 MB to run on an NVIDIA card.\nAn NVIDIA card is used when there is one, the CPU otherwise."),
                               &dlg);
     credit->setWordWrap(true);
     form->addRow(QString(), credit);
@@ -175,14 +165,14 @@ void MainWindow::generateVoice()
     timingNote->setWordWrap(true);
     form->addRow(QString(), timingNote);
 
-    auto* rvcBox = new QGroupBox(tr("RVC voice conversion (optional)"), &dlg);
+    auto* rvcBox = new QGroupBox(tr("Voice conversion (RVC, optional): make the speech sound like another voice"), &dlg);
     rvcBox->setCheckable(true);
     rvcBox->setChecked(false);
-    tabs->addTab(rvcBox, tr("RVC Conversion"));
+    tabs->addTab(rvcBox, tr("Voice Conversion"));
     auto* rvcForm = new QFormLayout(rvcBox);
-    auto* rvcIntro = new QLabel(tr("Convert speech locally with Mutant Video Producer's bundled RVC engine. Import an exported .pth voice "
-                                   "and optional matching .index. CUDA acceleration is automatic on supported NVIDIA GPUs, with CPU "
-                                   "fallback. No separate RVC, Python or CUDA Toolkit installation is needed."),
+    auto* rvcIntro = new QLabel(tr("Changes the generated speech into another voice, on this computer. Import a voice model: a .pth file, and its "
+                                   ".index file if it came with one. An NVIDIA card is used when there is one, the CPU otherwise; "
+                                   "nothing else needs installing."),
                                 rvcBox);
     rvcIntro->setWordWrap(true);
     rvcForm->addRow(rvcIntro);
@@ -211,8 +201,8 @@ void MainWindow::generateVoice()
     auto refreshSupport = [&] {
         const auto assets = rvcSharedAssets();
         const bool installed = assets.size() == 4 && std::all_of(assets.begin(), assets.end(), voiceAssetInstalled);
-        support->setText(installed ? tr("RVC support models installed. Ready for offline conversion.")
-                                   : tr("Shared RVC support models: 370 MB download, once for all voices."));
+        support->setText(installed ? tr("Voice conversion is ready (no internet needed).")
+                                   : tr("Voice conversion needs 370 MB of shared files, downloaded once for every voice."));
     };
     refreshSupport();
     auto* downloadRvc = new QPushButton(tr("Download RVC Support Models"), rvcBox);
@@ -235,7 +225,7 @@ void MainWindow::generateVoice()
             }
             if (!verifyVoiceAsset(destination, asset)) {
                 QFile::remove(destination);
-                QMessageBox::warning(&dlg, tr("RVC Download"), tr("The download failed its SHA-256 check. Please try again."));
+                QMessageBox::warning(&dlg, tr("RVC Download"), tr("The download came through damaged. Please try again."));
                 return false;
             }
         }
@@ -252,18 +242,23 @@ void MainWindow::generateVoice()
     retrieval->setRange(0, 1);
     retrieval->setSingleStep(0.05);
     retrieval->setValue(settings.value(QStringLiteral("voice/retrieval"), 0.0).toDouble());
+    retrieval->setToolTip(tr("How much the voice model's .index file shapes the accent and tone (0: not at all). Higher is closer to "
+                             "the voice, but can blur the words"));
     rvcForm->addRow(tr("Index retrieval"), retrieval);
     auto* protect = new QDoubleSpinBox(rvcBox);
     protect->setRange(0, 0.5);
     protect->setSingleStep(0.01);
     protect->setValue(settings.value(QStringLiteral("voice/protect"), 0.33).toDouble());
+    protect->setToolTip(tr("Keeps breaths and sounds like s, t and k clear (0.5: off). Lower protects more, but can sound less like the voice"));
     rvcForm->addRow(tr("Consonant protection"), protect);
     auto* speaker = new QSpinBox(rvcBox);
     speaker->setRange(0, 9999);
+    speaker->setToolTip(tr("For a voice model that holds several voices: which one (0 for a model with one voice)"));
     rvcForm->addRow(tr("RVC speaker ID"), speaker);
     auto* f0 = new QComboBox(rvcBox);
     f0->addItem(QStringLiteral("RMVPE"), QStringLiteral("rmvpe"));
     f0->addItem(QStringLiteral("Praat / PM"), QStringLiteral("pm"));
+    f0->setToolTip(tr("How the melody of the speech is found: RMVPE is the most accurate; Praat / PM is faster"));
     rvcForm->addRow(tr("Pitch detection"), f0);
     connect(importModel, &QPushButton::clicked, &dlg, [&] {
         const QString model = QFileDialog::getOpenFileName(&dlg, tr("Import RVC Voice from a Trusted Source"), {}, tr("RVC model (*.pth)"));
@@ -325,7 +320,7 @@ void MainWindow::generateVoice()
             QMessageBox::warning(&dlg, tr("RVC"),
                                  rvcModel->currentData().toString().isEmpty()
                                      ? tr("Import an RVC .pth voice first.")
-                                     : tr("Install RVC Conversion using the AI Components button first."));
+                                     : tr("Install Voice Conversion (RVC) with the AI Components button first."));
             return false;
         }
         if (!ensureVoice())
@@ -461,7 +456,8 @@ bool MainWindow::generateDialogue(const QString& lines, double startSeconds, QWi
     layout->addWidget(script, 2);
     auto* cast = new QTableWidget(0, 4, &dlg);
     cast->setObjectName(QStringLiteral("dialogueCast"));
-    cast->setHorizontalHeaderLabels({tr("Character"), tr("Voice"), tr("Speed"), tr("Pitch (semitones)")});
+    cast->setHorizontalHeaderLabels({tr("Character"), tr("Voice"), tr("Speed"), tr("Pitch")});
+    cast->horizontalHeaderItem(3)->setToolTip(tr("Higher or lower, in semitones (12 is an octave)"));
     cast->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     cast->verticalHeader()->hide();
     layout->addWidget(cast, 1);
@@ -533,13 +529,7 @@ bool MainWindow::generateDialogue(const QString& lines, double startSeconds, QWi
             item->setFlags(item->flags() & ~Qt::ItemIsEditable);
             cast->setItem(r, 0, item);
             auto* voice = new QComboBox;
-            for (const auto& v : voices) {
-                const QString accent = v.language == QLatin1String("en-gb") ? tr("UK") : tr("US");
-                const QString gender = v.id.at(1) == QLatin1Char('f') ? tr("female") : tr("male");
-                voice->addItem(
-                    tr("%1 · %2, %3 · %4").arg(v.name, accent, gender, voiceAssetInstalled(v.asset) ? tr("Installed") : tr("Download")), v.id);
-            }
-            voice->setCurrentIndex(std::max(0, voice->findData(choice.voice)));
+            fillVoicePicker(voice, choice.voice);
             cast->setCellWidget(r, 1, voice);
             auto* speed = new QDoubleSpinBox;
             speed->setRange(0.5, 2);

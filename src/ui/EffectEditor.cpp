@@ -817,8 +817,8 @@ void EffectEditor::rebuildParams()
 
     if(isGenerator())if(const Clip* c=m_project->timeline().findClip(m_target.id)) {
         const int id=c->id;
-        if(graphics::isScene(c->generator.type)) {auto* button=new QPushButton((c->generator.type=="animation"||graphics::sceneType(c->generator.data)=="animation")?tr("Compose Animation…"):tr("Compose Graphics…"));button->setObjectName("composeGraphicsButton");form->addRow(button);connect(button,&QPushButton::clicked,this,[this,id]{composeGraphics(this,m_project,id);});}
-        if(c->generator.type=="audio_waveform") {auto* button=new QPushButton(tr("Choose Audio Source / Rebuild Waveform…"));button->setObjectName("waveformSourceButton");form->addRow(button);connect(button,&QPushButton::clicked,this,[this,id]{chooseWaveformAudio(this,m_project,id);});}
+        if(graphics::isScene(c->generator.type)) {auto* button=new QPushButton((c->generator.type=="animation"||graphics::sceneType(c->generator.data)=="animation")?tr("Compose Animation..."):tr("Compose Graphics..."));button->setObjectName("composeGraphicsButton");form->addRow(button);connect(button,&QPushButton::clicked,this,[this,id]{composeGraphics(this,m_project,id);});}
+        if(c->generator.type=="audio_waveform") {auto* button=new QPushButton(tr("Choose Audio Source / Rebuild Waveform..."));button->setObjectName("waveformSourceButton");form->addRow(button);connect(button,&QPushButton::clicked,this,[this,id]{chooseWaveformAudio(this,m_project,id);});}
     }
 
     for (const ParamDef& d : *defs) {
@@ -890,7 +890,7 @@ void EffectEditor::rebuildParams()
             QPushButton* btn = row.colorButton;
             connect(row.colorButton, &QPushButton::clicked, this, [this, id, btn] {
                 const QColor initial(btn->property("rgb").toUInt() | 0xff000000u);
-                const QColor c = QColorDialog::getColor(initial, this, tr("Choose Color"));
+                const QColor c = QColorDialog::getColor(initial, this, tr("Choose Colour"));
                 if (c.isValid())
                     setParam(id, double(c.rgb() & 0xffffff));
             });

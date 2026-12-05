@@ -442,7 +442,7 @@ public:
         auto* top = new QHBoxLayout;
         auto* presets = new QComboBox;
         presets->setObjectName("graphicsPresets");
-        presets->addItem(tr("Choose a starting layout…"), QString());
+        presets->addItem(tr("Choose a starting layout..."), QString());
         if (animation)
             presets->addItem("motion_blank", "motion_blank");
         for (auto id : graphics::presets())
@@ -450,8 +450,8 @@ public:
                 presets->addItem(id, id);
         top->addWidget(new QLabel(tr("Preset:")));
         top->addWidget(presets);
-        auto* openTemplate = new QPushButton(tr("Open template…"));
-        auto* saveTemplate = new QPushButton(tr("Save template…"));
+        auto* openTemplate = new QPushButton(tr("Open template..."));
+        auto* saveTemplate = new QPushButton(tr("Save template..."));
         top->addWidget(openTemplate);
         top->addWidget(saveTemplate);
         connect(openTemplate, &QPushButton::clicked, this, [this] { openScene(); });
@@ -631,11 +631,15 @@ public:
         form->addRow(tr("Name"), name);
         brandRole = new QComboBox;
         brandRole->setObjectName("graphicsBrandRole");
-        brandRole->addItems({"None", "primary", "secondary", "accent", "background", "foreground"});
+        brandRole->addItems({tr("None"), tr("Primary"), tr("Secondary"), tr("Accent"), tr("Background"), tr("Foreground")});
         brandRole->setToolTip(tr("Assign a colour role to use reusable brand kits. Animated fills keep their animation."));
         form->addRow(tr("Brand colour"), brandRole);
         connect(brandRole, &QComboBox::currentTextChanged, this,
-                [this](QString role) { change("brand_role", role == "None" ? QString() : role); });
+                [this](const QString&) { // (the role in the scene: lower case, as a kit names it)
+                    static const char* roles[] = {"", "primary", "secondary", "accent", "background", "foreground"};
+                    const int i = std::clamp(brandRole->currentIndex(), 0, 5);
+                    change("brand_role", QString::fromLatin1(roles[i]));
+                });
         visible = new QCheckBox(tr("Visible"));
         form->addRow(visible);
         fixed = new QCheckBox(tr("Ignores the camera"));
@@ -719,7 +723,7 @@ public:
             });
         path = new QLineEdit;
         form->addRow(tr("Image / video"), path);
-        auto* browse = new QPushButton(tr("Choose file…"));
+        auto* browse = new QPushButton(tr("Choose file..."));
         browseButton = browse;
         form->addRow(browse);
         moreButton = new QToolButton;
@@ -1123,7 +1127,7 @@ public:
                 load();
             });
         }
-        auto* brand = new QPushButton(tr("Brand kit…"));
+        auto* brand = new QPushButton(tr("Brand kit..."));
         brand->setObjectName("graphicsBrandKit");
         bar->addWidget(brand);
         connect(brand, &QPushButton::clicked, this, [this] { editBrand(); });
@@ -1138,8 +1142,8 @@ public:
         if (testAttribute(Qt::WA_DontShowOnScreen))
             dialog.setAttribute(Qt::WA_DontShowOnScreen);
         auto* root = new QVBoxLayout(&dialog);
-        auto* hint = new QLabel(tr("Assign Brand colour roles in Layout. A kit updates tagged static fills and unanimated text fonts; "
-                                   "locked layers and animated styles are preserved."));
+        auto* hint = new QLabel(tr("Give layers a Brand colour in Layout first. A kit then sets those colours and the text fonts; locked "
+                                   "layers and animated colours are left as they are."));
         hint->setWordWrap(true);
         root->addWidget(hint);
         auto* form = new QFormLayout;
@@ -1153,7 +1157,7 @@ public:
         for (auto role : {"primary", "secondary", "accent", "background", "foreground"}) {
             auto* button = new QPushButton;
             colours[role] = button;
-            form->addRow(role, button);
+            form->addRow(QString::fromLatin1(role).replace(0, 1, QChar(role[0]).toUpper()), button);
             connect(button, &QPushButton::clicked, &dialog, [&, button] {
                 auto c = QColorDialog::getColor(QColor(button->property("colour").toString()), &dialog, tr("Brand colour"),
                                                 QColorDialog::ShowAlphaChannel);
@@ -1188,8 +1192,8 @@ public:
         populate(initial);
         auto* row = new QHBoxLayout;
         root->addLayout(row);
-        auto* open = new QPushButton(tr("Open kit…"));
-        auto* save = new QPushButton(tr("Save kit…"));
+        auto* open = new QPushButton(tr("Open kit..."));
+        auto* save = new QPushButton(tr("Save kit..."));
         row->addWidget(open);
         row->addWidget(save);
         QString folder = templateFolder() + "/Brands";
@@ -1512,7 +1516,7 @@ public:
             }
         bool ok = false;
         const QString pick = QInputDialog::getItem(this, tr("Effect on This Layer"),
-                                                   tr("Applied to this layer's own picture (its settings: Layer data, \"effects\")"), names, 1,
+                                                   tr("An effect on this layer's own picture (change its settings in the Expert view's Layer data)"), names, 1,
                                                    false, &ok);
         if (!ok)
             return;
@@ -1729,8 +1733,8 @@ public:
             audioAttack->setValue(spec["attack"].toDouble(.03));
             audioRelease->setValue(spec["release"].toDouble(.12));
         }
-        audioState->setText(bound.isEmpty() ? tr("%1 doesn't follow a sound. For a mouth: scale_y, silent 0.1, full volume 2.5, and the "
-                                                 "layer's anchor_y at 0 so it opens downwards.")
+        audioState->setText(bound.isEmpty() ? tr("%1 doesn't follow a sound. For a talking mouth: follow it with the height (scale_y), 0.1 when "
+                                                 "silent and 2.5 at full volume, with the layer's anchor at its top (anchor_y 0) so it opens downwards.")
                                                   .arg(propertyBox->currentText())
                                             : tr("%1 follows \"%2\".").arg(propertyBox->currentText(), bound));
     }
@@ -2342,7 +2346,7 @@ public:
     {
         auto* w = new QWidget;
         auto* layout = new QVBoxLayout(w);
-        auto* audio = new QPushButton(tr("Bind audio for animation…"));
+        auto* audio = new QPushButton(tr("Bind audio for animation..."));
         audio->setObjectName("graphicsBindAudio");
         layout->addWidget(audio);
         connect(audio, &QPushButton::clicked, this, [this] {
@@ -2412,7 +2416,7 @@ public:
         connect(sceneDepth, qOverload<double>(&QDoubleSpinBox::valueChanged), this, setLook);
         connect(sceneSpeaker, &QCheckBox::toggled, this, setLook);
         connect(sceneSpeakerZoom, qOverload<double>(&QDoubleSpinBox::valueChanged), this, setLook);
-        auto* import = new QPushButton(tr("Import chart data…"));
+        auto* import = new QPushButton(tr("Import chart data..."));
         import->setObjectName("graphicsImportChart");
         layout->addWidget(import);
         connect(import, &QPushButton::clicked, this, [this] { importData(); });
@@ -2438,9 +2442,9 @@ public:
             layerJson->document()->setModified(false);
             syncJson();
         });
-        auto* hint = new QLabel(tr("Templates and reusable objects retain their variables, data and "
-                                   "animation.\nAudio bindings store real envelopes and beats; they do "
-                                   "not add sound.\nAdvanced data exposes every scene property."));
+        auto* hint = new QLabel(tr("Templates and reusable objects keep their data and animation.\nBinding audio only reads its "
+                                   "loudness and beats: it doesn't add the sound to the video.\nScene data shows every setting "
+                                   "of the scene, for advanced changes."));
         hint->setWordWrap(true);
         layout->addWidget(hint);
         return w;
@@ -2645,7 +2649,11 @@ public:
         }
         auto o = current();
         propertyTabs->setEnabled(!graphics_workflow::locked(data, o["id"].toString()));
-        brandRole->setCurrentText(o["brand_role"].toString().isEmpty() ? "None" : o["brand_role"].toString());
+        {
+            const QString role = o["brand_role"].toString();
+            const int i = role.isEmpty() ? 0 : brandRole->findText(role, Qt::MatchFixedString);
+            brandRole->setCurrentIndex(std::max(0, i));
+        }
         const bool isText = o["type"].toString() == "text", isImage = o["type"].toString() == "image";
         words->setEnabled(isText);
         font->setEnabled(isText);
@@ -2735,7 +2743,7 @@ QJsonObject pickAnimationAudio(QWidget* parent, Project* project, double duratio
         return {};
     QDialog dialog(parent);
     dialog.setObjectName("animationAudioDialog");
-    dialog.setWindowTitle("Animation Audio Source");
+    dialog.setWindowTitle(QObject::tr("Sound for the Animation"));
     if (parent->testAttribute(Qt::WA_DontShowOnScreen))
         dialog.setAttribute(Qt::WA_DontShowOnScreen);
     auto* root = new QVBoxLayout(&dialog);
@@ -2750,33 +2758,33 @@ QJsonObject pickAnimationAudio(QWidget* parent, Project* project, double duratio
     if (eventStart >= 0) // a whole track (a character's voice, for lip sync): every event on it during this one
         for (int i = 0; i < int(tl.tracks.size()); ++i)
             if (tl.tracks[size_t(i)].type == TrackType::Audio)
-                media->addItem(QStringLiteral("Track: %1 (its events during this scene)").arg(tl.tracks[size_t(i)].name), -(i + 1));
+                media->addItem(QObject::tr("Track: %1 (its events during this scene)").arg(tl.tracks[size_t(i)].name), -(i + 1));
     if (!media->count()) {
-        QMessageBox::information(parent, "Audio animation", "Import an audio or video source first.");
+        QMessageBox::information(parent, QObject::tr("Sound for the Animation"), QObject::tr("Import a sound or video file first."));
         return {};
     }
-    form->addRow("Audio / video source", media);
+    form->addRow(QObject::tr("Sound from"), media);
     auto* start = new QDoubleSpinBox;
     start->setRange(0, 86400);
     start->setDecimals(3);
     start->setObjectName("animationAudioStart");
-    form->addRow("Source in (seconds)", start);
+    form->addRow(QObject::tr("Starting at (seconds)"), start);
     auto* span = new QDoubleSpinBox;
     span->setRange(.01, 3600);
     span->setDecimals(3);
     span->setValue(duration);
     span->setObjectName("animationAudioSpan");
-    form->addRow("Source span (seconds)", span);
+    form->addRow(QObject::tr("For (seconds)"), span);
     auto* bindingName = new QLineEdit(QStringLiteral("source"));
     bindingName->setObjectName("animationAudioName");
-    form->addRow("Binding name", bindingName);
+    bindingName->setToolTip(QObject::tr("The name layers use to follow this sound (a character's name, in lower case, for lip sync)"));
+    form->addRow(QObject::tr("Name"), bindingName);
     const auto fromTrack = [media] { return media->currentData().toInt() < 0; };
     const auto showRange = [=] { start->setEnabled(!fromTrack()); span->setEnabled(!fromTrack()); };
     QObject::connect(media, &QComboBox::currentIndexChanged, &dialog, showRange);
     showRange();
-    auto* label = new QLabel("Bind the real audio envelope and detected beats under the binding name.\nUse "
-                             "audio-driven properties in a layer's data or start with Audio "
-                             "Reactive.\nThis embeds analysis; it does not insert sound.");
+    auto* label = new QLabel(QObject::tr("Reads the sound's loudness and beats and keeps them under this name, so layers can move with it "
+                                 "(Animate > Follow audio, or start from the Audio Reactive layout).\nIt doesn't add the sound to the video."));
     label->setWordWrap(true);
     root->addWidget(label);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -2791,7 +2799,7 @@ QJsonObject pickAnimationAudio(QWidget* parent, Project* project, double duratio
         QJsonObject result = graphics::trackEnvelope(tl.tracks[size_t(-media->currentData().toInt() - 1)], project->snapshot()->media,
                                                      eventStart, duration, 4096, &error);
         if (result.isEmpty())
-            QMessageBox::warning(parent, "Audio animation", error);
+            QMessageBox::warning(parent, QObject::tr("Sound for the Animation"), error);
         return result;
     }
     auto item = project->mediaItem(media->currentData().toInt());
@@ -2834,7 +2842,7 @@ QJsonObject pickAnimationAudio(QWidget* parent, Project* project, double duratio
     progress.close();
     if (result.isEmpty()) {
         if (error != "Cancelled")
-            QMessageBox::warning(parent, "Audio animation", error);
+            QMessageBox::warning(parent, QObject::tr("Sound for the Animation"), error);
         return {};
     }
     result["source_media_id"] = item->id;
@@ -2889,7 +2897,7 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
     if (parent && parent->testAttribute(Qt::WA_DontShowOnScreen))
         dialog.setAttribute(Qt::WA_DontShowOnScreen);
     dialog.setObjectName("waveformSourceDialog");
-    dialog.setWindowTitle("Waveform Audio Source");
+    dialog.setWindowTitle(QObject::tr("Sound for the Waveform"));
     auto* root = new QVBoxLayout(&dialog);
     auto* form = new QFormLayout;
     root->addLayout(form);
@@ -2898,9 +2906,9 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
     for (const auto& [id, m] : project->media())
         if (m->info.hasAudio())
             source->addItem(m->displayName(), id);
-    form->addRow("Audio / video file", source);
+    form->addRow(QObject::tr("Sound from"), source);
     if (source->count() == 0) {
-        QMessageBox::information(parent, "Waveform", "Import an audio or video file first.");
+        QMessageBox::information(parent, QObject::tr("Waveform"), QObject::tr("Import a sound or video file first."));
         return;
     }
     auto* start = new QDoubleSpinBox;
@@ -2913,15 +2921,15 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
     length->setRange(.01, 3600);
     length->setDecimals(3);
     length->setValue(previous["duration"].toDouble(eventLength));
-    form->addRow("Source in (seconds)", start);
-    form->addRow("Source span (seconds)", length);
+    form->addRow(QObject::tr("Starting at (seconds)"), start);
+    form->addRow(QObject::tr("For (seconds)"), length);
     int idx = source->findData(previous["source_media_id"].toInt());
     if (idx >= 0)
         source->setCurrentIndex(idx);
-    root->addWidget(new QLabel("The waveform uses decoded source audio before timeline effects.\nPeaks "
-                               "are stored in the project; this adds no audio."));
+    root->addWidget(new QLabel(QObject::tr("The waveform is drawn from the file's own sound (before any effects on the timeline).\n"
+                                           "It's kept in the project; it doesn't add the sound to the video.")));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("Build waveform");
+    buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Draw Waveform"));
     root->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -2933,10 +2941,10 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
         return;
     double at = start->value(), span = std::min(length->value(), double(media->info.duration) / kUsPerSecond - at);
     if (span <= 0) {
-        QMessageBox::warning(parent, "Waveform", "The selected range is outside the audio file.");
+        QMessageBox::warning(parent, QObject::tr("Waveform"), QObject::tr("That stretch is past the end of the file."));
         return;
     }
-    QProgressDialog progress("Decoding audio and building the waveform…", "Cancel", 0, 100, parent);
+    QProgressDialog progress(QObject::tr("Reading the sound and drawing the waveform..."), QObject::tr("Cancel"), 0, 100, parent);
     if (parent && parent->testAttribute(Qt::WA_DontShowOnScreen))
         progress.setAttribute(Qt::WA_DontShowOnScreen);
     progress.setWindowModality(Qt::ApplicationModal);
@@ -2965,7 +2973,7 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
     progress.close();
     if (data.isEmpty()) {
         if (error != "Cancelled")
-            QMessageBox::warning(parent, "Waveform", error);
+            QMessageBox::warning(parent, QObject::tr("Waveform"), error);
         return;
     }
     data["source_media_id"] = id;

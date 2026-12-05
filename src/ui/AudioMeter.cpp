@@ -19,7 +19,7 @@ AudioMeter::AudioMeter(QWidget* parent) : QWidget(parent)
 {
     setMinimumWidth(180);
     setFixedHeight(26);
-    setToolTip(tr("Master level (peak, dBFS). Red = clipping; click to reset."));
+    setToolTip(tr("Master level (peaks). Red = too loud (clipping); click to reset."));
     m_clock.start();
 }
 
@@ -58,7 +58,7 @@ void AudioMeter::setVolume(float level)
 
 void AudioMeter::volumeToolTip()
 {
-    setToolTip(tr("Master level (peak, dBFS). Red = clipping; click to reset.\n"
+    setToolTip(tr("Master level (peaks). Red = too loud (clipping); click to reset.\n"
                   "Master volume: %1. Drag the line to change it; double-click it for 0 dB.").arg(levels::volumeText(m_volume)));
 }
 

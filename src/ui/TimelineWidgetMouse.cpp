@@ -353,9 +353,27 @@ void TimelineWidget::applyTrackLevel(QPoint p)
     m_project->setTimelineLive(tl);
 }
 
+void TimelineWidget::setHoverX(int x)
+{
+    if (x == m_hoverX)
+        return;
+    for (int at : {m_hoverX, x})
+        if (at >= 0)
+            viewport()->update(QRect(at - 1, kTopH, 3, viewport()->height() - kTopH));
+    m_hoverX = x;
+}
+
+bool TimelineWidget::viewportEvent(QEvent* e)
+{
+    if (e->type() == QEvent::Leave)
+        setHoverX(-1);
+    return QAbstractScrollArea::viewportEvent(e);
+}
+
 void TimelineWidget::mouseMoveEvent(QMouseEvent* e)
 {
     const QPoint p = e->position().toPoint();
+    setHoverX(p.x() >= kHeaderWidth ? p.x() : -1);
     if (m_drag == Drag::None) {
         updateHoverCursor(p);
         return;
@@ -836,6 +854,8 @@ void TimelineWidget::dragMove(QPoint p, Qt::KeyboardModifiers mods)
         ops::rippleShift(tl, minStart, delta, rippleTracks(m_before, m_selection), m_selection, m_ripple == RippleMode::All);
     if (!m_autoCrossfade) // no crossfades: what they land on is cut
         ops::overwriteOverlaps(tl, placed);
+    else // (what they cover all of can't crossfade: it's cut too)
+        ops::removeCovered(tl, placed);
     m_project->setTimelineLive(tl);
 }
 

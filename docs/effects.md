@@ -58,9 +58,9 @@ Clicking a track header, its **fx** button, or **Track FX** in an event's right-
   - **Chorus**, **Flanger**: the delay sweeping over 2 seconds (the line is the delay; the top of the
     sweep the depth and, across, the rate).
   - **Stereo Tools**: the sound between the speakers; drag across for the balance, up for the width.
-  - Colour effects that change each brightness (Levels, Curves, Brightness and Contrast, Color
-    Balance, Color Wheels, Posterize...): their curves, red, green and blue where they differ.
-  - Colour effects that mix the colours (Hue, Saturation and Lightness, Black and White, Sepia, Color
+  - Colour effects that change each brightness (Levels, Curves, Brightness and Contrast, Colour
+    Balance, Colour Wheels, Posterize...): their curves, red, green and blue where they differ.
+  - Colour effects that mix the colours (Hue, Saturation and Lightness, Black and White, Sepia, Colour
     Tint): the hues before (outside) and after (inside), and greys from black to white.
   - Effects with a centre or a position on the picture (Twirl, Ripple, Kaleidoscope, Transform...): a
     picture with the point on it to drag.
@@ -309,7 +309,7 @@ Selection to New Track** plays a stretch of it smoothly.
 
 Two cameras, or two days of shooting, rarely look the same. Select the events to fix, put the
 cursor on the shot whose colours they should have, then **Tools > Match Colour to the Cursor
-Frame** (or right-click an event). Each selected event gets a **Color Match** effect at the end of
+Frame** (or right-click an event). Each selected event gets a **Colour Match** effect at the end of
 its FX: red, green and blue curves that give its spread of colours (from frames across the event)
 the reference shot's. Its **Amount** tones the match down; match again to update it, or remove the
 effect to undo it.
@@ -408,7 +408,7 @@ the events you add it to from then on), and **Open the Folder** shows the files 
 
 ## GPU acceleration
 
-With **Options > GPU Acceleration** on, every video effect runs on the graphics card, except
+With **Options > Preferences > GPU Acceleration** on, every video effect runs on the graphics card, except
 *FFmpeg Filter*, which FFmpeg runs. The GPU and CPU give the same result, so turning it off only
 changes the speed. Effects made in the Effect Builder run there node by node too (a text source
 is drawn on the CPU and sent up), which keeps even the heaviest examples well within a frame on

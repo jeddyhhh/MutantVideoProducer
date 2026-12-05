@@ -48,12 +48,12 @@ VoiceJob::VoiceJob(Project* project, QObject* parent) : QObject(parent), m_proje
         readOutput();
         const QString detail = QString::fromUtf8(m_process.readAllStandardError()).right(2000);
         finish(m_cancelled                                     ? tr("Cancelled")
-                   : exit != QProcess::NormalExit || code != 0 ? (m_error.isEmpty() ? tr("Voice worker failed. %1").arg(detail) : m_error)
+                   : exit != QProcess::NormalExit || code != 0 ? (m_error.isEmpty() ? tr("Making the voice stopped with a problem: %1\nTry again; if it keeps happening, repair the Speech engine in Tools > AI Components.").arg(detail) : m_error)
                                                                : QString());
     });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart)
-            finish(tr("Could not start the voice worker: %1").arg(m_process.errorString()));
+            finish(tr("The speech engine could not start (%1). Repair it in Tools > AI Components.").arg(m_process.errorString()));
     });
 }
 VoiceJob::~VoiceJob()
@@ -99,7 +99,7 @@ bool VoiceJob::start(const std::vector<Caption>& captions, const LocalVoice& voi
         return fail(tr("Download the Kokoro model and this voice in Tools > Captions > Generate Voice first."));
     const auto segments = voiceSentences(captions, options.value("group").toBool(true));
     if (segments.empty() || segments.size() > 10000)
-        return fail(tr("There are no captions to speak (or too many captions)."));
+        return fail(tr("There are no captions to speak (or more than it can do at once: select fewer)."));
     const double rate = options.value("rate").toDouble(1);
     const QString timing = options.value("timing").toString(QStringLiteral("fit"));
     if (!std::isfinite(rate) || rate < 0.5 || rate > 2 || (timing != QLatin1String("fit") && timing != QLatin1String("natural")))
@@ -107,7 +107,7 @@ bool VoiceJob::start(const std::vector<Caption>& captions, const LocalVoice& voi
     QJsonObject rvc = options.value("rvc").toObject();
     if (!rvc.empty() && rvc.value("engine").toString() != QLatin1String("external")) {
         if (!QFileInfo::exists(rvcWorkerPath()))
-            return fail(tr("Install the RVC Conversion component in Tools > AI Components first."));
+            return fail(tr("Install Voice Conversion (RVC) in Tools > AI Components first."));
         const QString path = rvc.value("model").toString();
         if (!QFileInfo::exists(path) || QFileInfo(path).suffix().compare(QStringLiteral("pth"), Qt::CaseInsensitive))
             return fail(tr("Import an RVC .pth voice in Tools > Captions > Generate Voice."));
@@ -117,7 +117,7 @@ bool VoiceJob::start(const std::vector<Caption>& captions, const LocalVoice& voi
         QJsonArray list;
         for (const auto& a : assets) {
             if (!verifyVoiceAsset(voiceAssetPath(a), a))
-                return fail(tr("Download the RVC support models in Tools > Captions > Generate Voice > RVC Conversion."));
+                return fail(tr("Download the voice conversion files in Tools > Captions > Generate Voice > Voice Conversion."));
             list.append(assetJson(a));
         }
         rvc["engine"] = "bundled";
@@ -160,7 +160,7 @@ bool VoiceJob::start(const std::vector<Caption>& captions, const LocalVoice& voi
     }
     m_folder = QDir(base).absoluteFilePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
     if (!QDir().mkpath(m_folder))
-        return fail(tr("Could not create the generated voice folder."));
+        return fail(tr("Could not make the folder for the voices: check that the drive has space and isn't read-only."));
     QJsonArray list;
     for (const auto& c : segments)
         list.append(QJsonObject{{"start", double(c.start) / kUsPerSecond}, {"end", double(c.end) / kUsPerSecond}, {"text", c.text}});
@@ -180,7 +180,7 @@ bool VoiceJob::start(const std::vector<Caption>& captions, const LocalVoice& voi
     QSaveFile file(QDir(m_folder).filePath(QStringLiteral("request.json")));
     const QByteArray bytes = QJsonDocument(request).toJson();
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-        return fail(tr("Could not write the voice request."));
+        return fail(tr("Could not write to the project's voice folder: check that the drive has space and isn't read-only."));
     m_busy = true;
     m_done = m_ok = m_cancelled = false;
     m_preview = preview;
@@ -242,7 +242,7 @@ void VoiceJob::finish(const QString& failure)
             const auto info = probeMedia(take.path);
             if (!info.ok() || !info.hasAudio() || info.hasVideo() || info.duration <= 0
                 || std::abs(double(take.length) * take.speed - double(info.duration)) > 30000) {
-                error = tr("A generated voice file is missing, invalid, or has incorrect timing.");
+                error = tr("The speech engine finished, but one of its sound files is missing or damaged. Generate it again.");
                 break;
             }
             media.push_back(info);
@@ -258,8 +258,8 @@ void VoiceJob::finish(const QString& failure)
                     continue;
                 const auto at = c["start"].toString().toLongLong();
                 if (take.start < at || take.start + length > at + c["narration"].toString().toLongLong()) {
-                    error = tr("This take would enter the chapter's listening section. Expand the narration window or shorten the script. "
-                               "Generated audio is kept in %1.")
+                    error = tr("This take runs into the chapter's listening time: make the narration window longer or the script shorter. "
+                               "The generated sound is kept in %1.")
                                 .arg(m_folder);
                     break;
                 }
@@ -270,7 +270,7 @@ void VoiceJob::finish(const QString& failure)
                 for (const auto& next : m_before.tracks[size_t(ti)].clips)
                     if (next.id != replacement && next.start >= old->end() && next.start < old->start + length) {
                         error =
-                            tr("This take overlaps following narration. Expand the window or enable ripple. Generated audio is kept in %1.")
+                            tr("This take runs into the narration after it: make the window longer, or tick \"Move what comes after\". The generated sound is kept in %1.")
                                 .arg(m_folder);
                         break;
                     }

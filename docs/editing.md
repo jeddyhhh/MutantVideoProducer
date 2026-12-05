@@ -255,6 +255,7 @@ with `edit_event` `label`.
   drawn on the tracks; events, edges and the cursor snap to it.
 - With the grid **Off**, faint lines run down the tracks at the ruler's marks (stronger at the
   labelled ones), following the zoom. **Options > Grid > Faint Lines at the Ruler Marks** turns them off.
+- A faint line follows the mouse down all the tracks, to aim a click at the same moment on every track.
 - **Options > Grid > Beat Grid Tempo (Without a Tempo Map)...** sets one steady tempo and where a beat falls.
   **Tools > Detect Beats** sets them from the music. A [tempo map](#tempo-map) does more.
 
@@ -267,23 +268,36 @@ from one tempo to the next. It's saved with the project.
 - **Options > Grid > Tempo Map > Set Tempo...**: the tempo, the beats in a bar, and where bar 1 starts (**At the
   Cursor** puts it there). The grid goes to Beats and the tempo lane shows.
 - **Tempo From the Music...** listens to the music on the timeline (or the time selection) and makes the map from its
-  beat: bar 1 on its first beat, and a new tempo point wherever the music speeds up or slows down, so the bars stay on
-  the music's.
-- **The tempo lane** (Show Tempo Lane) sits above the tracks, lined up with them: the tempo as a line, each point a
+  beat: bar 1 on its first beat, and a new tempo point only where the music really speeds up or slows down, so the
+  bars stay on the music's. The tempo is fitted to the music's hits (its drums), so a steady song gets one tempo that
+  stays on the beat to the end. Or right-click an audio event > **Audio > Tempo From This Music**: the same, from that event alone.
+- **The tempo lane** (shown while the map is on) sits above the tracks, lined up with them: the tempo as a line, each point a
   square. **Double-click** it to add a point (it keeps the tempo there; double-click a point to type its tempo),
   **drag** a point up or down to change its tempo (Shift: whole BPM) and along to move it, and **right-click** a point
   for **Ramp to the Next Point**, **Set Tempo...** and **Delete Point**. Each change is one Ctrl+Z.
+- **Options > Enable Tempo Map** (also on the transport bar, next to Enable Snapping) is the switch: on, the project has
+  a tempo map (120 BPM from the start if it had none yet) and its tempo lane shows; off, the map is kept for next time
+  but not used: the ruler shows time, the Beats grid and snapping use the plain beat grid, the lane hides and events
+  don't follow it. Saved with the project, and undoable. The **beat lamp** next to it flashes on each beat of the map
+  while the timeline plays (orange on the 1 of each bar), to check the map against the music by ear.
+- **A Bar Starts Here**: when the beats are right but the bars start on the wrong beat, right-click the marker bar at
+  the music's 1 (or on a marker you dropped there) > **A Bar Starts Here (Its Downbeat)**, or put the cursor there and
+  use **Options > Grid > Tempo Map > A Bar Starts at the Cursor**. The beat nearest becomes the 1 of a bar; every beat
+  and the tempo stay where they are. One Ctrl+Z. Near the start (within a bar of bar 1) it moves bar 1; further on it
+  adds a downbeat of its own, for music that drops or adds a beat somewhere: the bar before it is cut short and the bars
+  count again from it. Within a bar of a downbeat already set, that one moves instead. An orange **1** on the marker bar
+  shows each downbeat; delete one by deleting its point in the tempo lane.
 - **Ruler in Bars and Beats** turns the bar numbers off (timecode again) without losing the map; **Clear Tempo Changes**
   keeps only the first tempo; **Remove the Tempo Map** takes it away.
 
-**Clips Follow Tempo Changes** (Options > Grid > Tempo Map, saved with the project) puts the edit on the beat as well:
+**Events Follow Tempo Changes** (Options > Grid > Tempo Map, saved with the project) puts the edit on the beat as well:
 when the tempo changes on the lane, by Set Tempo or by Clear Tempo Changes, every event keeps the beats its start and
 end were on. Events move, and grow or shrink at their ends (their files play on, or stop sooner: nothing speeds up or
 changes pitch; an event whose file runs out ends there). Grouped picture and sound stay together; markers, regions,
 track automation and track and output effect keyframes follow too; locked tracks stay where they are. Moving where bar
 1 starts, Tempo From the Music and Remove the Tempo Map never move anything (they describe the music, they don't change
 it). Off, events stay where they are in time and only the grid moves. Plugins and AI Control read and set the map with
-the `tempo_map` command (`follow` too).
+the `tempo_map` command (`follow` and `enabled` too).
 
 ## Envelopes
 
@@ -313,7 +327,7 @@ the preview then plays them from there.
   are kept.
 - It stops while playing, and starts again a moment after the last edit.
 - The frames go in the app's cache folder (4 GB at most; the oldest go first). **Options > Clear
-  Pre-rendered Frames** throws them away; **Options > Pre-render Heavy Parts in the Background**
+  Pre-rendered Frames** throws them away; **Options > Preferences > Pre-render Heavy Parts in the Background**
   turns it off.
 
 Renders (Render As, the queue) don't use these frames: they always render at full quality.

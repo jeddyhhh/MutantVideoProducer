@@ -22,12 +22,12 @@ StemJob::StemJob(Project* project, QObject* parent) : QObject(parent), m_project
         readOutput();
         const QString detail = QString::fromUtf8(m_process.readAllStandardError()).right(1500);
         finish(m_cancelled ? tr("Cancelled")
-               : exit != QProcess::NormalExit || code != 0 ? (m_error.isEmpty() ? tr("Stem separation failed. %1").arg(detail) : m_error)
+               : exit != QProcess::NormalExit || code != 0 ? (m_error.isEmpty() ? tr("Splitting the sound stopped with a problem: %1\nTry again; if it keeps happening, repair Stem Separation in Tools > AI Components.").arg(detail) : m_error)
                                                            : QString());
     });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart)
-            finish(tr("Could not start the stem separation engine: %1").arg(m_process.errorString()));
+            finish(tr("The Stem Separation engine could not start (%1). Repair it in Tools > AI Components.").arg(m_process.errorString()));
     });
 }
 
@@ -53,7 +53,7 @@ bool StemJob::start(int clipId, int stems, bool best, QString* error)
     const auto snap = m_project->snapshot();
     const Clip* clip = snap->timeline.findClip(clipId);
     if (!clip)
-        return fail(tr("There is no event %1.").arg(clipId));
+        return fail(tr("That event isn't on the timeline any more."));
     // Next to the project (its Stems folder), else in the profile's media folder.
     const QString home = m_project->filePath().isEmpty() ? Profiles::instance().folder(QStringLiteral("Media"))
                                                          : QFileInfo(m_project->filePath()).absolutePath();
@@ -61,7 +61,7 @@ bool StemJob::start(int clipId, int stems, bool best, QString* error)
     const QString name = safeFileName(media ? QFileInfo(media->path).completeBaseName() : QString(), QStringLiteral("event"));
     m_folder = QDir(home).filePath(QStringLiteral("Stems/%1 %2").arg(name, QUuid::createUuid().toString(QUuid::Id128).left(6)));
     if (!QDir().mkpath(m_folder))
-        return fail(tr("Can't make the folder %1").arg(QDir::toNativeSeparators(m_folder)));
+        return fail(tr("Could not make the folder %1: check that the drive has space and isn't read-only.").arg(QDir::toNativeSeparators(m_folder)));
     m_input = QDir(m_folder).filePath(name + QStringLiteral(".wav"));
     QString why;
     if (!stems::writeEventWav(*snap, *clip, m_input, &why))
@@ -74,7 +74,7 @@ bool StemJob::start(int clipId, int stems, bool best, QString* error)
                               {"models", QDir(aiRuntimeRoot()).filePath(QStringLiteral("models/demucs"))}};
     QSaveFile file(QDir(m_folder).filePath(QStringLiteral("request.json")));
     if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(request).toJson()) < 0 || !file.commit())
-        return fail(tr("Can't write the request in %1").arg(QDir::toNativeSeparators(m_folder)));
+        return fail(tr("Could not write to %1: check that the drive has space and isn't read-only.").arg(QDir::toNativeSeparators(m_folder)));
     m_clipId = clipId;
     m_session = m_project->session();
     m_count = stems == 4 ? 4 : 2;
@@ -157,7 +157,7 @@ void StemJob::finish(const QString& failure)
             const QString path = m_stems.value(key).toString();
             const MediaInfo info = path.isEmpty() ? MediaInfo() : probeMedia(path);
             if (!info.ok() || !info.hasAudio()) {
-                error = tr("The engine didn't write the %1 stem.").arg(key);
+                error = tr("The %1 part didn't come out. Try again, or try the other separation.").arg(key);
                 break;
             }
             infos.push_back(info);

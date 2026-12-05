@@ -96,9 +96,9 @@ std::vector<TransitionDef> buildTransitions()
 
     d = {};
     d.id = QStringLiteral("dip");
-    d.name = QStringLiteral("Dip to Color");
+    d.name = QStringLiteral("Dip to Colour");
     d.description = QStringLiteral("Fade out to a colour (black by default), then fade in.");
-    d.params = {color("color", "Color", 0x000000)};
+    d.params = {color("color", "Colour", 0x000000)};
     d.apply = [](QImage& out, const QImage* a, const QImage* b, double p, const Params& prm, const RenderContext&) {
         QImage solid(out.size(), QImage::Format_ARGB32_Premultiplied);
         solid.fill(prm.color(QStringLiteral("color")));
