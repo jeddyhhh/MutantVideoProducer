@@ -2,9 +2,18 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
-## Unreleased
+## 1.2.5 (2026-12-06)
 
 ### Added
+
+- **A PiP list in the Effects tab**: 32 picture-in-picture moves timed to the beat (Arrive, Move, Layout, Copies, Wild):
+  polaroids piling up, a triptych, a book opening, a turning cube, a card flipping, a shatter, a wrecking ball and more.
+  Times are in beats from the tempo map; every move lands on a beat. Several events share one layout by their **Slot**,
+  and **Already gone** carries a move on from the event before, so a PiP split across shots doesn't arrive again.
+- **In beats** (the ♩ button on an effect): the effect's speeds and times are counted in beats of the tempo map instead
+  of seconds, so a strobe flashes, a shake hits and a glitch jumps on the beat, and speed up when the tempo does. Echo's
+  time and Chorus and Flanger rates follow the tempo too.
+- **On the beat** for transitions: the transition steps on each beat inside it instead of moving smoothly.
 
 - **Preferences** (Options > Preferences..., Ctrl+,): the settings you set once (pre-rendering, the graphics card,
   autosave, reopening the last project, the Live tab's layout, update checks) moved out of the Options menu, which keeps
@@ -79,6 +88,8 @@ What changed in each version of Mutant Video Producer. The newest is first.
 
 ### Fixed
 
+- **A new project's Deliver tab had a YouTube 1080p output that couldn't be removed** (the X did nothing): a new project
+  now starts with no outputs.
 - **Loading a VST3 plugin no longer freezes the window**: plugins load on the main thread while playback carries on
   with the sound unchanged, one at a time, and a change of settings no longer reloads them on the audio thread.
 - **Files couldn't be dragged out of Profile Media** (or Project Media after changing its view): pressing on one
