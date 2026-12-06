@@ -221,9 +221,9 @@ struct FrameHistory : EffectState {
         const double frame = double(kUsPerSecond) / std::max(1.0, ctx.fps);
         const bool sameSize = !frames.empty() && frames.front().size() == img.size();
         Step s = Step::Reset;
-        if (sameSize && ctx.timelineTime == last)
+        if (sameSize && ctx.frameTime() == last)
             s = Step::Same; // re-render of the same frame (preview refresh)
-        else if (sameSize && std::abs(double(ctx.timelineTime - last) - frame) < frame * 0.5)
+        else if (sameSize && std::abs(double(ctx.frameTime() - last) - frame) < frame * 0.5)
             s = Step::Next;
         if (s == Step::Reset) {
             frames.clear();
@@ -239,7 +239,7 @@ struct FrameHistory : EffectState {
             if (frames.size() > std::max<size_t>(1, keep))
                 frames.resize(std::max<size_t>(1, keep));
         }
-        last = ctx.timelineTime;
+        last = ctx.frameTime();
         return s;
     }
     const QImage& ago(size_t n) const { return frames[std::min(n, frames.size() - 1)]; }
@@ -339,3 +339,5 @@ std::vector<QImage> asciiGlyphs(int cell, int charset); // Alpha8 cells, dark ->
 
 // Registers the glitch / analog / psychedelic effects (GlitchEffects.cpp).
 void addGlitchEffects(std::vector<EffectDef>& list);
+// Registers the PiP effects (PipEffects.cpp): picture-in-picture moves timed in beats, category "PiP/...".
+void addPipEffects(std::vector<EffectDef>& list);

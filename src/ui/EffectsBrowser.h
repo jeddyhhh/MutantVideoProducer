@@ -3,14 +3,14 @@
 #include <QSet>
 #include <QTreeWidget>
 
-// Lists video FX (grouped by category), audio FX, transitions or generators;
+// Lists video FX (grouped by category), audio FX, transitions, generators or PiP moves (the "PiP/..." video FX);
 // items can be dragged onto timeline events/tracks or the device chain, or
 // double-clicked to apply to the selection. The FX lists also show presets:
 // "Preset Chains" at the top and each effect's presets under it.
 class EffectsBrowser : public QTreeWidget {
     Q_OBJECT
 public:
-    enum class Kind { Effects, Transitions, Generators, AudioEffects };
+    enum class Kind { Effects, Transitions, Generators, AudioEffects, Pip };
     static constexpr const char* kEffectMime = "application/x-mvp-effect";
     static constexpr const char* kTransitionMime = "application/x-mvp-transition";
     static constexpr const char* kGeneratorMime = "application/x-mvp-generator";

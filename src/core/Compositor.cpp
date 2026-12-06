@@ -314,6 +314,7 @@ QImage Compositor::clipLayer(const ProjectSnapshot& snap, const Clip& clip, Time
     if (hasActiveEffects(clip.effects)) {
         RenderContext ctx = base;
         ctx.time = t - clip.start;
+        ctx.clipLength = clip.length;
         ctx.contentRect = rect;
         applyChain(clip.effects, layer, ctx);
     }
@@ -377,7 +378,7 @@ void Compositor::applyChain(const EffectChain& chain, QImage& img, const RenderC
         const QImage before = post.active() ? img : QImage(); // shared: the effect detaches img
         img.bits(); // detach here (shared with the caller's picture, or kept for the mask): effects write rows from
                     // several threads, and each scanLine() would detach
-        def->apply(img, params, ctx, st.state);
+        def->apply(img, params, beatClock(ctx, e.beats && canTimeInBeats(e.type)), st.state);
         if (post.active())
             fx::applyPostMask(img, before, post);
         applyEffectMask(img, unmasked, mask);
@@ -449,7 +450,7 @@ void Compositor::renderTrack(const ProjectSnapshot& snap, const Track& track, Ti
         // Overlap: transition from the earlier event to the later one.
         const Clip& a = track.clips[active[active.size() - 2]];
         const Clip& b = track.clips[active.back()];
-        const double p = fadeShape(b.fadeInCurve, double(t - b.start) / double(std::max<TimeUs>(1, std::min(a.end(), b.end()) - b.start)));
+        const double p = fadeShape(b.fadeInCurve, beatProgress(base, b.transitionIn.beats, b.start, std::min(a.end(), b.end()), t));
         if (b.transitionIn.isPlainFade() && !hasActiveEffects(a.effects) && !hasActiveEffects(b.effects)) {
             // Fast path: the earlier event stays opaque, the later fades in on top.
             drawClip(snap, a, t, target, levelMul * a.gain);
@@ -466,12 +467,12 @@ void Compositor::renderTrack(const ProjectSnapshot& snap, const Track& track, Ti
         const Clip& c = track.clips[active.front()];
         const bool inFadeIn = c.fadeIn > 0 && t < c.start + c.fadeIn;
         const bool inFadeOut = c.fadeOut > 0 && t >= c.end() - c.fadeOut;
-        if (inFadeIn && !c.transitionIn.isPlainFade()) {
+        if (inFadeIn && (!c.transitionIn.isPlainFade() || c.transitionIn.beats)) {
             const QImage layer = clipLayer(snap, c, t, size, base);
-            applyTransition(c.transitionIn, target, nullptr, &layer, fadeShape(c.fadeInCurve, double(t - c.start) / double(c.fadeIn)), levelMul, base);
-        } else if (inFadeOut && !c.transitionOut.isPlainFade()) {
+            applyTransition(c.transitionIn, target, nullptr, &layer, fadeShape(c.fadeInCurve, beatProgress(base, c.transitionIn.beats, c.start, c.start + c.fadeIn, t)), levelMul, base);
+        } else if (inFadeOut && (!c.transitionOut.isPlainFade() || c.transitionOut.beats)) {
             const QImage layer = clipLayer(snap, c, t, size, base);
-            applyTransition(c.transitionOut, target, &layer, nullptr, 1.0 - fadeShape(c.fadeOutCurve, double(c.end() - t) / double(c.fadeOut)),
+            applyTransition(c.transitionOut, target, &layer, nullptr, 1.0 - fadeShape(c.fadeOutCurve, 1.0 - beatProgress(base, c.transitionOut.beats, c.end() - c.fadeOut, c.end(), t)),
                             levelMul, base);
         } else {
             const double env = envelopeGain(c, ClipEnvelope{c.fadeIn, c.fadeOut}, t);
@@ -511,6 +512,7 @@ QImage Compositor::render(const ProjectSnapshot& snap, TimeUs t, QSize outSize)
     base.timelineTime = t;
     base.scale = double(outSize.width()) / std::max(1, snap.settings.width);
     base.fps = snap.settings.fps.toDouble();
+    base.tempo = snap.timeline.tempo.active() ? &snap.timeline.tempo : nullptr;
     base.highQuality = m_highQuality;
     base.contentRect = QRectF(canvas.rect());
 

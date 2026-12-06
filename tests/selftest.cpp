@@ -70,6 +70,7 @@
 #include <thread>
 #include "core/LiveRecorder.h"
 #include "core/Effects.h"
+#include "core/TempoMap.h"
 #include "core/Exporter.h"
 #include "core/FFmpeg.h"
 #include "core/FormatRegistry.h"
@@ -709,6 +710,92 @@ int cmdEffects(const QString& mediaPath, const QString& outDir)
                                    .arg(ms, 0, 'f', 1));
         }
         contactSheet(sheet).save(QDir(outDir).filePath(QStringLiteral("effects.png")));
+    }
+
+    // ---- PiP effects: timed in beats from the tempo map; a sheet of each at three moments (pip.png) ----
+    {
+        std::vector<QImage> pipSheet;
+        int pips = 0, still = 0;
+        QStringList stuck;
+        for (const EffectDef& def : videoEffects()) {
+            if (!def.category.startsWith(QLatin1String("PiP/")))
+                continue;
+            ++pips;
+            ProjectSnapshot s = baseSnap();
+            s.timeline.tracks[0].clips[0].effects.push_back(makeEffect(def, 60));
+            s.timeline.tempo.points = {TempoPoint{0, 120}};
+            Compositor comp(true);
+            std::vector<QImage> shots;
+            for (TimeUs t : {kUsPerSecond / 4, kUsPerSecond, kUsPerSecond * 21 / 10})
+                shots.push_back(comp.render(s, t, size));
+            pipSheet.insert(pipSheet.end(), shots.begin(), shots.end());
+            // Twice the tempo: twice as far along at the same time, so a different picture (the tempo map is used).
+            ProjectSnapshot fast = s;
+            fast.timeline.tempo.points = {TempoPoint{0, 240}};
+            Compositor comp2(true);
+            if (imageDifference(comp2.render(fast, kUsPerSecond / 5, size), comp.render(s, kUsPerSecond / 5, size)) < 0.3) {
+                ++still;
+                stuck << def.name;
+            }
+        }
+        contactSheet(pipSheet).save(QDir(outDir).filePath(QStringLiteral("pip.png")));
+        // (at 0.2 s most are still on their way in at 120 BPM and in at 240; a box at rest looks the same after any quarter turn)
+        check(pips == 32 && still <= 3, QStringLiteral("PiP effects: %1, timed by the tempo map (the same at 120 and 240 BPM: %2)")
+                                            .arg(pips).arg(stuck.isEmpty() ? QStringLiteral("none") : stuck.join(QStringLiteral(", "))));
+    }
+
+    // ---- In beats: at 60 BPM an effect timed in beats is the same as on the clock; at 120 BPM a moving one runs on ----
+    {
+        int tried = 0, same60 = 0, moved = 0;
+        QStringList differ, movedNames;
+        for (const EffectDef& def : videoEffects()) {
+            if (!(def.category.contains(QLatin1String("Glitch")) || def.category.contains(QLatin1String("Psychedelic"))) || !canTimeInBeats(def.id))
+                continue;
+            ++tried;
+            ProjectSnapshot s = baseSnap();
+            EffectInstance e = makeEffect(def, 61);
+            s.timeline.tracks[0].clips[0].effects.push_back(e);
+            s.timeline.tempo.points = {TempoPoint{0, 60}};
+            const TimeUs t = kUsPerSecond * 13 / 10;
+            const QImage clock = Compositor(true).render(s, t, size);
+            s.timeline.tracks[0].clips[0].effects[0].beats = true;
+            const QImage beat60 = Compositor(true).render(s, t, size);
+            if (imageDifference(clock, beat60) < 0.05)
+                ++same60;
+            else
+                differ << def.name;
+            // (many are still unless set to move; a strobe can be off at both moments, so a few moments)
+            bool on = false;
+            for (TimeUs at : {t, t + 70000, t + 150000, t + 220000}) {
+                s.timeline.tempo.points = {TempoPoint{0, 60}};
+                const QImage a60 = Compositor(true).render(s, at, size);
+                s.timeline.tempo.points = {TempoPoint{0, 120}};
+                on = on || imageDifference(a60, Compositor(true).render(s, at, size)) >= 0.5;
+            }
+            if (on)
+                ++moved, movedNames << def.name;
+        }
+        check(tried > 20 && same60 == tried && moved >= 7 && movedNames.contains(QStringLiteral("Strobe")),
+              QStringLiteral("In beats: %1 glitch and psychedelic effects, the same at 60 BPM: %2 (differ: %3), moved on at 120 BPM: %4")
+                  .arg(tried).arg(same60).arg(differ.isEmpty() ? QStringLiteral("none") : differ.join(QStringLiteral(", ")))
+                  .arg(movedNames.join(QStringLiteral(", "))));
+        // Transitions on the beat: steps on the beats inside (4 inside 3.5..7.5 beats at 60 BPM: fifths), smooth with none.
+        TempoMap map;
+        map.points = {TempoPoint{0, 60}};
+        RenderContext rc;
+        rc.tempo = &map;
+        const TimeUs sec = kUsPerSecond;
+        const double a = beatProgress(rc, true, sec * 7 / 2, sec * 15 / 2, sec * 37 / 10), b = beatProgress(rc, true, sec * 7 / 2, sec * 15 / 2, sec * 41 / 10),
+                     c = beatProgress(rc, true, sec * 7 / 2, sec * 15 / 2, sec * 15 / 2), d = beatProgress(rc, true, sec * 21 / 10, sec * 29 / 10, sec * 25 / 10);
+        Params dp;
+        dp.numbers[QStringLiteral("time")] = 500;
+        beatParams(QStringLiteral("a_delay"), dp, 120);
+        EffectInstance saved = makeEffectOfType(QStringLiteral("a_delay"), 5);
+        saved.beats = true;
+        check(std::abs(a) < 1e-9 && std::abs(b - 0.2) < 1e-9 && c == 1.0 && std::abs(d - 0.5) < 1e-9 && std::abs(dp.num(QStringLiteral("time")) - 250) < 1e-9
+                  && effectFromJson(effectToJson(saved)).beats,
+              QStringLiteral("On the beat: steps %1 %2 %3, smooth with no beat inside %4; a delay of 500 ms at 60 BPM is %5 ms at 120; saved")
+                  .arg(a).arg(b).arg(c).arg(d).arg(dp.num(QStringLiteral("time"))));
     }
 
     // ---- Transitions -------------------------------------------------------------

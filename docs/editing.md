@@ -299,6 +299,10 @@ track automation and track and output effect keyframes follow too; locked tracks
 it). Off, events stay where they are in time and only the grid moves. Plugins and AI Control read and set the map with
 the `tempo_map` command (`follow` and `enabled` too).
 
+Effects and transitions can follow the map too: an effect's **♩** button times it in beats
+([Effects](effects.md#in-beats)), and a transition's **On the beat** box makes it move in steps on the beats
+([Transitions](transitions.md#on-the-beat)).
+
 ## Envelopes
 
 Envelopes change a track's volume, pan or video level over time.

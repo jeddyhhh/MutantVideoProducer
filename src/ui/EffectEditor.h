@@ -133,6 +133,7 @@ private:
     PanCropView* m_panCropView = nullptr;
     QPushButton* m_resetButton = nullptr;
     QPushButton* m_removeTransition = nullptr;
+    class QCheckBox* m_transitionBeats = nullptr;
     std::unique_ptr<VideoDecoder> m_pcDecoder;
     std::unique_ptr<FrameConverter> m_pcConverter;
     QString m_pcPath;

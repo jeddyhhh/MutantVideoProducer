@@ -1,7 +1,7 @@
 # Video Effects
 
 Every video effect in the **Video FX** list (in the **Effects** tab), by folder. For how to add, keyframe, mask and save
-effects, see [Effects](effects.md). Every number can be keyframed, and every effect can be
+effects, see [Effects](effects.md). The picture-in-picture moves timed to the beat have their own list: [PiP Effects](pip-effects.md). Every number can be keyframed, and every effect can be
 limited to part of the picture with a [mask](effects.md#masks).
 
 ## Colour

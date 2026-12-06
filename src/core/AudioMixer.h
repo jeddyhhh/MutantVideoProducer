@@ -135,6 +135,7 @@ private:
     std::map<int, SequenceSnapshotCache> m_sequenceSnapshots;
     std::map<int, std::unique_ptr<AudioStretch>> m_sequenceStretch;
     int m_rate;
+    const struct TempoMap* m_tempo = nullptr; // the mixed timeline's, while mix() runs (null: none)
     std::vector<std::unique_ptr<Entry>> m_entries;
     std::vector<float> m_tmp;
     std::vector<float> m_srcBuf;

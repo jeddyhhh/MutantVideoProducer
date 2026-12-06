@@ -143,6 +143,7 @@ private:
     void removeDevice(const ChainPath& path, int index);
     void duplicateDevice(const ChainPath& path, int index);
     void setDeviceEnabled(const ChainPath& path, int index, bool on);
+    void setDeviceBeats(const ChainPath& path, int index, bool on);
     void groupSelection();
     void ungroup(const ChainPath& path, int index);
     void addChain(const ChainPath& path, int rackIndex);

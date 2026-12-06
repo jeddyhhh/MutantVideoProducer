@@ -41,7 +41,7 @@ Each output shows its frame size, rate, codecs and an estimated file size (`~` w
 the picture, for quality-based templates), and the file it writes in **Folder**: the project's name
 and the template's short name, such as `Trip - YouTube 1080p.mp4` or `Trip - MP3.mp3`.
 
-- Pick a template in the list and press **Add**, or **Add a Pack**: YouTube (1080p and Shorts),
+- A new project starts with no outputs. Pick a template in the list and press **Add**, or **Add a Pack**: YouTube (1080p and Shorts),
   Social (Reels, TikTok, square), Audio (MP3 and WAV), Masters (ProRes HQ and lossless FFV1) or
   Share (a small preview and Discord). **✕** takes an output out.
 - The ticked outputs are rendered one after another through the [Render Queue](rendering.md), with

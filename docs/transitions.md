@@ -72,6 +72,13 @@ can be keyframed. While Properties shows, you can drag on the preview:
 - an iris's or ripple's centre,
 - the dot on the line to turn a wipe's or clock wipe's angle.
 
+## On the beat
+
+**On the beat** (under the transition's type in Properties) makes it move in steps, one on each beat of the
+[tempo map](editing.md#tempo-map) that falls inside it. Over four beats, a wipe jumps a fifth of the way on every
+beat and finishes at the end. A transition with no beat inside it moves smoothly. It works for a plain crossfade or fade
+too. Snap its fade or overlap to the beat grid so that it also starts and ends on beats.
+
 ## Titles over a picture
 
 A title or other generated event dropped (or inserted) wholly inside an event goes on the video track

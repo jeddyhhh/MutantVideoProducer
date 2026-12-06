@@ -1,4 +1,5 @@
 #include "core/AudioMixer.h"
+#include "core/TempoMap.h"
 
 #include <algorithm>
 #include <cmath>
@@ -286,7 +287,9 @@ void AudioMixer::processChain(const EffectChain& chain, float* buf, int frames, 
         auto silent = [&](float limit) {
             return std::all_of(buf, buf + size_t(frames) * 2, [limit](float v) { return std::abs(v) < limit; });
         };
-        const Params params = resolveParams(def->params, e.params, keyTime);
+        Params params = resolveParams(def->params, e.params, keyTime);
+        if (e.beats && m_tempo)
+            beatParams(e.type, params, m_tempo->bpmAt(samplesToUs(timelinePos, m_rate)));
         // Silence in, silence out: once nothing has gone in or come out for the effect's own latency and a second more
         // (what it still held has come out and died away), silent blocks pass it by, and it starts afresh when sound
         // comes back (a voice track's pitch shift or echo costs nothing between its lines, where it was most of a
@@ -660,6 +663,7 @@ void AudioMixer::mix(const ProjectSnapshot& snap, int64_t pos, int frames, float
         m_session = snap.session;
     }
     ++m_tick;
+    m_tempo = snap.timeline.tempo.active() ? &snap.timeline.tempo : nullptr; // (effects timed in beats)
     const EffectChain& master = snap.timeline.audioMasterEffects;
     const TimeUs key = samplesToUs(pos, m_rate);
     const int latency = hasActiveEffectsList(master) ? chainLatency(master, key) : 0;

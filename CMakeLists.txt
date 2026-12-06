@@ -111,6 +111,7 @@ add_library(mvp_core STATIC
     src/core/VideoEffects.cpp    src/core/Transitions.cpp
     src/core/TransitionKernels.h src/core/TransitionKernels.cpp
     src/core/EffectHelpers.h     src/core/GlitchEffects.cpp
+    src/core/PipEffects.cpp
     src/core/Dither.h            src/core/Dither.cpp
     src/core/GpuGlitchShaders.h
     src/core/ConsoleEngine.h     src/core/ConsoleEngine.cpp

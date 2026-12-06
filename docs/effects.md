@@ -78,6 +78,23 @@ Clicking a track header, its **fx** button, or **Track FX** in an event's right-
 - Make the panel taller (drag the divider above it) and the controls stack into more rows, so more
   devices fit side by side.
 
+## In beats
+
+The **♩** button on an effect's title in the device chain times it by the project's
+[tempo map](editing.md#tempo-map) instead of the clock. The effect then runs as it would at 60 BPM, and it speeds up
+and slows down with the tempo. A rate per second becomes a rate per beat (a strobe at 2 Hz flashes twice on every beat),
+and a time in seconds becomes beats. The units under the knobs say so: **per beat**, **beats**, **ms at 60 BPM**.
+
+- **Video effects:** everything that moves on its own (strobes, shakes, glitches, waves, colour cycles) moves in beats.
+  Effects that look at earlier frames (echoes, trails, datamosh) still count frames.
+- **Audio effects:** the **Delay**'s time (250 ms at 60 BPM is a quarter beat at any tempo) and the **Chorus**'s and
+  **Flanger**'s rates.
+- [PiP effects](pip-effects.md) are always in beats. The button does nothing without a tempo map, and the Live tab
+  has its own tempo.
+
+Keyframes stay where they are in time; turn on **Events Follow Tempo Changes** to keep them on their beats when the
+tempo changes. For [transitions](transitions.md#on-the-beat), the transition's own **On the beat** box does the same job.
+
 ## Keyframes
 
 Any number, and any colour, can change over time.

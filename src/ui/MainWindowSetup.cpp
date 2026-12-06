@@ -229,6 +229,9 @@ void MainWindow::createLayout()
             {EffectsBrowser::Kind::AudioEffects, "audioFxBrowser", QT_TR_NOOP("Audio FX"), QT_TR_NOOP("Effects for the sound")},
             {EffectsBrowser::Kind::Transitions, "transitionBrowser", QT_TR_NOOP("Transitions"), QT_TR_NOOP("Transitions between events")},
             {EffectsBrowser::Kind::Generators, "generatorBrowser", QT_TR_NOOP("Generators"), QT_TR_NOOP("Media generators: text, titles, credits, solid colours")},
+            {EffectsBrowser::Kind::Pip, "pipBrowser", QT_TR_NOOP("PiP"),
+             QT_TR_NOOP("Picture-in-picture moves timed to the beat: drag one onto an event, then set it in the event's effects. "
+                        "Events showing one together (strips, tiles) each take a different Slot.")},
         };
         for (const auto& b : browsers) {
             auto* browser = new EffectsBrowser(b.kind);
@@ -1759,6 +1762,7 @@ void MainWindow::connectSignals()
              {m_live, "live.md"},
              {m_deliver, "deliver.md"},
              {findChild<QWidget*>(QStringLiteral("fxBrowser")), "video-effects.md"},
+             {findChild<QWidget*>(QStringLiteral("pipBrowser")), "pip-effects.md"},
              {findChild<QWidget*>(QStringLiteral("audioFxBrowser")), "audio.md"},
              {findChild<QWidget*>(QStringLiteral("transitionBrowser")), "transitions.md"},
              {findChild<QWidget*>(QStringLiteral("generatorBrowser")), "titles-and-generators.md"},
@@ -1979,6 +1983,7 @@ void MainWindow::connectSignals()
         }
     };
     connect(fxBrowser, &EffectsBrowser::activated, this, addFx);
+    connect(findChild<EffectsBrowser*>(QStringLiteral("pipBrowser")), &EffectsBrowser::activated, this, addFx);
     auto addPreset = [this](const QString& id) {
         if (m_devices->acceptsPreset(id)) {
             m_devices->addPreset(id);
@@ -1989,6 +1994,7 @@ void MainWindow::connectSignals()
         }
     };
     connect(fxBrowser, &EffectsBrowser::presetActivated, this, addPreset);
+    connect(findChild<EffectsBrowser*>(QStringLiteral("pipBrowser")), &EffectsBrowser::presetActivated, this, addPreset);
     connect(findChild<EffectsBrowser*>(QStringLiteral("audioFxBrowser")), &EffectsBrowser::presetActivated, this, addPreset);
     connect(findChild<EffectsBrowser*>(QStringLiteral("audioFxBrowser")), &EffectsBrowser::activated, this, addFx);
     auto* transitionBrowser = findChild<EffectsBrowser*>(QStringLiteral("transitionBrowser"));

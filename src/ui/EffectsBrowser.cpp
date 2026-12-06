@@ -64,7 +64,7 @@ EffectsBrowser::EffectsBrowser(Kind kind, QWidget* parent) : QTreeWidget(parent)
     populate();
     if (kind == Kind::Effects)
         connect(&nodes::Notifier::instance(), &nodes::Notifier::changed, this, &EffectsBrowser::populate);
-    if (kind == Kind::Effects || kind == Kind::AudioEffects)
+    if (kind == Kind::Effects || kind == Kind::AudioEffects || kind == Kind::Pip)
         connect(&PresetLibrary::instance(), &PresetLibrary::changed, this, &EffectsBrowser::populate);
 
     connect(this, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
@@ -80,7 +80,7 @@ EffectsBrowser::EffectsBrowser(Kind kind, QWidget* parent) : QTreeWidget(parent)
 
 void EffectsBrowser::populate()
 {
-    if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects) {
+    if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects || m_kind == Kind::Pip) {
         m_open.clear();
         for (QTreeWidgetItemIterator it(this); *it; ++it)
             if ((*it)->isExpanded())
@@ -98,11 +98,11 @@ void EffectsBrowser::populate()
         }
         return group;
     };
-    if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects) {
-        const bool audio = m_kind == Kind::AudioEffects;
+    if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects || m_kind == Kind::Pip) {
+        const bool audio = m_kind == Kind::AudioEffects, pip = m_kind == Kind::Pip;
         const PresetLibrary& lib = PresetLibrary::instance();
-        // Preset chains first, grouped by category.
-        const std::vector<Preset> chains = lib.chains(audio);
+        // Preset chains first, grouped by category (not with the PiP moves).
+        const std::vector<Preset> chains = pip ? std::vector<Preset>() : lib.chains(audio);
         if (!chains.empty()) {
             std::map<QString, QTreeWidgetItem*> top, sub;
             QTreeWidgetItem* root = groupItem(top, tr("Preset Chains"));
@@ -140,9 +140,10 @@ void EffectsBrowser::populate()
             for (const AudioEffectDef& e : audioEffects())
                 addEffect(e.id, e.name, e.category, e.description);
         else
-            for (const EffectDef& e : videoEffects())
-                addEffect(e.id, e.name, e.category, e.description);
-        if (!audio) { // (made in Tools > Effect Builder: the examples' categories in order, then User Created)
+            for (const EffectDef& e : videoEffects()) // (the PiP moves on their own tab: "PiP/Arrive" there is "Arrive")
+                if (e.category.startsWith(QLatin1String("PiP/")) == pip)
+                    addEffect(e.id, e.name, pip ? e.category.mid(4) : e.category, e.description);
+        if (!audio && !pip) { // (made in Tools > Effect Builder: the examples' categories in order, then User Created)
             std::vector<const EffectDef*> made = nodes::userEffects();
             std::stable_sort(made.begin(), made.end(), [](const EffectDef* a, const EffectDef* b) {
                 const bool userA = a->category == QLatin1String("User Created"), userB = b->category == QLatin1String("User Created");
@@ -151,7 +152,7 @@ void EffectsBrowser::populate()
             for (const EffectDef* e : made)
                 addEffect(e->id, e->name, e->category, e->description);
         }
-        if (!audio)
+        if (!audio && !pip)
             for (const EffectDef* e : retro::effects()) // (screen shaders: Tools > Get Screen Shaders)
                 addEffect(e->id, e->name, e->category, e->description);
         // Two sections, a line between: single effects (white), then chains (orange): Preset Chains and the categories
@@ -204,7 +205,7 @@ void EffectsBrowser::populate()
             setItemWidget(item, 0, w);
         };
         const QColor single = theme::c().text;
-        if (!singles.empty())
+        if (!singles.empty() && !pip)
             section(tr("EFFECTS"), single, tr("Single effects"));
         for (QTreeWidgetItem* g : singles)
             addTopLevelItem(g);
@@ -216,6 +217,9 @@ void EffectsBrowser::populate()
         for (QTreeWidgetItemIterator it(this); *it; ++it)
             if (m_open.contains(pathOf(*it)))
                 (*it)->setExpanded(true);
+        if (pip && m_open.isEmpty()) // (a short list: its five groups open)
+            for (int i = 0; i < topLevelItemCount(); ++i)
+                topLevelItem(i)->setExpanded(true);
     } else if (m_kind == Kind::Generators) {
         std::map<QString, QTreeWidgetItem*> groups;
         for (const GeneratorPreset& p : generatorPresets()) {
@@ -252,6 +256,7 @@ static const char* mimeFor(EffectsBrowser::Kind kind)
 {
     switch (kind) {
     case EffectsBrowser::Kind::Effects:
+    case EffectsBrowser::Kind::Pip:
     case EffectsBrowser::Kind::AudioEffects: return EffectsBrowser::kEffectMime;
     case EffectsBrowser::Kind::Transitions: return EffectsBrowser::kTransitionMime;
     case EffectsBrowser::Kind::Generators: return EffectsBrowser::kGeneratorMime;

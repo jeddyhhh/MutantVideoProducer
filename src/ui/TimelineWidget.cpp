@@ -1629,14 +1629,24 @@ int TimelineWidget::addEffectToSelection(const QString& effectType)
     const TrackType wanted = meta->audio ? TrackType::Audio : TrackType::Video;
     Timeline tl = m_project->timeline();
     int first = 0;
-    for (auto& t : tl.tracks)
-        if (sameTrackEffectKind(t.type, wanted))
-            for (auto& c : t.clips)
+    std::vector<std::pair<int, Clip*>> added; // (track, event)
+    for (int ti = 0; ti < int(tl.tracks.size()); ++ti)
+        if (sameTrackEffectKind(tl.tracks[ti].type, wanted))
+            for (auto& c : tl.tracks[ti].clips)
                 if (m_selection.count(c.id)) {
                     c.effects.push_back(makeEffectOfType(effectType, tl.allocId()));
+                    added.emplace_back(ti, &c);
                     if (!first)
                         first = c.id;
                 }
+    // A PiP on several events: each its own slot (a strip, a tile, a later start), in time order, top track first.
+    if (added.size() > 1 && effectType.startsWith(QLatin1String("pip_"))) {
+        std::stable_sort(added.begin(), added.end(), [](const auto& a, const auto& b) {
+            return a.second->start != b.second->start ? a.second->start < b.second->start : a.first < b.first;
+        });
+        for (size_t i = 0; i < added.size(); ++i)
+            added[i].second->effects.back().params[QStringLiteral("slot")].value = double(i % 8 + 1);
+    }
     if (first)
         m_project->applyEdit(tl, tr("Add %1").arg(meta->name));
     return first;

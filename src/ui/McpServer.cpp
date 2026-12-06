@@ -126,6 +126,10 @@ double sec(TimeUs t) { return double(t) / double(kUsPerSecond); }
 
 // ---- Tool descriptions --------------------------------------------------------
 
+constexpr const char* kBeatsHelp =
+    "Timed in beats from the tempo map: the effect runs as it would at 60 BPM, sped up and slowed down with the tempo (a "
+    "rate per second is per beat, seconds are beats; audio: the delay's time and the chorus's and flanger's rate). No "
+    "effect without a tempo map; not for PiP effects (always in beats) or racks";
 QJsonObject prop(const char* type, const char* description)
 {
     if (QString::fromLatin1(type) == "any")
@@ -261,6 +265,8 @@ QJsonValue paramValueJson(const ParamDef& def, const ParamValue& v)
 QJsonObject effectJson(const EffectInstance& e)
 {
     QJsonObject o{{QStringLiteral("effect_id"), e.id}, {QStringLiteral("type"), e.type}, {QStringLiteral("enabled"), e.enabled}};
+    if (e.beats)
+        o[QStringLiteral("beats")] = true;
     if (e.isRack()) {
         o[QStringLiteral("name")] = QStringLiteral("Rack");
         QJsonArray chains;
@@ -1015,7 +1021,8 @@ QJsonArray McpServer::toolList()
                    {QStringLiteral("track"), prop("integer", "Move to this track index (same kind: video / audio / image)")},
                    {QStringLiteral("transition_in"),
                     prop("object", "Video: the transition at its start (its fade in, or the crossfade with the event it overlaps): "
-                                   "{type: a transition id from list_effects kind=transition, params: {setting: value}}")},
+                                   "{type: a transition id from list_effects kind=transition, params: {setting: value}, beats: true to "
+                                   "move in steps on the tempo map's beats}")},
                    {QStringLiteral("transition_out"), prop("object", "Video: the transition at its end, as transition_in")},
                    {QStringLiteral("reverse"), prop("boolean", "Play the source span backwards")},
                    {QStringLiteral("frame_blend"), prop("boolean", "Video slow motion: blend neighbouring frames")},
@@ -1076,12 +1083,14 @@ QJsonArray McpServer::toolList()
              {{QStringLiteral("target"), enumProp(targets, "Which chain")},
               {QStringLiteral("id"), prop("integer", "Event id (event), track index (track), pad number 1-16 (pad) or layer 1-4 (layer, default 1)")},
               {QStringLiteral("effect"), prop("string", "Effect type id from list_effects")},
-              {QStringLiteral("params"), prop("object", "Settings to change from the defaults")}},
+              {QStringLiteral("params"), prop("object", "Settings to change from the defaults")},
+              {QStringLiteral("beats"), prop("boolean", kBeatsHelp)}},
              {QStringLiteral("target"), QStringLiteral("effect")}));
     t.append(tool("set_effect", "Changes an effect's settings (same values as add_effect) or switches it on / off.",
                   {{QStringLiteral("effect_id"), prop("integer", "From get_project / add_effect")},
                    {QStringLiteral("params"), prop("object", "Settings to change")},
-                   {QStringLiteral("enabled"), prop("boolean", "On / off")}},
+                   {QStringLiteral("enabled"), prop("boolean", "On / off")},
+                   {QStringLiteral("beats"), prop("boolean", kBeatsHelp)}},
                   {QStringLiteral("effect_id")}));
     t.append(tool("remove_effect", "Removes an effect.", {{QStringLiteral("effect_id"), prop("integer", "Effect id")}},
                   {QStringLiteral("effect_id")}));
@@ -2717,6 +2726,7 @@ QJsonObject McpServer::ToolCall::tool_edit_event()
         if (!h)
             return errorResult(QStringLiteral("no transition there"));
         TransitionSpec& t = holderIn ? h->transitionIn : h->transitionOut;
+        t.beats = spec.value(QStringLiteral("beats")).toBool(false);
         const QJsonObject params = spec.value(QStringLiteral("params")).toObject();
         for (auto it = params.begin(); it != params.end(); ++it)
             if (const QString err = setParam(t.params, def->params, it.key(), it.value()); !err.isEmpty())
@@ -2879,6 +2889,11 @@ QJsonObject McpServer::ToolCall::tool_add_effect()
     EffectInstance e = makeEffectOfType(type, tl.allocId());
     if (const QString err = setParams(e, a.value(QStringLiteral("params")).toObject()); !err.isEmpty())
         return errorResult(err);
+    if (has("beats")) {
+        if (!canTimeInBeats(type))
+            return errorResult(QStringLiteral("%1 can't be timed in beats").arg(type));
+        e.beats = a.value(QStringLiteral("beats")).toBool();
+    }
     const int effectId = e.id;
     chain->push_back(std::move(e));
     apply(tl, QStringLiteral("Add %1").arg(meta->name));
@@ -2895,6 +2910,11 @@ QJsonObject McpServer::ToolCall::tool_set_effect()
         return errorResult(err);
     if (has("enabled"))
         e->enabled = a.value(QStringLiteral("enabled")).toBool();
+    if (has("beats")) {
+        if (!canTimeInBeats(e->type))
+            return errorResult(QStringLiteral("%1 can't be timed in beats").arg(e->type));
+        e->beats = a.value(QStringLiteral("beats")).toBool();
+    }
     const QJsonObject now = effectJson(*e);
     apply(tl, QStringLiteral("Change Effect"));
     return jsonResult(now);

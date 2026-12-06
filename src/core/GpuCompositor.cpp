@@ -20,6 +20,7 @@
 #include <QFile>
 #include <QMatrix4x4>
 #include "core/PanCrop.h"
+#include "core/PipEffects.h"
 #include "core/EffectMask.h"
 #include "core/Proxy.h"
 #include "core/Segmentation.h"
@@ -152,6 +153,58 @@ void main() {
 const char* kFragSolid = R"(
 uniform vec4 uColor;
 void main() { fragColor = uColor; }
+)";
+
+// PiP effects (PipEffects.h): one copy of the picture, cut to an outline in source pixels (as PipEffects.cpp's toPath),
+// with a border outside it. The outline: 0 a polygon (uPts), 1 an ellipse, 2 a box with round corners, 3 a heart (uBox:
+// centre, half size).
+const char* kFragPip = R"(
+uniform sampler2D uTex;
+uniform vec2 uTexSize;
+uniform float uOpacity;
+uniform int uKind;
+uniform vec2 uPts[24];
+uniform int uN;
+uniform vec4 uBox;
+uniform float uRad;
+uniform float uBorder;      // source pixels
+uniform vec4 uBorderColor;  // premultiplied
+uniform vec4 uSolid;        // premultiplied; a > 0: this colour, not the picture
+uniform float uShade;
+float dot2(vec2 v) { return dot(v, v); }
+float sdPoly(vec2 p) {
+    float d = dot2(p - uPts[0]), s = 1.0;
+    for (int i = 0, j = uN - 1; i < uN; j = i, i++) {
+        vec2 e = uPts[j] - uPts[i], w = p - uPts[i];
+        vec2 b = w - e * clamp(dot(w, e) / max(dot(e, e), 1e-9), 0.0, 1.0);
+        d = min(d, dot(b, b));
+        bvec3 c = bvec3(p.y >= uPts[i].y, p.y < uPts[j].y, e.x * w.y > e.y * w.x);
+        if (all(c) || all(not(c))) s = -s;
+    }
+    return s * sqrt(d);
+}
+float sdHeart(vec2 p) {
+    p.x = abs(p.x);
+    if (p.y + p.x > 1.0) return sqrt(dot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
+    return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
+}
+float shape(vec2 p) {
+    vec2 q = p - uBox.xy, h = max(uBox.zw, vec2(1e-4));
+    if (uKind == 1) return (length(q / h) - 1.0) * min(h.x, h.y);
+    if (uKind == 2) { vec2 b = abs(q) - h + uRad; return length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - uRad; }
+    if (uKind == 3) { float s = 2.0 * h.x / 1.21; return sdHeart(vec2(q.x / s, -q.y / s + 0.552)) * s; }
+    return sdPoly(p);
+}
+void main() {
+    vec2 p = vUv * uTexSize;
+    float d = shape(p);
+    float aa = max(fwidth(d), 1e-4);
+    float inside = clamp(0.5 - d / aa, 0.0, 1.0);
+    float outer = uBorder > 0.0 ? clamp(0.5 - (d - uBorder) / aa, 0.0, 1.0) : inside;
+    vec4 c = uSolid.a > 0.0 ? uSolid : texture(uTex, vUv);
+    c.rgb *= 1.0 - uShade;
+    fragColor = (c * inside + uBorderColor * max(outer - inside, 0.0)) * uOpacity;
+}
 )";
 
 const char* kFragYuv = R"(
@@ -1076,7 +1129,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     QString rendererName;
     GLuint vao = 0, vbo = 0, lutTex = 0, emptyTex = 0, uploadTex = 0;
     QSize uploadSize;
-    std::unique_ptr<QOpenGLShaderProgram> progTex, progSolid, progYuv, progLut, progMatrix, progBlur, progSharpen,
+    std::unique_ptr<QOpenGLShaderProgram> progTex, progSolid, progPip, progYuv, progLut, progMatrix, progBlur, progSharpen,
         progBright, progScreen, progVignette, progKey, progNoise, progPixelate, progTransition, progTransitionFx, progRackBlend, progWarp,
         progChroma, progRadialPass, progCrt, progPsy, progFx, progDiffuse, progConsole, progVgMesh, progLut3D, progEncodeYuv, progMaxAlpha, progFlowMix, progMatte, progDenoise, progNode, progFlow, progGen, progSignal;
     // .cube LUTs as 3D textures, by the loaded table (kept while it is in the file cache).
@@ -1127,6 +1180,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         glDeleteVertexArrays(1, &vao);
         progTex.reset();
         progSolid.reset();
+        progPip.reset();
         progYuv.reset();
         progLut.reset();
         progMatrix.reset();
@@ -1205,7 +1259,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         struct {
             std::unique_ptr<QOpenGLShaderProgram>* prog;
             const char* frag;
-        } programs[] = {{&progTex, kFragTex},         {&progSolid, kFragSolid},     {&progYuv, kFragYuv},
+        } programs[] = {{&progTex, kFragTex},         {&progSolid, kFragSolid},     {&progYuv, kFragYuv}, {&progPip, kFragPip},
                         {&progEncodeYuv, kFragEncodeYuv},
                         {&progLut, kFragLut},         {&progMatrix, kFragMatrix},   {&progBlur, kFragBlur},
                         {&progSharpen, kFragSharpen}, {&progBright, kFragBright},   {&progScreen, kFragScreen},
@@ -2024,6 +2078,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         if (hasActiveEffects(clip.effects)) {
             RenderContext ctx = base;
             ctx.time = t - clip.start;
+            ctx.clipLength = clip.length;
             ctx.contentRect = rect;
             applyChain(clip.effects, layer, ctx);
         }
@@ -2095,7 +2150,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 before = acquire(layer->size(), false);
                 drawLayerReplace(*before, *layer);
             }
-            applyEffect(*def, params, layer, ctx, st.state);
+            applyEffect(*def, params, layer, beatClock(ctx, e.beats && canTimeInBeats(e.type)), st.state);
             if (post.active() && layer->size() == before->size()) {
                 Layer out = acquire(layer->size(), false);
                 fxPass(*out, gpufx::GlitchPost, *layer, [&](QOpenGLShaderProgram& g) {
@@ -3431,6 +3486,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             glActiveTexture(GL_TEXTURE0);
         } else if (id == QLatin1String("remove_bg")) {
             removeBackground(layer, p, ctx, state);
+        } else if (id.startsWith(QLatin1String("pip_"))) {
+            pipEffect(id, layer, p, ctx);
         } else if (id == QLatin1String("transform")) {
             transformEffect(layer, p, ctx);
         } else if (id == QLatin1String("corner_pin")) {
@@ -3532,9 +3589,9 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         const double frame = double(kUsPerSecond) / std::max(1.0, ctx.fps);
         const bool sameSize = !st.frames.empty() && st.frames.front().size() == layer.size();
         Step s = Step::Reset;
-        if (sameSize && ctx.timelineTime == st.last)
+        if (sameSize && ctx.frameTime() == st.last)
             s = Step::Same;
-        else if (sameSize && std::abs(double(ctx.timelineTime - st.last) - frame) < frame * 0.5)
+        else if (sameSize && std::abs(double(ctx.frameTime() - st.last) - frame) < frame * 0.5)
             s = Step::Next;
         keep = std::max<size_t>(1, keep);
         if (s == Step::Reset) {
@@ -3564,7 +3621,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             copyInto(slot, layer);
             st.frames.insert(st.frames.begin(), slot);
         }
-        st.last = ctx.timelineTime;
+        st.last = ctx.frameTime();
         return s;
     }
 
@@ -4454,6 +4511,54 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         drawTexture(dst, src.tex, QSizeF(src.w, src.h), QTransform(), 1.0, QRectF(0, 0, 1, 1), false);
     }
 
+    // PiP effects: the copies PipEffects.cpp lists, each through its transform, cut to its outline (kFragPip).
+    void pipEffect(const QString& id, Layer& layer, const Params& p, const RenderContext& ctx)
+    {
+        const QSize size = layer->size();
+        std::vector<pip::Draw> draws;
+        if (!pip::draws(id, size, p, ctx, draws))
+            return;
+        Layer out = acquire(size);
+        const QSizeF tex(size);
+        auto premul = [](const QColor& c) {
+            const double a = c.alphaF();
+            return QVector4D(float(c.redF() * a), float(c.greenF() * a), float(c.blueF() * a), float(a));
+        };
+        progPip->bind();
+        for (const pip::Draw& d : draws) {
+            const pip::Outline& o = d.outline;
+            if (d.opacity <= 0.003 || (o.kind == pip::Outline::Polygon && (o.points.size() < 3 || o.points.size() > pip::kMaxPoints)))
+                continue;
+            const double s = std::sqrt(std::abs(d.T.m11() * d.T.m22() - d.T.m12() * d.T.m21())); // (frame pixels per source pixel)
+            if (s < 1e-6)
+                continue;
+            const double border = d.border > 0.05 ? d.border / s : 0, pad = border + 2 / s;
+            const QRectF box = o.bounds().adjusted(-pad, -pad, pad, pad); // (the quad drawn: the outline, its border, a pixel)
+            if (box.isEmpty())
+                continue;
+            bindTexture(0, layer->tex);
+            progPip->setUniformValue("uTex", 0);
+            progPip->setUniformValue("uTexSize", QVector2D(float(tex.width()), float(tex.height())));
+            progPip->setUniformValue("uOpacity", float(std::min(1.0, d.opacity)));
+            progPip->setUniformValue("uKind", GLint(o.kind));
+            QVector2D pts[pip::kMaxPoints];
+            int n = 0;
+            for (const QPointF& q : o.points)
+                pts[n++] = QVector2D(float(q.x()), float(q.y()));
+            progPip->setUniformValueArray("uPts", pts, pip::kMaxPoints);
+            progPip->setUniformValue("uN", GLint(n));
+            progPip->setUniformValue("uBox", QVector4D(float(o.box.center().x()), float(o.box.center().y()), float(o.box.width() / 2), float(o.box.height() / 2)));
+            progPip->setUniformValue("uRad", float(o.radius));
+            progPip->setUniformValue("uBorder", float(border));
+            progPip->setUniformValue("uBorderColor", premul(d.borderColor));
+            progPip->setUniformValue("uSolid", d.solid.isValid() ? premul(d.solid) : QVector4D());
+            progPip->setUniformValue("uShade", float(std::clamp(d.shade, 0.0, 1.0)));
+            draw(*progPip, *out, QTransform::fromTranslate(box.x(), box.y()) * d.T, box.size(),
+                 QRectF(box.x() / tex.width(), box.y() / tex.height(), box.width() / tex.width(), box.height() / tex.height()));
+        }
+        layer = std::move(out);
+    }
+
     void transformEffect(Layer& layer, const Params& p, const RenderContext& ctx)
     {
         const double scale = p.num(QStringLiteral("scale"));
@@ -4663,7 +4768,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         if (active.size() >= 2) {
             const Clip& a = track.clips[active[active.size() - 2]];
             const Clip& b = track.clips[active.back()];
-            const double p = fadeShape(b.fadeInCurve, double(t - b.start) / double(std::max<TimeUs>(1, std::min(a.end(), b.end()) - b.start)));
+            const double p = fadeShape(b.fadeInCurve, beatProgress(base, b.transitionIn.beats, b.start, std::min(a.end(), b.end()), t));
             if (b.transitionIn.isPlainFade() && !hasActiveEffects(a.effects) && !hasActiveEffects(b.effects)) {
                 drawClip(snap, a, t, target, levelMul * a.gain);
                 drawClip(snap, b, t, target, levelMul * b.gain * std::clamp(p, 0.0, 1.0));
@@ -4681,12 +4786,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             const Clip& c = track.clips[active.front()];
             const bool inFadeIn = c.fadeIn > 0 && t < c.start + c.fadeIn;
             const bool inFadeOut = c.fadeOut > 0 && t >= c.end() - c.fadeOut;
-            if (inFadeIn && !c.transitionIn.isPlainFade()) {
+            if (inFadeIn && (!c.transitionIn.isPlainFade() || c.transitionIn.beats)) {
                 Layer layer = clipLayer(snap, c, t, size, base);
-                applyTransition(c.transitionIn, target, nullptr, layer.get(), fadeShape(c.fadeInCurve, double(t - c.start) / double(c.fadeIn)), levelMul, base);
-            } else if (inFadeOut && !c.transitionOut.isPlainFade()) {
+                applyTransition(c.transitionIn, target, nullptr, layer.get(), fadeShape(c.fadeInCurve, beatProgress(base, c.transitionIn.beats, c.start, c.start + c.fadeIn, t)), levelMul, base);
+            } else if (inFadeOut && (!c.transitionOut.isPlainFade() || c.transitionOut.beats)) {
                 Layer layer = clipLayer(snap, c, t, size, base);
-                applyTransition(c.transitionOut, target, layer.get(), nullptr, 1.0 - fadeShape(c.fadeOutCurve, double(c.end() - t) / double(c.fadeOut)),
+                applyTransition(c.transitionOut, target, layer.get(), nullptr, 1.0 - fadeShape(c.fadeOutCurve, 1.0 - beatProgress(base, c.transitionOut.beats, c.end() - c.fadeOut, c.end(), t)),
                                 levelMul, base);
             } else {
                 const double env = envelopeGain(c, ClipEnvelope{c.fadeIn, c.fadeOut}, t);
@@ -4789,6 +4894,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         base.timelineTime = t;
         base.scale = double(outSize.width()) / std::max(1, snap.settings.width);
         base.fps = snap.settings.fps.toDouble();
+        base.tempo = snap.timeline.tempo.active() ? &snap.timeline.tempo : nullptr;
         base.highQuality = highQuality;
         base.contentRect = QRectF(0, 0, outSize.width(), outSize.height());
 

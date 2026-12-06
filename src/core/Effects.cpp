@@ -1,5 +1,6 @@
 #include "core/Effects.h"
 #include "core/NodeGraph.h"
+#include "core/TempoMap.h"
 
 #include <QJsonArray>
 #include <algorithm>
@@ -499,6 +500,82 @@ TransitionSpec makeTransition(const TransitionDef& def)
     return t;
 }
 
+RenderContext beatClock(const RenderContext& ctx, bool on)
+{
+    if (!on || !ctx.tempo || !ctx.tempo->active() || ctx.inBeats)
+        return ctx;
+    RenderContext b = ctx;
+    const double now = ctx.tempo->beatAt(ctx.timelineTime);
+    const double start = ctx.tempo->beatAt(ctx.timelineTime - ctx.time); // (the event's start; 0 for track and master FX)
+    b.inBeats = true;
+    b.realTime = ctx.timelineTime;
+    b.timelineTime = TimeUs(std::llround(now * double(kUsPerSecond)));
+    b.time = TimeUs(std::llround((now - start) * double(kUsPerSecond)));
+    b.clipLength = ctx.clipLength > 0
+                       ? TimeUs(std::llround((ctx.tempo->beatAt(ctx.timelineTime - ctx.time + ctx.clipLength) - start) * double(kUsPerSecond)))
+                       : 0;
+    return b;
+}
+
+bool canTimeInBeats(const QString& type)
+{
+    if (type.startsWith(QLatin1String("pip_")) || type == QLatin1String(kRackType))
+        return false;
+    if (type.startsWith(QLatin1String("a_")))
+        return type == QLatin1String("a_delay") || type == QLatin1String("a_chorus") || type == QLatin1String("a_flanger");
+    return true;
+}
+
+void beatParams(const QString& type, Params& params, double bpm)
+{
+    if (bpm <= 0)
+        return;
+    auto scale = [&](const char* id, double by) {
+        const auto it = params.numbers.find(QLatin1String(id));
+        if (it != params.numbers.end())
+            it->second *= by;
+    };
+    if (type == QLatin1String("a_delay"))
+        scale("time", 60.0 / bpm);
+    else if (type == QLatin1String("a_chorus") || type == QLatin1String("a_flanger"))
+        scale("rate", bpm / 60.0);
+}
+
+QString beatSuffix(const QString& type, const ParamDef& def)
+{
+    if (type.startsWith(QLatin1String("a_"))) {
+        Params probe;
+        probe.numbers[def.id] = 1;
+        beatParams(type, probe, 120);
+        if (probe.numbers[def.id] == 1)
+            return def.suffix;
+    }
+    const QString s = def.suffix.trimmed();
+    if (s == QLatin1String("Hz"))
+        return QStringLiteral(" per beat");
+    if (s == QLatin1String("s"))
+        return QStringLiteral(" beats");
+    if (s == QLatin1String("ms"))
+        return QStringLiteral(" ms at 60 BPM");
+    return def.suffix;
+}
+
+double beatProgress(const RenderContext& ctx, bool beats, TimeUs from, TimeUs to, TimeUs t)
+{
+    const double smooth = double(t - from) / double(std::max<TimeUs>(1, to - from));
+    if (!beats || !ctx.tempo || !ctx.tempo->active())
+        return smooth;
+    // The beats inside (from, to): with n of them, k passed, the move goes k / (n + 1) of the way.
+    const double a = ctx.tempo->beatAt(from), b = ctx.tempo->beatAt(to), now = ctx.tempo->beatAt(t);
+    const double eps = 1e-6;
+    const double first = std::floor(a + eps) + 1, last = std::ceil(b - eps) - 1;
+    const double n = last - first + 1;
+    if (n < 1)
+        return smooth;
+    const double k = std::clamp(std::floor(now + eps) - first + 1, 0.0, n);
+    return t >= to ? 1.0 : k / (n + 1);
+}
+
 // ---------------------------------------------------------------------------
 // JSON
 // ---------------------------------------------------------------------------
@@ -562,6 +639,8 @@ QJsonObject effectToJson(const EffectInstance& e)
     o[QStringLiteral("id")] = e.id;
     o[QStringLiteral("type")] = e.type;
     o[QStringLiteral("enabled")] = e.enabled;
+    if (e.beats)
+        o[QStringLiteral("beats")] = true;
     o[QStringLiteral("params")] = paramsToJson(e.params);
     if (e.isRack()) {
         QJsonArray chains;
@@ -598,6 +677,7 @@ EffectInstance effectFromJson(const QJsonObject& o, int depth)
     e.id = o[QStringLiteral("id")].toInt();
     e.type = o[QStringLiteral("type")].toString();
     e.enabled = o[QStringLiteral("enabled")].toBool(true);
+    e.beats = o[QStringLiteral("beats")].toBool(false);
     e.params = paramsFromJson(o[QStringLiteral("params")].toObject());
     for (const auto& v : o[QStringLiteral("chains")].toArray()) {
         if (!e.isRack() || depth >= kMaxRackDepth) // (only racks have chains)
@@ -622,6 +702,8 @@ QJsonObject transitionToJson(const TransitionSpec& t)
     QJsonObject o;
     o[QStringLiteral("type")] = t.type;
     o[QStringLiteral("params")] = paramsToJson(t.params);
+    if (t.beats)
+        o[QStringLiteral("beats")] = true;
     return o;
 }
 
@@ -631,5 +713,6 @@ TransitionSpec transitionFromJson(const QJsonObject& o)
     t.type = o[QStringLiteral("type")].toString();
     if (!t.type.isEmpty()) // settings without a type are never saved
         t.params = paramsFromJson(o[QStringLiteral("params")].toObject());
+    t.beats = o[QStringLiteral("beats")].toBool(false);
     return t;
 }

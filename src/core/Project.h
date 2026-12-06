@@ -353,7 +353,7 @@ double envelopeGain(const Clip& clip, const ClipEnvelope& env, TimeUs t);
 inline bool isAdjustment(const Clip& c) { return c.generator.type == QLatin1String("adjustment"); }
 struct ProjectSnapshot;
 // Everything in tl that can change the picture between from and to, as bytes for a cache key: every track's settings
-// (not its events), the events on any track that overlap the stretch (whole, as saved), the output FX.
+// (not its events), the events on any track that overlap the stretch (whole, as saved), the output FX, the tempo map.
 QByteArray renderKeyData(const Timeline& tl, TimeUs from, TimeUs to);
 // The topmost visual track whose picture covers the whole frame at t, opaque (one plain event from a file, the
 // project's shape, no alpha, no effects, fades, pan/crop or transparency on it or its track): everything below it is

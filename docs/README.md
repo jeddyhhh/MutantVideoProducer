@@ -30,6 +30,8 @@ guide, and **Help > Tutorials** to open the step-by-step tutorials and their exa
 - [Video Effects](video-effects.md): every video effect: colour and grading, stylise, keying and
   Remove Background (AI), glitch, Broken VGS (Broken Video Game Systems), analog and retro, psychedelic and
   distort; and the video scopes.
+- [PiP Effects](pip-effects.md): 32 picture-in-picture moves timed to the beat: polaroids, triptychs, panels,
+  filmstrips, walls, orbits, a turning cube, shatter, vortex, infinite zoom and more.
 - [Transitions](transitions.md): crossfades, fades and the 27 transitions.
 - [Titles and Generators](titles-and-generators.md): text, titles, kinetic text, credits, animated
   backgrounds, overlays, shapes and test patterns.

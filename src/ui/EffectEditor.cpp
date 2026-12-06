@@ -353,12 +353,24 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
     m_removeTransition = new QPushButton(tr("Remove Transition"));
     m_removeTransition->setToolTip(tr("No transition here: the event starts / ends with a hard cut. "
                                       "Where it overlaps its neighbour, the earlier event is cut where this one starts."));
+    m_transitionBeats = new QCheckBox(tr("On the beat"));
+    m_transitionBeats->setToolTip(tr("Moves in steps, one on each beat of the tempo map (Timeline > Tempo) inside it, instead of smoothly.\n"
+                                     "Snap its fade or overlap to the beat grid to start and end on beats too."));
     {
         auto* row = new QHBoxLayout;
         row->addWidget(m_transitionType, 1);
         row->addWidget(m_removeTransition);
         rl->addLayout(row);
+        rl->addWidget(m_transitionBeats);
     }
+    connect(m_transitionBeats, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_updatingUi)
+            return;
+        editNow([&](Timeline& tl) {
+            if (TransitionSpec* t = transition(tl))
+                t->beats = on;
+        }, on ? tr("Transition on the Beat") : tr("Smooth Transition"));
+    });
     connect(m_removeTransition, &QPushButton::clicked, this, [this] {
         const bool in = m_target.kind == FxTarget::Kind::TransitionIn;
         const int clip = m_target.id;
@@ -415,7 +427,9 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
         editNow([&](Timeline& tl) {
             if (TransitionSpec* t = transition(tl)) {
                 const TransitionDef* def = findTransition(type);
+                const bool beats = t->beats;
                 *t = def ? makeTransition(*def) : TransitionSpec{};
+                t->beats = beats;
             }
         }, tr("Change Transition"));
         rebuildParams();
@@ -770,12 +784,14 @@ void EffectEditor::rebuild()
     m_resetButton->setVisible(isPanCrop() && exists);
     m_transitionType->setVisible(trans && exists);
     m_removeTransition->setVisible(trans && exists);
+    m_transitionBeats->setVisible(trans && exists);
     m_left->setVisible((isPanCrop() || trans) && exists); // (else the settings take the whole width)
 
     if (trans && exists) {
         const TransitionSpec* t = transition(tl);
         const int idx = m_transitionType->findData(t->isPlainFade() ? QString() : t->type);
         m_transitionType->setCurrentIndex(std::max(0, idx));
+        m_transitionBeats->setChecked(t->beats);
     }
     m_updatingUi = false;
     rebuildParams();

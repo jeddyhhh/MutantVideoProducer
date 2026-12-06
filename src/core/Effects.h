@@ -129,6 +129,7 @@ struct EffectInstance {
     int id = 0;                // unique within the timeline (runtime state key)
     QString type;              // EffectDef::id, or kRackType
     bool enabled = true;
+    bool beats = false;        // timed in beats from the tempo map, not seconds (beatClock, beatParams)
     ParamMap params;
     std::vector<RackChain> chains; // racks only
 
@@ -199,6 +200,7 @@ bool ungroupRack(EffectChain& root, const ChainPath& path, int index);
 struct TransitionSpec {
     QString type;              // empty = plain crossfade / fade
     ParamMap params;
+    bool beats = false;        // on the beat: moves in steps on the tempo map's beats (beatProgress)
 
     bool isPlainFade() const { return type.isEmpty() || type == QLatin1String("dissolve"); }
     bool operator==(const TransitionSpec&) const = default;
@@ -219,9 +221,16 @@ TransitionSpec transitionFromJson(const QJsonObject& o);
 // Registry: effect and transition implementations
 // ---------------------------------------------------------------------------
 
+struct TempoMap;
 struct RenderContext {
     TimeUs time = 0;           // time used for keyframes (event-local or timeline)
     TimeUs timelineTime = 0;
+    TimeUs clipLength = 0;     // the event's length (event FX; 0: not an event, or not known)
+    const TempoMap* tempo = nullptr; // the edit's tempo map, for effects timed in beats (PiP); null: none
+    bool inBeats = false;      // time and timelineTime count beats, a second each (beatClock); realTime is the timeline's
+    TimeUs realTime = 0;
+    // The timeline's time, to step from frame to frame by (effects that keep earlier frames).
+    TimeUs frameTime() const { return inBeats ? realTime : timelineTime; }
     double scale = 1.0;        // output pixels per project pixel (preview < 1)
     double fps = 30.0;
     bool highQuality = false;
@@ -283,3 +292,19 @@ struct EffectMeta {
 std::optional<EffectMeta> effectMeta(const QString& type);
 EffectInstance makeEffectOfType(const QString& type, int id);
 TransitionSpec makeTransition(const TransitionDef& def);
+
+// Timed in beats. An effect's clock counts beats, a second each, so it runs as it would at 60 BPM and speeds up and
+// slows down with the tempo map: a rate per second is per beat, a time in seconds is in beats. `ctx` with time and
+// timelineTime made beats (time: since the event's start); as it is without a tempo map or when `on` is false.
+RenderContext beatClock(const RenderContext& ctx, bool on = true);
+// An effect type that can be timed in beats (PiP effects are always).
+bool canTimeInBeats(const QString& type);
+// Audio: an effect's rates and delay times scaled from "at 60 BPM" to the tempo `bpm` (the Delay's time, the Chorus's
+// and Flanger's rate).
+void beatParams(const QString& type, Params& params, double bpm);
+// Effect `type`'s setting `def` as it reads timed in beats: its unit " Hz" is " per beat", " s" " beats", " ms" " ms at
+// 60 BPM" (audio: only the settings beatParams scales).
+QString beatSuffix(const QString& type, const ParamDef& def);
+// How far a transition from `from` to `to` has gone at `t` (0..1). On the beat (`beats` and a tempo map): in steps, one on
+// each beat inside it (smoothly when no beat falls inside).
+double beatProgress(const RenderContext& ctx, bool beats, TimeUs from, TimeUs to, TimeUs t);

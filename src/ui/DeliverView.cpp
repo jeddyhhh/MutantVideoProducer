@@ -946,7 +946,7 @@ QString DeliverView::outputPath(const ExportPreset& p) const
     static const QRegularExpression illegal(QStringLiteral("[\\\\/:*?\"<>|]"));
     auto shortLabel = [](const QString& name) { return name.section(QStringLiteral(" - "), 0, 0).section(QStringLiteral(" ("), 0, 0).trimmed(); };
     QString label = shortLabel(p.name);
-    const QStringList listed = storedList(QStringLiteral("outputs"), {QStringLiteral("YouTube 1080p")});
+    const QStringList listed = storedList(QStringLiteral("outputs"));
     for (const QString& other : listed)
         if (other != p.name && shortLabel(other).compare(label, Qt::CaseInsensitive) == 0) {
             label = QString(p.name).replace(QStringLiteral(" - "), QStringLiteral(" "));
@@ -1008,7 +1008,7 @@ double DeliverView::estimateBytes(const ExportPreset& p, int width, int height, 
 
 void DeliverView::fillOutputs()
 {
-    const QStringList names = storedList(QStringLiteral("outputs"), {QStringLiteral("YouTube 1080p")});
+    const QStringList names = storedList(QStringLiteral("outputs"));
     const QStringList off = storedList(QStringLiteral("off"));
     for (auto& row : m_rows)
         delete row->widget;

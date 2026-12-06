@@ -175,7 +175,7 @@ Changes an event: where it starts, how long it is, where in its file it starts, 
 | `speed` | number | Playback rate 0.05..20 (the length follows: half speed, twice as long) |
 | `start` | number | Timeline position, seconds |
 | `track` | integer | Move to this track index (same kind: video / audio / image) |
-| `transition_in` | object | Video: the transition at its start (its fade in, or the crossfade with the event it overlaps): {type: a transition id from list_effects kind=transition, params: {setting: value}} |
+| `transition_in` | object | Video: the transition at its start (its fade in, or the crossfade with the event it overlaps): {type: a transition id from list_effects kind=transition, params: {setting: value}, beats: true to move in steps on the tempo map's beats} |
 | `transition_out` | object | Video: the transition at its end, as transition_in |
 
 ### split
@@ -449,6 +449,7 @@ Adds an effect at the end of a chain: an event's, a track's, the video output's,
 
 | Argument | Type | What it is |
 |---|---|---|
+| `beats` | boolean | Timed in beats from the tempo map: the effect runs as it would at 60 BPM, sped up and slowed down with the tempo (a rate per second is per beat, seconds are beats; audio: the delay's time and the chorus's and flanger's rate). No effect without a tempo map; not for PiP effects (always in beats) or racks |
 | `effect` (required) | string | Effect type id from list_effects |
 | `id` | integer | Event id (event), track index (track), pad number 1-16 (pad) or layer 1-4 (layer, default 1) |
 | `params` | object | Settings to change from the defaults |
@@ -460,6 +461,7 @@ Changes an effect's settings (same values as add_effect) or switches it on / off
 
 | Argument | Type | What it is |
 |---|---|---|
+| `beats` | boolean | Timed in beats from the tempo map: the effect runs as it would at 60 BPM, sped up and slowed down with the tempo (a rate per second is per beat, seconds are beats; audio: the delay's time and the chorus's and flanger's rate). No effect without a tempo map; not for PiP effects (always in beats) or racks |
 | `effect_id` (required) | integer | From get_project / add_effect |
 | `enabled` | boolean | On / off |
 | `params` | object | Settings to change |
@@ -919,7 +921,7 @@ The Live output as it is now (with effects and overlays), as an image.
 
 ### tempo_map
 
-The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp}]); from_music: found in the music on the timeline; clear: no tempo map. With follow on, a set moves the events to keep their beats. enabled false (Options > Enable Tempo Map) keeps the map but the ruler, grid, snapping and follow ignore it. One undo step.
+The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; set: a starting tempo (bpm, start: where bar 1 begins, beats_per_bar) or every point (points: [{time, bpm, ramp, bar}]); from_music: found in the music on the timeline; clear: no tempo map. With follow on, a set moves the events to keep their beats. enabled false (Options > Enable Tempo Map) keeps the map but the ruler, grid, snapping and follow ignore it. One undo step.
 
 | Argument | Type | What it is |
 |---|---|---|
@@ -929,5 +931,5 @@ The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can chang
 | `bpm` | number | set: the starting tempo, 20-400 |
 | `enabled` | boolean | set: the tempo map switched on or off (kept either way) |
 | `follow` | boolean | set: the events follow tempo changes, keeping their beats (they move, and their ends with them) |
-| `points` | list of values | set: every point, [{time (seconds), bpm, ramp (to the next point)}] |
+| `points` | list of values | set: every point, [{time (seconds), bpm, ramp (to the next point), bar (a downbeat: bars count again from it)}] |
 | `start` | number | set: where bar 1 begins, seconds (default 0) |

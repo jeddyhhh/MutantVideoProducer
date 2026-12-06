@@ -763,9 +763,9 @@ QJsonObject clipToJson(const Clip& c)
     o[QStringLiteral("name")] = c.name;
     if (!c.effects.empty())
         o[QStringLiteral("effects")] = chainToJson(c.effects);
-    if (!c.transitionIn.type.isEmpty())
+    if (!c.transitionIn.type.isEmpty() || c.transitionIn.beats)
         o[QStringLiteral("transitionIn")] = transitionToJson(c.transitionIn);
-    if (!c.transitionOut.type.isEmpty())
+    if (!c.transitionOut.type.isEmpty() || c.transitionOut.beats)
         o[QStringLiteral("transitionOut")] = transitionToJson(c.transitionOut);
     if (c.isSequence()) o[QStringLiteral("sequence")] = nestedTimelineToJson(*c.sequence.value);
     if (!c.narration.isEmpty()) o[QStringLiteral("narration")] = c.narration;
@@ -1203,7 +1203,9 @@ QByteArray renderKeyData(const Timeline& tl, TimeUs from, TimeUs to)
                                   {QStringLiteral("volume"), envelopeToJson(t.volume)}, {QStringLiteral("pan2"), envelopeToJson(t.panEnvelope)},
                                   {QStringLiteral("composite"), envelopeToJson(t.composite)}, {QStringLiteral("clips"), clips}});
     }
-    return QJsonDocument(QJsonObject{{QStringLiteral("tracks"), tracks}, {QStringLiteral("output"), chainToJson(tl.outputEffects)}})
+    // (the tempo map too: effects timed in beats, the PiP ones, move with it)
+    return QJsonDocument(QJsonObject{{QStringLiteral("tracks"), tracks}, {QStringLiteral("output"), chainToJson(tl.outputEffects)},
+                                     {QStringLiteral("tempo"), tl.tempo.active() ? tl.tempo.toJson() : QJsonObject()}})
         .toJson(QJsonDocument::Compact);
 }
 

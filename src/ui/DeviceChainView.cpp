@@ -585,6 +585,15 @@ public:
             l->addWidget(mask);
             QObject::connect(mask, &QToolButton::clicked, this, [this] { m_view->toggleMask(m_path, m_index); });
         }
+        if (!m_isRack && view->m_target.kind != FxTarget::Kind::Live && canTimeInBeats(e.type)) {
+            auto* beats = smallButton(QStringLiteral("♩"), QObject::tr("In beats: time this effect by the tempo map (Timeline > Tempo), not the clock.\n"
+                                                                      "It runs as it would at 60 BPM and speeds up and slows down with the tempo:\n"
+                                                                      "a rate per second becomes per beat, seconds become beats."), true);
+            beats->setChecked(e.beats);
+            theme::style(beats, QStringLiteral("QToolButton { color: @faint; } QToolButton:checked { color: @info; }"));
+            l->addWidget(beats);
+            QObject::connect(beats, &QToolButton::clicked, this, [this](bool on) { m_view->setDeviceBeats(m_path, m_index, on); });
+        }
         auto* presets = smallButton(QStringLiteral("≡"), QObject::tr("Presets: load or save this device's settings"), false);
         theme::style(presets, QStringLiteral("QToolButton { color: @info; font-weight: bold; }"));
         l->addWidget(presets);
@@ -1137,6 +1146,9 @@ public:
         const bool masked = !view->isAudio() && shape != e.params.end() && shape->second.value >= 0.5;
         if (masked) // the mask's settings after the effect's own
             defs.insert(defs.end(), effectMaskParams().begin(), effectMaskParams().end());
+        if (e.beats) // (its rates and times read in beats)
+            for (ParamDef& d : defs)
+                d.suffix = beatSuffix(e.type, d);
         for (const ParamDef& d : defs) {
             if (d.hidden)
                 continue;
@@ -2798,6 +2810,14 @@ void DeviceChainView::setDeviceEnabled(const ChainPath& path, int index, bool on
         if (EffectChain* c = resolveChain(r, path); c && index < int(c->size()))
             (*c)[size_t(index)].enabled = on;
     }, on ? tr("Enable Effect") : tr("Bypass Effect"));
+}
+
+void DeviceChainView::setDeviceBeats(const ChainPath& path, int index, bool on)
+{
+    editRoot([&](EffectChain& r, Timeline&) {
+        if (EffectChain* c = resolveChain(r, path); c && index < int(c->size()))
+            (*c)[size_t(index)].beats = on;
+    }, on ? tr("Time Effect in Beats") : tr("Time Effect in Seconds"));
 }
 
 void DeviceChainView::groupSelection()
