@@ -219,6 +219,17 @@ Then:
   markers. The clips come from the files selected in Project Media (or all video files), in turn or
   shuffled, each from a random part of its file, over the time selection or the whole timeline.
 
+## Find Hits
+
+**Tools > Find Hits** listens to the whole timeline for the drums: every **kick** (the lows), **snare** or clap (the
+mids) and **hi-hat** (the highs), each with how hard it hits.
+
+- They show along the bottom of the ruler: kicks orange, snares blue, hi-hats grey, taller the harder.
+- Events snap to the kicks and snares, so a cut lands on a hit.
+- **Shift+[** and **Shift+]** (View > Previous Hit / Next Hit) move the cursor to the kick or snare before or after it.
+- [Follow Audio](effects.md#follow-audio) can punch any effect setting on the kicks, snares or hi-hats.
+- They're saved with the project. Run it again after changing the music; **Tools > Clear Hits** takes them away.
+
 ## Try it
 
 - [Mixing Audio](tutorials/07-mixing-audio.md): narration over music, ducked and cleaned up.

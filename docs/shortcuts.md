@@ -16,6 +16,7 @@ already in use can be moved to the new command. **Reset All** brings back the de
 | Ctrl+← / Ctrl+→ | Previous / next edit point |
 | Home / End | Go to the start / end |
 | [ / ] | Previous / next marker |
+| Shift+[ / Shift+] | Previous / next hit (kick or snare) |
 | ↑ / ↓, the mouse wheel over the time ruler, or drag up / down on it | Zoom in / out |
 | Mouse wheel | Scroll the tracks up and down |
 | Ctrl+0 | Zoom to fit |

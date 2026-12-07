@@ -8,6 +8,7 @@
 #include "core/Proxy.h"
 #include "core/Stabilizer.h"
 
+#include <QPainterPath>
 #include <QPainter>
 #include <algorithm>
 #include <cmath>
@@ -126,7 +127,10 @@ QRectF Compositor::drawClip(const ProjectSnapshot& snap, const Clip& clip, TimeU
         const auto& child=m_sequenceSnapshots[clip.id].get(snap,clip.sequence);
         QImage image = renderer->render(child, clip.sourceTimeAt(t), target.size());
         QPainter painter(&target); painter.setOpacity(std::min(opacity, 1.0));
-        painter.setTransform(panCropTransform(resolveParams(panCropParams(), clip.panCrop, t - clip.start), QSizeF(target.size()), QSizeF(target.size())));
+        const Params pc = resolveParams(panCropParams(), clip.panCrop, t - clip.start);
+        painter.setTransform(panCropTransform(pc, QSizeF(target.size()), QSizeF(target.size())));
+        if (panCropCrops(pc))
+            painter.setClipRect(panCropRect(pc, QSizeF(target.size())));
         painter.drawImage(QPoint(0,0), image);
         return target.rect();
     }
@@ -238,6 +242,13 @@ QRectF Compositor::drawClip(const ProjectSnapshot& snap, const Clip& clip, TimeU
 
     QPainter painter(&target);
     painter.setOpacity(std::min(opacity, 1.0));
+    QRectF shown = dest;
+    if (panCropCrops(pc)) { // only what the crop edges leave
+        QPainterPath kept;
+        kept.addPolygon(view.map(QPolygonF(panCropRect(pc, disp))));
+        painter.setClipPath(kept);
+        shown = dest.intersected(kept.boundingRect());
+    }
     if (axisAligned && picture.size() == dest.size().toSize()) {
         painter.drawImage(dest.topLeft(), picture); // 1:1, the common case
     } else {
@@ -254,7 +265,7 @@ QRectF Compositor::drawClip(const ProjectSnapshot& snap, const Clip& clip, TimeU
             painter.drawImage(QPointF(0, 0), picture);
         }
     }
-    return dest.intersected(QRectF(target.rect()));
+    return shown.intersected(QRectF(target.rect()));
 }
 
 QRectF Compositor::drawGenerated(const ProjectSnapshot& snap, const Clip& clip, TimeUs t, QImage& target, double opacity)
@@ -300,6 +311,8 @@ QRectF Compositor::drawGenerated(const ProjectSnapshot& snap, const Clip& clip, 
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.setOpacity(std::min(opacity, 1.0));
         painter.setTransform(panCropTransform(pc, QSizeF(target.size()), QSizeF(target.size())));
+        if (panCropCrops(pc))
+            painter.setClipRect(panCropRect(pc, QSizeF(target.size())));
         painter.drawImage(QPointF(0, 0), rendered);
     }
     return QRectF(target.rect());

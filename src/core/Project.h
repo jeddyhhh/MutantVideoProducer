@@ -5,6 +5,7 @@
 #include "core/Generators.h"
 #include "core/MediaInfo.h"
 #include "core/TempoMap.h"
+#include "core/MusicHits.h"
 #include "core/Time.h"
 
 #include <QColor>
@@ -289,6 +290,7 @@ struct Timeline {
     std::vector<LiveSong> liveSetlist; // Live tab: the songs of a set, in order
     LiveSequence liveSequence; // Live tab: the pad sequencer (LiveSequence.h)
     TempoMap tempo; // the edit's tempo: bars and beats on the ruler, the beat grid (TempoMap.h); empty: none
+    MusicHits hits; // the music's kicks, snares and hi-hats (Tools > Find Hits; MusicHits.h); empty: not found yet
     int nextId = 1;
 
     int allocId() { return nextId++; }

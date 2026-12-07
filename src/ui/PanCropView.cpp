@@ -70,6 +70,19 @@ void PanCropView::paintEvent(QPaintEvent*)
         p.setRenderHint(QPainter::SmoothPixmapTransform, true);
         p.drawImage(pr, m_picture);
     }
+    // The crop edges: what they cut away is struck through (dark, a dashed line round what is left).
+    if (panCropCrops(m_params)) {
+        const double k = pr.width() / m_source.width();
+        const QRectF part = panCropRect(m_params, m_source);
+        const QRectF kept(pr.left() + part.left() * k, pr.top() + part.top() * k, part.width() * k, part.height() * k);
+        QPainterPath cut;
+        cut.addRect(pr);
+        QPainterPath left;
+        left.addRect(kept);
+        p.fillPath(cut.subtracted(left), QColor(0, 0, 0, 200));
+        p.setPen(QPen(Qt::white, 1, Qt::DashLine));
+        p.drawRect(kept);
+    }
     const QPolygonF region = visibleRegion();
     if (region.size() != 4)
         return;
@@ -130,7 +143,8 @@ void PanCropView::mouseMoveEvent(QMouseEvent* e)
     const double k = pr.width() / m_source.width();
     if (m_drag == Drag::Pan) {
         const QPointF d = (e->position() - m_pressPos) / k; // source display units
-        emit centerChanged(m_startX + d.x() / m_source.width(), m_startY + d.y() / m_source.height());
+        const QRectF part = panCropRect(m_params, m_source); // (the centre is a point of what the crop leaves)
+        emit centerChanged(m_startX + d.x() / part.width(), m_startY + d.y() / part.height());
     } else {
         const QPolygonF region = visibleRegion();
         const QPointF centre = region.size() == 4 ? (region[0] + region[2]) / 2 : pr.center();

@@ -9,6 +9,8 @@
 #include "core/GraphicsWorkflow.h"
 #include "ui/AudioFinishingWindow.h"
 #include "core/BeatMarkers.h"
+#include "core/LiveModulation.h"
+#include "core/MusicHits.h"
 #include "core/BeatTracker.h"
 #include "core/Captions.h"
 #include "core/Voice.h"
@@ -1034,7 +1036,8 @@ QJsonArray McpServer::toolList()
                                                             "length past the end without loop is shortened, with a warning)")},
                    {QStringLiteral("params"), prop("object", "A generated event's settings (as add_text params)")},
                    {QStringLiteral("pan_crop"),
-                    prop("object", "Event Pan/Crop settings (mode Fit/Fill/Stretch, centerX, centerY, zoom, rotation, flipH, flipV), "
+                    prop("object", "Event Pan/Crop settings (cropLeft, cropRight, cropTop, cropBottom: 0-0.49 of the picture cut away first; mode "
+                                   "Fit/Fill/Stretch of what is left; centerX, centerY: a point of it; zoom, rotation, flipH, flipV), "
                                    "values or {keyframes: [[seconds from the event's start, value, curve?], ...]}")},
                    {QStringLiteral("ramp"),
                     enumProp({QStringLiteral("speed_up"), QStringLiteral("slow_down"), QStringLiteral("slow_middle"), QStringLiteral("fast_middle"),
@@ -1108,6 +1111,29 @@ QJsonArray McpServer::toolList()
                   {{QStringLiteral("every"), prop("integer", "Marker every N beats: 1, 2, 4 (a bar), 8, 16 (default 4)")},
                    {QStringLiteral("from"), prop("number", "Seconds (default 0)")},
                    {QStringLiteral("to"), prop("number", "Seconds (default: the end; at most 15 minutes after from a call, see scanned_to)")}}));
+    t.append(tool("hits",
+                  "The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits "
+                  "(0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. "
+                  "find: listen to the whole timeline (replaces any found before); get: the hits from..to; clear: forget them.",
+                  {{QStringLiteral("action"), enumProp({QStringLiteral("find"), QStringLiteral("get"), QStringLiteral("clear")}, "What")},
+                   {QStringLiteral("band"), enumProp({QStringLiteral("kick"), QStringLiteral("snare"), QStringLiteral("hats")}, "get: one band (default: all three)")},
+                   {QStringLiteral("from"), prop("number", "get: seconds (default 0)")},
+                   {QStringLiteral("to"), prop("number", "get: seconds (default: the end)")},
+                   {QStringLiteral("min_strength"), prop("number", "get: only hits at least this hard, 0-1 (default 0)")}},
+                  {QStringLiteral("action")}));
+    t.append(tool("follow_audio",
+                  "Makes a number setting of an effect follow the music (keyframes replacing any there, over the event for event "
+                  "effects, else the whole timeline): level/bass/mids/highs follow how loud that part is; kick/snare/hats punch it "
+                  "to loud on each hit and fall back to quiet (finds the hits first if not found yet). One undo step.",
+                  {{QStringLiteral("effect_id"), prop("integer", "The effect (get_project)")},
+                   {QStringLiteral("param"), prop("string", "The setting's id (list_effects), a number setting")},
+                   {QStringLiteral("listen"), enumProp({QStringLiteral("level"), QStringLiteral("bass"), QStringLiteral("mids"), QStringLiteral("highs"),
+                                                        QStringLiteral("kick"), QStringLiteral("snare"), QStringLiteral("hats")}, "What to follow")},
+                   {QStringLiteral("quiet"), prop("number", "The value when quiet / between hits (default: its value now)")},
+                   {QStringLiteral("loud"), prop("number", "The value when loudest / on a hit")},
+                   {QStringLiteral("fall"), prop("number", "Hits: seconds to fall back after each hit (default 0.25; never past the next hit)")},
+                   {QStringLiteral("by_strength"), prop("boolean", "Hits: harder hits go further (default true)")}},
+                  {QStringLiteral("effect_id"), QStringLiteral("param"), QStringLiteral("listen"), QStringLiteral("loud")}));
     t.append(tool("tempo_map",
                   "The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can change, held or ramping, which the "
                   "ruler's bars and beats, the beat grid and snapping follow. get: its points and, at a time, the tempo and bar.beat; "
@@ -1750,6 +1776,8 @@ struct McpServer::ToolCall {
     QJsonObject tool_remove_markers();
     QJsonObject tool_detect_beats();
     QJsonObject tool_tempo_map();
+    QJsonObject tool_hits();
+    QJsonObject tool_follow_audio();
     QJsonObject tool_get_frame();
     QJsonObject tool_transport();
     QJsonObject tool_render();
@@ -2955,6 +2983,112 @@ QJsonObject McpServer::ToolCall::tool_remove_markers()
     if (removed)
         apply(tl, QStringLiteral("Remove Markers"));
     return jsonResult({{QStringLiteral("removed"), qint64(removed)}});
+}
+
+QJsonObject McpServer::ToolCall::tool_hits()
+{
+    const QString action = str("action");
+    if (action == QLatin1String("find")) {
+        const auto snap = project->snapshot();
+        const MusicHits hits = scanHits(*snap, 0, snap->timeline.duration(), windowKeptGoing());
+        if (project->session() != snap->session)
+            return errorResult(kChangedWhileScanning);
+        if (hits.empty())
+            return errorResult(QStringLiteral("no hits found (is there music on the timeline?)"));
+        Timeline tl = project->timeline();
+        tl.hits = hits;
+        apply(tl, QStringLiteral("Find Hits"));
+    } else if (action == QLatin1String("clear")) {
+        Timeline tl = project->timeline();
+        tl.hits = {};
+        apply(tl, QStringLiteral("Clear Hits"));
+        return jsonResult({{QStringLiteral("cleared"), true}});
+    } else if (action != QLatin1String("get")) {
+        return errorResult(QStringLiteral("action: find, get or clear"));
+    }
+    const MusicHits& hits = project->timeline().hits;
+    const TimeUs from = has("from") ? us(num("from")) : 0, to = has("to") ? us(num("to")) : std::numeric_limits<TimeUs>::max();
+    const double least = num("min_strength");
+    QJsonObject out;
+    for (int b = 0; b < MusicHits::kBands; ++b) {
+        if (has("band") && str("band") != hitBandId(b))
+            continue;
+        QJsonArray list;
+        int count = 0;
+        for (const Hit& h : hits.bands[size_t(b)])
+            if (h.time >= from && h.time <= to && h.strength >= least) {
+                ++count;
+                if (action == QLatin1String("get"))
+                    list.append(QJsonArray{std::round(sec(h.time) * 1000) / 1000, std::round(h.strength * 100) / 100});
+            }
+        out[hitBandId(b)] = action == QLatin1String("get") ? QJsonValue(list) : QJsonValue(count);
+    }
+    if (action == QLatin1String("get"))
+        out[QStringLiteral("format")] = QStringLiteral("[seconds, strength 0-1]");
+    return jsonResult(out);
+}
+
+QJsonObject McpServer::ToolCall::tool_follow_audio()
+{
+    const int id = integer("effect_id", -1);
+    const QStringList listens{QStringLiteral("level"), QStringLiteral("bass"), QStringLiteral("mids"), QStringLiteral("highs"),
+                              QStringLiteral("kick"), QStringLiteral("snare"), QStringLiteral("hats")};
+    const int listen = int(listens.indexOf(str("listen")));
+    if (listen < 0)
+        return errorResult(QStringLiteral("listen: one of %1").arg(listens.join(QStringLiteral(", "))));
+    std::optional<MusicHits> found; // (hits found first, before the timeline is copied to edit)
+    if (listen >= 4 && project->timeline().hits.empty()) {
+        const auto snap = project->snapshot();
+        found = scanHits(*snap, 0, snap->timeline.duration(), windowKeptGoing());
+        if (project->session() != snap->session)
+            return errorResult(kChangedWhileScanning);
+    }
+    Timeline tl = project->timeline();
+    if (found)
+        tl.hits = *found;
+    EffectInstance* e = findEffect(tl, id);
+    if (!e)
+        return errorResult(QStringLiteral("no effect %1").arg(id));
+    const QString param = str("param");
+    const std::vector<ParamDef> defs = paramDefsFor(e->type);
+    const auto def = std::find_if(defs.begin(), defs.end(), [&](const ParamDef& d) { return d.id == param; });
+    if (def == defs.end() || def->type != ParamType::Number)
+        return errorResult(QStringLiteral("%1 has no number setting \"%2\" (list_effects)").arg(e->type, param));
+    // Event effects: keyframes in event time over the event; the rest over the whole timeline.
+    TimeUs from = 0, to = tl.duration(), origin = 0;
+    std::function<bool(const EffectChain&)> holds = [&](const EffectChain& chain) {
+        for (const EffectInstance& x : chain) {
+            if (x.id == id)
+                return true;
+            for (const RackChain& c : x.chains)
+                if (holds(c.effects))
+                    return true;
+        }
+        return false;
+    };
+    for (const Track& t : tl.tracks)
+        for (const Clip& c : t.clips)
+            if (holds(c.effects)) {
+                from = origin = c.start;
+                to = c.end();
+            }
+    if (!e->params.count(param))
+        e->params[param] = ParamValue{def->def, {}, {}};
+    ParamValue& pv = e->params[param];
+    const double quiet = has("quiet") ? num("quiet") : pv.at(from - origin, def->type), loud = num("loud");
+    if (listen >= 4) {
+        pv.keys = hitKeys(tl.hits.bands[size_t(listen - 4)], from, to, origin, quiet, loud,
+                          us(has("fall") ? std::max(0.01, num("fall")) : 0.25), a.value(QStringLiteral("by_strength")).toBool(true));
+    } else {
+        const TimeUs step = kUsPerSecond / 15;
+        const std::vector<double> env = audioBandEnvelope(*project->snapshot(), from, to, step, BandFollower::Band(listen));
+        pv.keys.clear();
+        for (size_t i = 0; i < env.size(); ++i)
+            pv.addKey(from - origin + TimeUs(i) * step, quiet + (loud - quiet) * env[i]);
+    }
+    const int keys = int(pv.keys.size());
+    apply(tl, QStringLiteral("Follow Audio"));
+    return jsonResult({{QStringLiteral("keyframes"), keys}, {QStringLiteral("from"), sec(from)}, {QStringLiteral("to"), sec(to)}});
 }
 
 QJsonObject McpServer::ToolCall::tool_tempo_map()
@@ -5306,6 +5440,8 @@ QJsonObject McpServer::callTool(const QString& name, const QJsonObject& a)
         {QStringLiteral("remove_markers"), {&ToolCall::tool_remove_markers, false}},
         {QStringLiteral("detect_beats"), {&ToolCall::tool_detect_beats, false}},
         {QStringLiteral("tempo_map"), {&ToolCall::tool_tempo_map, false}},
+        {QStringLiteral("hits"), {&ToolCall::tool_hits, false}},
+        {QStringLiteral("follow_audio"), {&ToolCall::tool_follow_audio, false}},
         {QStringLiteral("get_frame"), {&ToolCall::tool_get_frame, false}},
         {QStringLiteral("transport"), {&ToolCall::tool_transport, false}},
         {QStringLiteral("render"), {&ToolCall::tool_render, false}},

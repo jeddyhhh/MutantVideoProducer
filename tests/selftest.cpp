@@ -52,6 +52,7 @@
 #include "core/Osc.h"
 #include <QtEndian>
 #include "core/BeatMarkers.h"
+#include "core/MusicHits.h"
 #include "core/MotionTracker.h"
 #include "core/Stabilizer.h"
 #include "core/Proxy.h"
@@ -1312,6 +1313,26 @@ int cmdSpeed(const QString& mediaPath, const QString& outDir)
         const QImage filled = comp.render(f, kUsPerSecond, size), fitted = comp.render(fit, kUsPerSecond, size);
         check(qGray(pixelAt(fitted, 0.02, 0.5)) < 5 && qGray(pixelAt(filled, 0.02, 0.5)) > 5,
               QStringLiteral("Fill framing removes pillarbox bars that Fit leaves"));
+        // Crop edges: a quarter off each side leaves the middle half (8:9). Fit shows it at the same size between black
+        // bars; Fill doubles it and the centre is a point of what is left.
+        auto cropped = [&](int mode, double centerX) {
+            return snapWith([=](Clip& c) {
+                c.panCrop[QStringLiteral("cropLeft")].value = 0.25;
+                c.panCrop[QStringLiteral("cropRight")].value = 0.25;
+                c.panCrop[QStringLiteral("mode")].value = mode;
+                c.panCrop[QStringLiteral("centerX")].value = centerX;
+            });
+        };
+        auto near = [](QRgb a, QRgb b) { return std::abs(qRed(a) - qRed(b)) + std::abs(qGreen(a) - qGreen(b)) + std::abs(qBlue(a) - qBlue(b)) < 40; };
+        const QImage cropFit = comp.render(cropped(0, 0.5), kUsPerSecond, size), cropFill = comp.render(cropped(1, 0.5), kUsPerSecond, size),
+                     cropLeftEdge = comp.render(cropped(1, 0.25), kUsPerSecond, size);
+        cropFit.save(QDir(outDir).filePath(QStringLiteral("pancrop_crop_fit.png")));
+        check(qGray(pixelAt(cropFit, 0.1, 0.5)) < 5 && qGray(pixelAt(cropFit, 0.9, 0.5)) < 5 && near(pixelAt(cropFit, 0.3, 0.45), pixelAt(ref, 0.3, 0.45))
+                  && near(pixelAt(cropFit, 0.7, 0.55), pixelAt(ref, 0.7, 0.55)),
+              QStringLiteral("pan/crop crop edges: Fit shows what is left, the cut-away sides black"));
+        check(near(pixelAt(cropFill, 0.6, 0.5), pixelAt(ref, 0.55, 0.5)) && near(pixelAt(cropFill, 0.3, 0.6), pixelAt(ref, 0.4, 0.55))
+                  && near(pixelAt(cropLeftEdge, 0.5, 0.5), pixelAt(ref, 0.375, 0.5)),
+              QStringLiteral("pan/crop crop edges: Fill frames what is left; the centre is a point of it"));
     }
 
     // ---- Audio speed ---------------------------------------------------------------------
@@ -1788,6 +1809,18 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         if (!cpuOnly && gpu->cpuFallbacks() != fallbacks)
             check(false, QStringLiteral("effect %1 fell back to the CPU on the GPU renderer").arg(def.id));
     }
+    { // A PiP with its own picture blurred filling the frame behind it (Behind it: Blurred copy)
+        ProjectSnapshot s = withBackground(baseSnap(main));
+        EffectInstance e = makeEffect(*findEffect(QStringLiteral("pip_shrink_away")), 500);
+        e.params[QStringLiteral("behind")].value = 1;
+        s.timeline.tracks[0].clips[0].effects.push_back(e);
+        compare(QStringLiteral("pip_blurred_behind"), s, kUsPerSecond, 3.0);
+        e.params[QStringLiteral("behind")].value = 0;
+        ProjectSnapshot plain = s;
+        plain.timeline.tracks[0].clips[0].effects.back() = e;
+        check(imageDifference(cpu.render(s, kUsPerSecond, size), cpu.render(plain, kUsPerSecond, size)) > 2.0,
+              QStringLiteral("a PiP's blurred copy behind it covers what is below"));
+    }
 
     // Remove Background on a real person (MVP_TEST_PORTRAIT), each background mode, and its speed at 1080p.
     if (const QString portrait = qEnvironmentVariable("MVP_TEST_PORTRAIT"); !portrait.isEmpty()) {
@@ -2053,6 +2086,23 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         s.timeline.tracks[0].clips[0].panCrop[QStringLiteral("mode")].value = 1;
         s.timeline.tracks[0].clips[0].panCrop[QStringLiteral("zoom")].value = 2.5;
         compare(QStringLiteral("pancrop_fill_zoom"), s, kUsPerSecond, 2.5);
+    }
+    {
+        // Crop edges, turned: the GPU draws the same part as the CPU clips to (on a generated picture too).
+        ProjectSnapshot s = withBackground(baseSnap(main));
+        Clip& c = s.timeline.tracks[0].clips[0];
+        c.panCrop[QStringLiteral("cropLeft")].value = 0.2;
+        c.panCrop[QStringLiteral("cropTop")].value = 0.1;
+        c.panCrop[QStringLiteral("cropBottom")].value = 0.3;
+        c.panCrop[QStringLiteral("rotation")].value = 10;
+        c.panCrop[QStringLiteral("zoom")].value = 0.8;
+        compare(QStringLiteral("pancrop_crop_edges"), s, kUsPerSecond, 3.0);
+        ProjectSnapshot g = withBackground(baseSnap(main));
+        const int at = ops::addTrack(g.timeline, TrackType::Video, 0);
+        ops::insertGenerated(g.timeline, *findGeneratorPreset(QStringLiteral("title")), 0, at, fps);
+        Clip& t = g.timeline.tracks[size_t(at)].clips[0];
+        t.panCrop[QStringLiteral("cropRight")].value = 0.45;
+        compare(QStringLiteral("pancrop_crop_generated"), g, kUsPerSecond, 2.0);
     }
     {
         // A freehand mask: the GPU reads the shape the CPU drew.
@@ -8018,6 +8068,26 @@ int cmdTools(const QString& mediaDir, const QString& outDir)
     check(std::abs(scan.bpm - 120) < 0.5 && scan.beats.size() >= 33 && worst < 0.03,
           QStringLiteral("Detect Beats on a 120 BPM loop placed 2 s in: %1 BPM, %2 beats (the grid carried back to the start), worst %3 ms off")
               .arg(scan.bpm, 0, 'f', 2).arg(scan.beats.size()).arg(worst * 1000, 0, 'f', 1));
+    { // Find Hits on the same loop: a kick on each beat but every 7th, a snare on every other beat, hi-hats twice a beat
+        const MusicHits hits = scanHits(snap, 0, 20 * kUsPerSecond);
+        auto onGrid = [](const std::vector<Hit>& list, double every) { // (beats from 2.5 s; snares on the 2nd: from 3 s)
+            double worst = 0;
+            for (const Hit& h : list) {
+                double e = std::fmod(double(h.time) / 1e6 - (every == 1.0 ? 3.0 : 2.5), every);
+                e = e < 0 ? e + every : e;
+                worst = std::max(worst, std::min(e, every - e));
+            }
+            return worst;
+        };
+        const auto& kicks = hits.bands[MusicHits::Kick];
+        const auto& snares = hits.bands[MusicHits::Snare];
+        const auto& hats = hits.bands[MusicHits::Hats];
+        check(std::abs(int(kicks.size()) - 31) <= 2 && onGrid(kicks, 0.5) < 0.03 && std::abs(int(snares.size()) - 18) <= 2 && onGrid(snares, 1.0) < 0.03
+                  && hats.size() >= 45 && onGrid(hats, 0.25) < 0.03,
+              QStringLiteral("Find Hits on the loop: %1 kicks (31), %2 snares (18), %3 hi-hats (72), worst %4/%5/%6 ms off the grid")
+                  .arg(kicks.size()).arg(snares.size()).arg(hats.size())
+                  .arg(onGrid(kicks, 0.5) * 1000, 0, 'f', 1).arg(onGrid(snares, 1.0) * 1000, 0, 'f', 1).arg(onGrid(hats, 0.25) * 1000, 0, 'f', 1));
+    }
     Timeline tl = snap.timeline;
     tl.nextId = 100;
     const int bars = addBeatMarkers(tl, scan.beats, 4, true, 2 * kUsPerSecond, 20 * kUsPerSecond);

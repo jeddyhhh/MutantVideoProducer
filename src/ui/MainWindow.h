@@ -182,6 +182,7 @@ private:
     void exportFrame(bool toClipboard);
     // Tools: beat markers from the music, splitting on markers, a montage cut to them.
     void detectBeats();
+    void findHits();
     void splitAtMarkers();
     void splitAtSceneChanges(); // the selected video events, where the picture cuts to a new shot
     void autoReframe();         // Pan/Crop that follows the subject, for a tall (9:16) frame

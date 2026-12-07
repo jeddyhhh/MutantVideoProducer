@@ -90,6 +90,7 @@ public:
     void renameMarker(int markerId);
     void removeMarker(int markerId);
     void jumpToMarker(int direction);
+    void jumpToHit(int direction); // the next/previous kick or snare (Tools > Find Hits)
     // I / O: start and end of the loop region (time selection).
     void setInPoint(TimeUs t);
     void setOutPoint(TimeUs t);
@@ -293,6 +294,7 @@ private:
     bool m_autoCrossfade = true;
 
     // Geometry
+    void jumpTo(std::vector<TimeUs> points, int direction, const QString& none, const QString& noMore);
     double timeToX(TimeUs t) const;
     TimeUs xToTime(double x) const;
     int trackHeight(const Track& t) const;

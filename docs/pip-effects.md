@@ -20,6 +20,11 @@ on every beat, a picture shattering and flying back together.
 - **Picture**: *Fill the frame* first cuts a picture of another shape (4:3, upright phone video) to the frame's shape;
   *As it is* keeps it whole.
 - **Leave**: how it goes over the event's last beats: stay, fade, shrink, drop or fly up.
+- **Behind it**: *Blurred copy filling the frame* puts the PiP's own picture behind it, blurred and darkened
+  (**Darken behind**), so a full-frame picture that turns, shrinks or swings never shows black corners or the tracks
+  below. To fill the frame with a picture of another shape *before* any effect, use the event's **Pan/Crop**
+  (Ctrl+Shift+P): **Framing: Fill**, then **Zoom** and **Center** to choose the part kept (and **Crop** to cut away
+  bars or blurred sides first).
 - **Shape**, **Border**, **Size** and **Position** where they make sense; sizes are shares of the frame (1: as big as fits).
 
 They run on the GPU and the CPU alike.

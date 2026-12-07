@@ -30,6 +30,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QCheckBox>
+#include <QProgressDialog>
 #include <QFormLayout>
 #include <QCoreApplication>
 #include <QDir>
@@ -2430,7 +2432,9 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
     dlg.setWindowTitle(tr("Follow Audio: %1").arg(def.name));
     auto* form = new QFormLayout(&dlg);
     auto* band = new QComboBox;
-    band->addItems({tr("Level (everything)"), tr("Bass (kicks, bass lines)"), tr("Mids (snares, voices, guitars)"), tr("Highs (hi-hats, cymbals)")});
+    band->addItems({tr("Level (everything)"), tr("Bass (kicks, bass lines)"), tr("Mids (snares, voices, guitars)"), tr("Highs (hi-hats, cymbals)"),
+                    tr("Kick hits (punch on each kick)"), tr("Snare hits (punch on each snare or clap)"), tr("Hi-hat hits (punch on each hi-hat)")});
+    constexpr int kFirstHits = 4; // (the bands from here are hits: MusicHits)
     auto spin = [&](double v) {
         auto* s = new QDoubleSpinBox;
         s->setRange(def.min, def.max);
@@ -2443,10 +2447,33 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
     const double now = map && map->count(def.id) ? map->at(def.id).at(keyTime(), def.type) : def.def;
     auto* quiet = spin(now);
     auto* loud = spin(std::abs(def.max - now) > std::abs(now - def.min) ? def.max : def.min);
+    auto* fall = new QDoubleSpinBox;
+    fall->setRange(0.02, 4);
+    fall->setDecimals(2);
+    fall->setSingleStep(0.05);
+    fall->setSuffix(tr(" s"));
+    fall->setValue(0.25);
+    fall->setToolTip(tr("How long it takes to fall back after each hit (never past the next hit)"));
+    auto* harder = new QCheckBox(tr("Harder hits go further"));
+    harder->setChecked(true);
     form->addRow(tr("Listen to"), band);
     form->addRow(tr("When quiet"), quiet);
     form->addRow(tr("When loudest"), loud);
-    auto* note = new QLabel(tr("Keyframes follow the sound of the timeline over %1, replacing any there now.")
+    form->addRow(tr("Falls back over"), fall);
+    form->addRow(QString(), harder);
+    auto onBand = [=] {
+        const bool hits = band->currentIndex() >= kFirstHits;
+        if (auto* l = qobject_cast<QLabel*>(form->labelForField(quiet)))
+            l->setText(hits ? tr("Between hits") : tr("When quiet"));
+        if (auto* l = qobject_cast<QLabel*>(form->labelForField(loud)))
+            l->setText(hits ? tr("On a hit") : tr("When loudest"));
+        fall->setEnabled(hits);
+        harder->setEnabled(hits);
+    };
+    connect(band, &QComboBox::currentIndexChanged, &dlg, onBand);
+    onBand();
+    auto* note = new QLabel(tr("Keyframes follow the sound of the timeline over %1, replacing any there now. Hits: the kicks, "
+                               "snares or hi-hats Tools > Find Hits finds (found now if not yet).")
                                 .arg(m_target.kind == FxTarget::Kind::Clip ? tr("the event") : tr("the whole project")));
     note->setWordWrap(true);
     form->addRow(note);
@@ -2464,17 +2491,44 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
             from = c->start;
             to = c->end();
         }
-    const TimeUs step = kUsPerSecond / 15;
-    const std::vector<double> env = audioBandEnvelope(*m_project->snapshot(), from, to, step, BandFollower::Band(band->currentIndex()));
+    const TimeUs origin = m_target.kind == FxTarget::Kind::Clip ? from : 0;
     const double q = quiet->value(), l = loud->value();
+    std::vector<Keyframe> keys;
+    std::optional<MusicHits> found; // (hits found now: kept in the project with the keyframes)
+    if (const int b = band->currentIndex(); b >= kFirstHits) {
+        MusicHits hits = m_project->timeline().hits;
+        if (hits.empty()) {
+            QProgressDialog progress(tr("Listening for kicks, snares and hi-hats..."), tr("Cancel"), 0, 1000, this);
+            progress.setWindowModality(Qt::WindowModal);
+            progress.setMinimumDuration(300);
+            hits = scanHits(*m_project->snapshot(), 0, m_project->timeline().duration(), [&](double p) {
+                progress.setValue(int(p * 1000));
+                QCoreApplication::processEvents();
+                return !progress.wasCanceled();
+            });
+            if (progress.wasCanceled())
+                return;
+            found = hits;
+        }
+        keys = hitKeys(hits.bands[size_t(b - kFirstHits)], from, to, origin, q, l, TimeUs(fall->value() * kUsPerSecond), harder->isChecked());
+    } else {
+        const TimeUs step = kUsPerSecond / 15;
+        const std::vector<double> env = audioBandEnvelope(*m_project->snapshot(), from, to, step, BandFollower::Band(b));
+        for (size_t i = 0; i < env.size(); ++i) {
+            Keyframe k;
+            k.time = from - origin + TimeUs(i) * step;
+            k.value = q + (l - q) * env[i];
+            keys.push_back(k);
+        }
+    }
     editNow([&](Timeline& tl) {
+        if (found)
+            tl.hits = *found;
         ParamMap* m = params(tl, ref);
         if (!m)
             return;
         ParamValue pv = m->count(def.id) ? m->at(def.id) : ParamValue{def.def, {}, {}};
-        pv.keys.clear();
-        for (size_t i = 0; i < env.size(); ++i)
-            pv.addKey(TimeUs(i) * step + (m_target.kind == FxTarget::Kind::Clip ? 0 : from), q + (l - q) * env[i]);
+        pv.keys = keys;
         (*m)[def.id] = pv;
     }, tr("Follow Audio"));
     refreshValues();
@@ -3327,10 +3381,10 @@ void DeviceChainView::scheduleRebuild()
 void DeviceChainView::changeEvent(QEvent* e)
 {
     QWidget::changeEvent(e);
-    if (e->type() == QEvent::PaletteChange) {
+    if (e->type() == QEvent::PaletteChange) { // (a new theme: rebuilt once it's applied, not in the middle of restyling)
         clearKept();
         m_key.clear();
-        rebuild();
+        scheduleRebuild();
     }
 }
 

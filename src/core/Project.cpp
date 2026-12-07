@@ -1328,6 +1328,8 @@ QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool
         root[QStringLiteral("liveSetlist")] = liveSetlistToJson(m_timeline.liveSetlist);
     if (!m_timeline.tempo.empty() || m_timeline.tempo.off)
         root[QStringLiteral("tempo")] = m_timeline.tempo.toJson();
+    if (!m_timeline.hits.empty())
+        root[QStringLiteral("hits")] = m_timeline.hits.toJson();
     if (!(m_timeline.liveSequence == LiveSequence{}))
         root[QStringLiteral("liveSequence")] = liveSequenceToJson(m_timeline.liveSequence);
     root[QStringLiteral("nextId")] = m_timeline.nextId;
@@ -1583,6 +1585,7 @@ bool Project::loadFile(const QString& path, QString* error, QStringList* missing
     timeline.liveScenes = liveScenesFromJson(root[QStringLiteral("liveScenes")].toArray());
     timeline.liveSetlist = liveSetlistFromJson(root[QStringLiteral("liveSetlist")].toArray());
     timeline.tempo = TempoMap::fromJson(root[QStringLiteral("tempo")].toObject());
+    timeline.hits = MusicHits::fromJson(root[QStringLiteral("hits")].toObject());
     timeline.liveSequence = liveSequenceFromJson(root[QStringLiteral("liveSequence")].toObject());
     timeline.nextId = root[QStringLiteral("nextId")].toInt(1);
     repairTimeline(timeline);

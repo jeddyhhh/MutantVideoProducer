@@ -637,6 +637,9 @@ void apply(QApplication& app, const QString& id)
     for (auto role : {QPalette::Text, QPalette::ButtonText, QPalette::WindowText})
         p.setColor(QPalette::Disabled, role, t.faint);
     app.setPalette(p);
+    // Qt repolishes a changed application style sheet widget by widget and again under each ancestor (widgets x depth:
+    // over a minute with a long effect chain in a debug build). Taken away and set new, it polishes each widget once.
+    app.setStyleSheet(QString());
     app.setStyleSheet(css(QStringLiteral(
         "QToolTip { color: #000000; background-color: #ffffe1; border: 1px solid #767676; padding: 3px; }"
         "QSplitter::handle { background: @deep; }"

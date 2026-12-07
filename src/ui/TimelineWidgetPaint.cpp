@@ -984,6 +984,21 @@ void TimelineWidget::paintRuler(QPainter& p)
             p.fillRect(QRectF(x0, kTopH - 3, std::max(1.0, x1 - x0), 3), done ? theme::c().good : theme::c().warn);
     }
 
+    // The music's hits (Tools > Find Hits), rising from the bottom of the ruler, taller the harder: hi-hats dim, snares
+    // cyan, kicks orange.
+    const MusicHits& hits = m_project->timeline().hits;
+    const QColor hitColour[MusicHits::kBands] = {QColor(255, 140, 40), QColor(60, 200, 235), theme::c().dim};
+    const TimeUs h0 = xToTime(kHeaderWidth), h1 = xToTime(W);
+    for (int b = MusicHits::kBands - 1; b >= 0; --b) {
+        const std::vector<::Hit>& list = hits.bands[size_t(b)];
+        p.setPen(hitColour[b]);
+        for (auto it = std::lower_bound(list.begin(), list.end(), h0, [](const ::Hit& h, TimeUs t) { return h.time < t; });
+             it != list.end() && it->time <= h1; ++it) {
+            const double x = std::round(timeToX(it->time)) + 0.5;
+            p.drawLine(QPointF(x, kTopH - 1), QPointF(x, kTopH - 1 - (b == MusicHits::Hats ? 3 : 4 + 8 * it->strength)));
+        }
+    }
+
     // Cursor marker on the ruler.
     const double cx = timeToX(m_cursor);
     p.setBrush(theme::c().cursor);

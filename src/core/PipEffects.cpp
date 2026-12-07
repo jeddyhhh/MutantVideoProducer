@@ -4,6 +4,7 @@
 #include "core/PipEffects.h"
 
 #include "core/EffectHelpers.h"
+#include "core/ImageOps.h"
 #include "core/TempoMap.h"
 
 #include <QPainter>
@@ -131,6 +132,7 @@ void render(QImage& img, const std::vector<Draw>& draws)
     QPainter p(&out);
     p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
     const QBrush texture(img);
+    QBrush blurred; // (made the first time a backdrop asks for it)
     for (const Draw& d : draws) {
         if (d.opacity <= 0.003)
             continue;
@@ -145,10 +147,15 @@ void render(QImage& img, const std::vector<Draw>& draws)
                 p.strokePath(path, pen);
             }
         }
+        if (d.blur > 0 && blurred.style() == Qt::NoBrush) {
+            QImage b = img.copy();
+            imageops::boxBlur(b, int(std::lround(d.blur)), int(std::lround(d.blur)), 3);
+            blurred = QBrush(b);
+        }
         if (d.solid.isValid())
             p.fillPath(path, d.solid);
         else
-            p.fillPath(path, texture);
+            p.fillPath(path, d.blur > 0 ? blurred : texture);
         if (d.shade > 0.003)
             p.fillPath(path, QColor(0, 0, 0, int(255 * std::min(1.0, d.shade))));
     }
@@ -269,6 +276,11 @@ std::vector<ParamDef> pipParams(const Defaults& d, std::vector<ParamDef> own)
     fill.tooltip = QStringLiteral("Fill the frame: a picture of another shape (4:3, upright) is cut to the frame's shape first");
     ps.push_back(fill);
     ps.push_back(num("opacity", "Opacity", 0, 1, 1));
+    ParamDef behind = choice("behind", "Behind it", {QStringLiteral("Nothing"), QStringLiteral("Blurred copy filling the frame")});
+    behind.tooltip = QStringLiteral("What shows round the PiP: what is on the tracks below, or its own picture blurred and darkened "
+                                    "filling the frame (no black corners when a full-frame PiP turns or shrinks)");
+    ps.push_back(behind);
+    ps.push_back(num("behindDim", "Darken behind", 0, 1, 0.35));
     if (d.has & HasStagger) {
         ParamDef st = num("stagger", "Wait per slot", 0, 16, d.stagger, 2, " beats");
         st.tooltip = QStringLiteral("Each slot starts this much later than the one before");
@@ -401,6 +413,15 @@ bool pip::draws(const QString& type, QSize frame, const Params& p, const RenderC
     const Pip q = makePip(frame, p, ctx);
     out = it->second(q);
     leave(q, out);
+    if (q.pick("behind") == 1 && !out.empty()) { // its own picture, blurred and darkened, filling the frame behind it
+        const double s = std::max(q.W / q.src.width(), q.H / q.src.height()) * 1.04;
+        Draw d = q.draw(place(q.src, q.at(0, 0), s, 0));
+        d.outline = rect(q.src);
+        d.border = 0;
+        d.shade = q.num("behindDim");
+        d.blur = 0.02 * q.W;
+        out.insert(out.begin(), d);
+    }
     return true;
 }
 

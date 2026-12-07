@@ -167,7 +167,7 @@ Changes an event: where it starts, how long it is, where in its file it starts, 
 | `muted` | boolean | Mute |
 | `name` | string | Label |
 | `optical_flow` | boolean | Video slow motion: make in-between frames by following the motion (the smoothest; slower to preview and render) |
-| `pan_crop` | object | Event Pan/Crop settings (mode Fit/Fill/Stretch, centerX, centerY, zoom, rotation, flipH, flipV), values or {keyframes: [[seconds from the event's start, value, curve?], ...]} |
+| `pan_crop` | object | Event Pan/Crop settings (cropLeft, cropRight, cropTop, cropBottom: 0-0.49 of the picture cut away first; mode Fit/Fill/Stretch of what is left; centerX, centerY: a point of it; zoom, rotation, flipH, flipV), values or {keyframes: [[seconds from the event's start, value, curve?], ...]} |
 | `params` | object | A generated event's settings (as add_text params) |
 | `ramp` | `speed_up` / `slow_down` / `slow_middle` / `fast_middle` / `freeze_middle` / `none` | A speed ramp preset (its grouped sound follows); none removes the ramp |
 | `reverse` | boolean | Play the source span backwards |
@@ -918,6 +918,32 @@ The Live output as it is now (with effects and overlays), as an image.
 | `width` | integer | 160-1920 (default 640) |
 
 ## Other
+
+### follow_audio
+
+Makes a number setting of an effect follow the music (keyframes replacing any there, over the event for event effects, else the whole timeline): level/bass/mids/highs follow how loud that part is; kick/snare/hats punch it to loud on each hit and fall back to quiet (finds the hits first if not found yet). One undo step.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `by_strength` | boolean | Hits: harder hits go further (default true) |
+| `effect_id` (required) | integer | The effect (get_project) |
+| `fall` | number | Hits: seconds to fall back after each hit (default 0.25; never past the next hit) |
+| `listen` (required) | `level` / `bass` / `mids` / `highs` / `kick` / `snare` / `hats` | What to follow |
+| `loud` (required) | number | The value when loudest / on a hit |
+| `param` (required) | string | The setting's id (list_effects), a number setting |
+| `quiet` | number | The value when quiet / between hits (default: its value now) |
+
+### hits
+
+The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits (0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. find: listen to the whole timeline (replaces any found before); get: the hits from..to; clear: forget them.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `action` (required) | `find` / `get` / `clear` | What |
+| `band` | `kick` / `snare` / `hats` | get: one band (default: all three) |
+| `from` | number | get: seconds (default 0) |
+| `min_strength` | number | get: only hits at least this hard, 0-1 (default 0) |
+| `to` | number | get: seconds (default: the end) |
 
 ### tempo_map
 

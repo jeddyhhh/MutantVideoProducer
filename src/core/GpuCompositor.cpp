@@ -1465,6 +1465,17 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         draw(*progTex, dst, xform, texSize, uv, blend);
     }
 
+    // Draws only `part` of texture `tex` (in its texSize pixels) where xform puts it: what Pan/Crop's crop edges leave.
+    void drawPart(const Target& dst, GLuint tex, QSizeF texSize, const QTransform& xform, double opacity, const QRectF& part)
+    {
+        if (part.topLeft() == QPointF(0, 0) && part.size() == texSize) {
+            drawTexture(dst, tex, texSize, xform, opacity);
+            return;
+        }
+        drawTexture(dst, tex, part.size(), QTransform::fromTranslate(part.x(), part.y()) * xform, opacity,
+                    QRectF(part.x() / texSize.width(), part.y() / texSize.height(), part.width() / texSize.width(), part.height() / texSize.height()));
+    }
+
     void drawLayer(const Target& dst, const Target& src, double opacity)
     {
         drawTexture(dst, src.tex, QSizeF(src.w, src.h), QTransform(), opacity);
@@ -1872,8 +1883,9 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 layer = compose(child, clip.sourceTimeAt(t), QSize(dst.w, dst.h), true);
                 evict();
             }
-            const QTransform xf = panCropTransform(resolveParams(panCropParams(), clip.panCrop, t - clip.start), QSizeF(dst.w,dst.h), QSizeF(dst.w,dst.h));
-            drawTexture(dst, layer->tex, QSizeF(dst.w,dst.h), xf, opacity);
+            const Params pc = resolveParams(panCropParams(), clip.panCrop, t - clip.start);
+            const QTransform xf = panCropTransform(pc, QSizeF(dst.w,dst.h), QSizeF(dst.w,dst.h));
+            drawPart(dst, layer->tex, QSizeF(dst.w,dst.h), xf, opacity, panCropRect(pc, QSizeF(dst.w,dst.h)));
             return QRectF(0,0,dst.w,dst.h);
         }
         if (clip.isGenerated())
@@ -1956,8 +1968,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         const double scale = std::sqrt(std::abs(full.determinant()));
         if (scale < 0.7)
             ensureMipmaps(*picture);
-        drawTexture(dst, picture->tex, QSizeF(picture->w, picture->h), full, opacity);
-        return full.mapRect(QRectF(0, 0, picture->w, picture->h)).intersected(QRectF(0, 0, dst.w, dst.h));
+        // The crop edges (display coordinates) as a part of the texture (rotation metadata turns by quarters: still a rectangle).
+        QRectF part(0, 0, picture->w, picture->h);
+        if (panCropCrops(pc))
+            part = (m * r).inverted().mapRect(panCropRect(pc, disp)).intersected(part);
+        drawPart(dst, picture->tex, QSizeF(picture->w, picture->h), full, opacity, part);
+        return full.mapRect(part).intersected(QRectF(0, 0, dst.w, dst.h));
     }
 
     // Paints a generator with its GPU paint path into `target` (`size` logical pixels, painted `paintScale` times as
@@ -2063,9 +2079,13 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             cache.valid = !animating;
         }
         QTransform xf;
-        if (!isDefaultPanCrop(clip.panCrop))
-            xf = panCropTransform(resolveParams(panCropParams(), clip.panCrop, ctx.time), QSizeF(dst.w, dst.h), QSizeF(dst.w, dst.h));
-        drawTexture(dst, cache.target.tex, QSizeF(dst.w, dst.h), xf, opacity);
+        QRectF part(0, 0, dst.w, dst.h);
+        if (!isDefaultPanCrop(clip.panCrop)) {
+            const Params pc = resolveParams(panCropParams(), clip.panCrop, ctx.time);
+            xf = panCropTransform(pc, QSizeF(dst.w, dst.h), QSizeF(dst.w, dst.h));
+            part = panCropRect(pc, QSizeF(dst.w, dst.h));
+        }
+        drawPart(dst, cache.target.tex, QSizeF(dst.w, dst.h), xf, opacity, part);
         return QRectF(0, 0, dst.w, dst.h);
     }
 
@@ -4524,6 +4544,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             const double a = c.alphaF();
             return QVector4D(float(c.redF() * a), float(c.greenF() * a), float(c.blueF() * a), float(a));
         };
+        Layer blurred; // (the backdrop's picture: made the first time one asks for it)
         progPip->bind();
         for (const pip::Draw& d : draws) {
             const pip::Outline& o = d.outline;
@@ -4536,7 +4557,13 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             const QRectF box = o.bounds().adjusted(-pad, -pad, pad, pad); // (the quad drawn: the outline, its border, a pixel)
             if (box.isEmpty())
                 continue;
-            bindTexture(0, layer->tex);
+            if (d.blur > 0 && !blurred) {
+                blurred = acquire(size, false);
+                drawLayerReplace(*blurred, *layer);
+                blur(blurred, d.blur, d.blur);
+                progPip->bind();
+            }
+            bindTexture(0, d.blur > 0 ? blurred->tex : layer->tex);
             progPip->setUniformValue("uTex", 0);
             progPip->setUniformValue("uTexSize", QVector2D(float(tex.width()), float(tex.height())));
             progPip->setUniformValue("uOpacity", float(std::min(1.0, d.opacity)));

@@ -135,6 +135,7 @@ add_library(mvp_core STATIC
     src/core/CompositeSignal.h   src/core/CompositeSignal.cpp
     src/core/LiveSequence.h      src/core/LiveSequence.cpp
     src/core/BeatMarkers.h       src/core/BeatMarkers.cpp
+    src/core/MusicHits.h         src/core/MusicHits.cpp
     src/core/EffectMask.h        src/core/EffectMask.cpp
     src/core/Stabilizer.h        src/core/Stabilizer.cpp
     src/core/Proxy.h             src/core/Proxy.cpp

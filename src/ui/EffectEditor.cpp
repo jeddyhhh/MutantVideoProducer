@@ -302,6 +302,9 @@ QSizeF EffectEditor::panCropScale() const
         if (auto m = m_project->mediaItem(c->mediaId))
             if (const VideoStreamInfo* vs = m->info.videoStream(c->streamIndex))
                 src = QSizeF(vs->displaySize());
+    // (the framing and the centre work on what the crop edges leave)
+    auto edge = [&](const char* id) { return std::clamp(paramNow(QLatin1String(id)), 0.0, 0.49); };
+    src = QSizeF(src.width() * (1 - edge("cropLeft") - edge("cropRight")), src.height() * (1 - edge("cropTop") - edge("cropBottom")));
     const int mode = int(paramNow(QStringLiteral("mode")));
     double sx = ps.width / std::max(1.0, src.width()), sy = ps.height / std::max(1.0, src.height());
     if (mode == 0)

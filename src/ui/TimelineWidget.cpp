@@ -818,6 +818,20 @@ void TimelineWidget::jumpToMarker(int direction)
         if (m.isRegion())
             points.push_back(m.end());
     }
+    jumpTo(points, direction, tr("No markers yet: press M to add one at the cursor."), tr("No more markers that way."));
+}
+
+void TimelineWidget::jumpToHit(int direction)
+{
+    std::vector<TimeUs> points;
+    for (int b : {MusicHits::Kick, MusicHits::Snare})
+        for (const ::Hit& h : m_project->timeline().hits.bands[size_t(b)])
+            points.push_back(h.time);
+    jumpTo(points, direction, tr("No hits yet: Tools > Find Hits finds the kicks and snares."), tr("No more hits that way."));
+}
+
+void TimelineWidget::jumpTo(std::vector<TimeUs> points, int direction, const QString& none, const QString& noMore)
+{
     std::sort(points.begin(), points.end());
     std::optional<TimeUs> target;
     if (direction > 0) {
@@ -827,7 +841,7 @@ void TimelineWidget::jumpToMarker(int direction)
         target = *std::prev(it);
     }
     if (!target) {
-        emit message(points.empty() ? tr("No markers yet: press M to add one at the cursor.") : tr("No more markers that way."));
+        emit message(points.empty() ? none : noMore);
         return;
     }
     setCursorTime(*target);
@@ -1287,6 +1301,9 @@ void TimelineWidget::buildSnapPoints(const std::set<int>& exclude, int excludeMa
                 m_snapPoints.push_back(c.start);
                 m_snapPoints.push_back(c.end());
             }
+    for (int b : {MusicHits::Kick, MusicHits::Snare}) // (cut on the hits; not the hi-hats, too many to snap past)
+        for (const ::Hit& h : m_project->timeline().hits.bands[size_t(b)])
+            m_snapPoints.push_back(h.time);
 }
 
 std::optional<TimeUs> TimelineWidget::snapTo(TimeUs t) const

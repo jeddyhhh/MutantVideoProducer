@@ -2,6 +2,25 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.2.6 (2026-12-07)
+
+### Added
+
+- **Find Hits** (Tools > Find Hits): every kick, snare and hi-hat in the music, with how hard it hits. They show along
+  the bottom of the ruler, events snap to the kicks and snares, and Shift+[ / Shift+] jump the cursor between them.
+  Saved with the project.
+- **Follow Audio on the drums**: a setting can punch on each kick, snare or hi-hat and fall back over a time you set,
+  harder hits going further. AI control gets `hits` and `follow_audio`.
+- **Pan/Crop crop edges**: cut bars, blurred sides or a watermark off an event's picture before it is framed; Fit and
+  Fill then frame what is left. Keyframable, and in AI control's `pan_crop`.
+- **PiP: Behind it**: a PiP's own picture, blurred and darkened, can fill the frame behind it, so a full-frame
+  picture that turns or shrinks never shows black corners.
+
+### Fixed
+
+- **Switching themes is quick again**: the app's style sheet was applied over the old one widget by widget, which took
+  seconds with many panels open.
+
 ## 1.2.5 (2026-12-06)
 
 ### Added

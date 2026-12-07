@@ -831,6 +831,18 @@ void MainWindow::createActions()
             m_timeline->jumpToMarker(1);
         }
     }));
+    view->addAction(act(tr("Previous Hit (kick or snare)"), QKeySequence(QStringLiteral("Shift+[")), [this] {
+        if (editorActive()) {
+            stopPlayback(false);
+            m_timeline->jumpToHit(-1);
+        }
+    }));
+    view->addAction(act(tr("Next Hit (kick or snare)"), QKeySequence(QStringLiteral("Shift+]")), [this] {
+        if (editorActive()) {
+            stopPlayback(false);
+            m_timeline->jumpToHit(1);
+        }
+    }));
     heading(view, tr("Shuttle"));
     view->addAction(act(tr("Shuttle Backward (press again: faster)"), QKeySequence(Qt::Key_J), [this] { shuttle(-1); }));
     view->addAction(act(tr("Pause"), QKeySequence(Qt::Key_K), [this] { shuttle(0); }));
@@ -976,6 +988,17 @@ void MainWindow::createActions()
     tools->addAction(act(tr("Detect &Beats (Markers)..."), QKeySequence(QStringLiteral("Ctrl+B")), [this] {
         if (editorActive())
             detectBeats();
+    }));
+    tools->addAction(act(tr("Find &Hits (Kick, Snare, Hi-Hat)"), QKeySequence(), [this] {
+        if (editorActive())
+            findHits();
+    }));
+    tools->addAction(act(tr("Clear Hits"), QKeySequence(), [this] {
+        if (editorActive() && !m_project->timeline().hits.empty()) {
+            Timeline tl = m_project->timeline();
+            tl.hits = {};
+            m_project->applyEdit(tl, tr("Clear Hits"));
+        }
     }));
     tools->addAction(act(tr("Make Beat &Montage..."), QKeySequence(), [this] {
         if (editorActive())

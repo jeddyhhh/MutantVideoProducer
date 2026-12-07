@@ -34,6 +34,7 @@ struct Draw {
     QColor borderColor = Qt::white;
     double shade = 0;       // darkened by this much (a face turned away)
     QColor solid;           // valid: filled with this colour, not the picture (a rope)
+    double blur = 0;        // > 0: the picture blurred this much (frame pixels), for the backdrop behind a PiP
 };
 
 // The copies PiP effect `type` draws at one frame of size `frame` (the picture where ctx.contentRect says). False: not a PiP

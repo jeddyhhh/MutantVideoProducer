@@ -3,6 +3,7 @@
 #include "core/Effects.h"
 #include "core/Generators.h"
 #include "core/KeyframeOps.h"
+#include "core/MusicHits.h"
 #include "core/Project.h"
 #include "core/TempoMap.h"
 #include "core/TimelineOps.h"
@@ -356,6 +357,26 @@ int main(int argc, char** argv)
         check(followed && moved.tracks[0].clips[0].start == S,
               "clips follow the tempo: halved, a shot keeps its beats (twice as far, twice as long), a short file ends with itself, "
               "markers and automation follow, a locked track stays; moving bar 1 moves nothing");
+    }
+
+    // ---- Hits in the music (Tools > Find Hits) and Follow Audio punching on them ----
+    {
+        const TimeUs step = 10000; // (10 ms a value)
+        std::vector<float> flux(300, 1.0f); // 3 s of steady music, a hard hit at 0.5 s, a soft one at 1.5 s, two close at 2.5 s
+        flux[50] = 20, flux[150] = 8, flux[250] = 20, flux[253] = 18;
+        const std::vector<Hit> hits = pickHits(flux, 0, step, 90000);
+        check(hits.size() == 3 && hits[0].time == 500000 && hits[1].time == 1500000 && hits[2].time == 2500000
+                  && hits[1].strength < hits[0].strength && hits[0].strength == 1.0f,
+              "hits: peaks standing out from the music, the soft one less hard, one of two too close together");
+        MusicHits mh;
+        mh.bands[MusicHits::Kick] = hits;
+        check(MusicHits::fromJson(mh.toJson()).bands[MusicHits::Kick].size() == 3 && MusicHits::fromJson(mh.toJson()).bands[MusicHits::Kick][1].time == 1500000,
+              "hits are saved and read back");
+        // An event from 1 s to 3 s: keys in event time, rest 1, a hit 3, falling back over 0.2 s.
+        const std::vector<Keyframe> k = hitKeys(hits, S, 3 * S, S, 1, 3, 200000, true);
+        const bool shape = k.size() == 5 && k[0].time == 0 && k[0].value == 1 && k[1].time == 500000 && k[1].value > 1 && k[1].value < 3
+                           && k[2].time == 700000 && k[2].value == 1 && k[3].time == 1500000 && std::abs(k[3].value - 3) < 1e-6;
+        check(shape, "Follow Audio on hits: rest, a punch on each hit (softer hits less), back to rest after the fall, event time");
     }
 
     QTextStream(stdout) << (failures ? "FAIL" : "DONE") << "  keyframes: " << failures << " failure(s)" << Qt::endl;

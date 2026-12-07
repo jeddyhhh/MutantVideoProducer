@@ -260,6 +260,11 @@ Mutant Video Producer writes keyframes from how loud the timeline is: everything
 The setting goes between a quiet value and a loud value, over the event (or over the whole project
 for track and output effects).
 
+Or have it punch on the drums: **Kick hits**, **Snare hits** or **Hi-hat hits** jump the setting to its **On a hit**
+value on every hit and fall back to **Between hits** over **Falls back over** seconds (never past the next hit). With
+**Harder hits go further**, a soft hit moves it less. The hits are the ones [Find Hits](audio.md#find-hits) found; if
+it hasn't been run, Follow Audio runs it first. A zoom, a shake, a glow or a PiP's size on the kick is the classic.
+
 On the Live tab the same right-click offers **Modulate...** (see [Live](live.md#modulation)).
 
 ## The Properties tab and handles on the preview
@@ -287,6 +292,9 @@ Each drag is one undo step, and a keyframed setting gets a keyframe at the curso
 **Event Pan/Crop** (**Ctrl+Shift+P**, or the framing button next to an event's `fx` badge) frames the picture:
 
 - Drag the rectangle over the source picture to pan. Drag a corner, or scroll, to zoom.
+- **Crop** left, right, top and bottom: cut away bars, blurred sides or a watermark first (shares of the picture,
+  0 to 0.49). Fit, Fill, the centre and the zoom then work on what is left, so a phone video between blurred sides
+  cropped to the phone picture fits the frame whole. The cut-away part is darkened in the framing view.
 - **Fit**, **Fill** or **Stretch** framing, rotation and flips.
 - Keyframe the zoom and centre for Ken Burns moves.
 - On the preview: drag the picture to pan, scroll to zoom.

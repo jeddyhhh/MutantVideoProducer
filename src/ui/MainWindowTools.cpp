@@ -242,6 +242,36 @@ void MainWindow::detectBeats()
     statusBar()->showMessage(tr("%1 beat markers at %2 BPM (%3 beats found)").arg(n).arg(scan.bpm, 0, 'f', 2).arg(scan.beats.size()), 8000);
 }
 
+void MainWindow::findHits()
+{
+    stopPlayback(false);
+    const TimeUs to = m_project->timeline().duration();
+    if (to < kUsPerSecond) {
+        QMessageBox::information(this, tr("Find Hits"), tr("There is no music on the timeline to listen to."));
+        return;
+    }
+    QProgressDialog progress(tr("Listening for kicks, snares and hi-hats..."), tr("Cancel"), 0, 1000, this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(300);
+    const MusicHits hits = scanHits(*m_project->snapshot(), 0, to, [&](double p) {
+        progress.setValue(int(p * 1000));
+        QCoreApplication::processEvents();
+        return !progress.wasCanceled();
+    });
+    progress.close();
+    if (progress.wasCanceled())
+        return;
+    Timeline tl = m_project->timeline();
+    tl.hits = hits;
+    m_project->applyEdit(tl, tr("Find Hits"));
+    statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats: on the ruler; events snap to the kicks and snares, Shift+[ and "
+                                "Shift+] jump between them, Follow Audio can punch a setting on them")
+                                 .arg(hits.bands[MusicHits::Kick].size())
+                                 .arg(hits.bands[MusicHits::Snare].size())
+                                 .arg(hits.bands[MusicHits::Hats].size()),
+                             10000);
+}
+
 void MainWindow::splitAtMarkers()
 {
     if (m_timeline->selection().empty()) {

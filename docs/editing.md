@@ -348,6 +348,7 @@ Renders (Render As, the queue) don't use these frames: they always render at ful
 | Ctrl+← / Ctrl+→ | Previous / next edit point. |
 | Home / End | Start / end. |
 | [ / ] | Previous / next marker. |
+| Shift+[ / Shift+] | Previous / next hit (kick or snare; Tools > Find Hits). |
 | ↑ / ↓, the mouse wheel over the time ruler, or drag up / down on it | Zoom in / out. |
 | Mouse wheel | Scroll the tracks up and down. |
 | Ctrl+0 | Zoom to fit. |
