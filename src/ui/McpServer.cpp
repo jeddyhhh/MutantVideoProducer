@@ -1114,12 +1114,15 @@ QJsonArray McpServer::toolList()
     t.append(tool("hits",
                   "The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits "
                   "(0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. "
-                  "find: listen to the whole timeline (replaces any found before); get: the hits from..to; clear: forget them.",
+                  "find: listen to the whole timeline (replaces any found before); get: the hits from..to as used (on_beat: moved "
+                  "onto the tempo map's 16ths or triplets where they're within 35 ms); clear: forget them.",
                   {{QStringLiteral("action"), enumProp({QStringLiteral("find"), QStringLiteral("get"), QStringLiteral("clear")}, "What")},
                    {QStringLiteral("band"), enumProp({QStringLiteral("kick"), QStringLiteral("snare"), QStringLiteral("hats")}, "get: one band (default: all three)")},
                    {QStringLiteral("from"), prop("number", "get: seconds (default 0)")},
                    {QStringLiteral("to"), prop("number", "get: seconds (default: the end)")},
-                   {QStringLiteral("min_strength"), prop("number", "get: only hits at least this hard, 0-1 (default 0)")}},
+                   {QStringLiteral("min_strength"), prop("number", "get: only hits at least this hard, 0-1 (default 0)")},
+                   {QStringLiteral("on_beat"), prop("boolean", "find/get: put the hits on the tempo map's grid (Hits on the Beat; "
+                                                                "default: on, kept as set)")}},
                   {QStringLiteral("action")}));
     t.append(tool("follow_audio",
                   "Makes a number setting of an effect follow the music (keyframes replacing any there, over the event for event "
@@ -2996,7 +2999,9 @@ QJsonObject McpServer::ToolCall::tool_hits()
         if (hits.empty())
             return errorResult(QStringLiteral("no hits found (is there music on the timeline?)"));
         Timeline tl = project->timeline();
+        const bool onBeat = has("on_beat") ? a.value(QStringLiteral("on_beat")).toBool() : tl.hits.onBeat;
         tl.hits = hits;
+        tl.hits.onBeat = onBeat;
         apply(tl, QStringLiteral("Find Hits"));
     } else if (action == QLatin1String("clear")) {
         Timeline tl = project->timeline();
@@ -3005,8 +3010,12 @@ QJsonObject McpServer::ToolCall::tool_hits()
         return jsonResult({{QStringLiteral("cleared"), true}});
     } else if (action != QLatin1String("get")) {
         return errorResult(QStringLiteral("action: find, get or clear"));
+    } else if (has("on_beat") && a.value(QStringLiteral("on_beat")).toBool() != project->timeline().hits.onBeat) {
+        Timeline tl = project->timeline();
+        tl.hits.onBeat = !tl.hits.onBeat;
+        apply(tl, tl.hits.onBeat ? QStringLiteral("Hits on the Beat") : QStringLiteral("Hits as Heard"));
     }
-    const MusicHits& hits = project->timeline().hits;
+    const MusicHits hits = hitsInUse(project->timeline().hits, project->timeline().tempo);
     const TimeUs from = has("from") ? us(num("from")) : 0, to = has("to") ? us(num("to")) : std::numeric_limits<TimeUs>::max();
     const double least = num("min_strength");
     QJsonObject out;
@@ -3025,6 +3034,7 @@ QJsonObject McpServer::ToolCall::tool_hits()
     }
     if (action == QLatin1String("get"))
         out[QStringLiteral("format")] = QStringLiteral("[seconds, strength 0-1]");
+    out[QStringLiteral("on_beat")] = project->timeline().hits.onBeat && project->timeline().tempo.active();
     return jsonResult(out);
 }
 
@@ -3077,7 +3087,7 @@ QJsonObject McpServer::ToolCall::tool_follow_audio()
     ParamValue& pv = e->params[param];
     const double quiet = has("quiet") ? num("quiet") : pv.at(from - origin, def->type), loud = num("loud");
     if (listen >= 4) {
-        pv.keys = hitKeys(tl.hits.bands[size_t(listen - 4)], from, to, origin, quiet, loud,
+        pv.keys = hitKeys(hitsInUse(tl.hits, tl.tempo).bands[size_t(listen - 4)], from, to, origin, quiet, loud,
                           us(has("fall") ? std::max(0.01, num("fall")) : 0.25), a.value(QStringLiteral("by_strength")).toBool(true));
     } else {
         const TimeUs step = kUsPerSecond / 15;

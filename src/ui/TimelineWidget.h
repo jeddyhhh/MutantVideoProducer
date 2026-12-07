@@ -90,7 +90,8 @@ public:
     void renameMarker(int markerId);
     void removeMarker(int markerId);
     void jumpToMarker(int direction);
-    void jumpToHit(int direction); // the next/previous kick or snare (Tools > Find Hits)
+    void jumpToHit(int direction);
+    void setHitsOnBeat(bool on); // the hits on the tempo map's grid (MusicHits::onBeat), one undo step // the next/previous kick or snare (Tools > Find Hits)
     // I / O: start and end of the loop region (time selection).
     void setInPoint(TimeUs t);
     void setOutPoint(TimeUs t);
@@ -198,6 +199,7 @@ signals:
     void cursorMoved(TimeUs t);
     void cursorSet(TimeUs t); // the cursor put somewhere by the program (setCursorTime: a seek, a marker...), to follow it
     void beatsRequested(); // right-click > Detect Beats
+    void hitsRequested(); // right-click > Find Hits (the ruler, or an audio event's Audio menu)
     void tempoFromEventRequested(int clipId); // right-click > Audio > Tempo From This Music
     void stabilizeRequested(int clipId);
     void matchColourRequested();

@@ -8087,6 +8087,34 @@ int cmdTools(const QString& mediaDir, const QString& outDir)
               QStringLiteral("Find Hits on the loop: %1 kicks (31), %2 snares (18), %3 hi-hats (72), worst %4/%5/%6 ms off the grid")
                   .arg(kicks.size()).arg(snares.size()).arg(hats.size())
                   .arg(onGrid(kicks, 0.5) * 1000, 0, 'f', 1).arg(onGrid(snares, 1.0) * 1000, 0, 'f', 1).arg(onGrid(hats, 0.25) * 1000, 0, 'f', 1));
+        // The hits stay while the sound stays where it was; moving the music clears them (and undo brings them back).
+        Project proj;
+        Timeline t = snap.timeline;
+        t.hits = hits;
+        proj.applyEdit(t, QStringLiteral("Find Hits"));
+        t.tracks.back().clips.front().gain = 0.5f;
+        proj.applyEdit(t, QStringLiteral("Quieter"));
+        const bool keptQuieter = !proj.timeline().hits.empty();
+        t.tracks.back().clips.front().start += kUsPerSecond / 3;
+        proj.applyEdit(t, QStringLiteral("Move"));
+        const bool clearedMoved = proj.timeline().hits.empty();
+        proj.undoStack()->undo();
+        check(keptQuieter && clearedMoved && !proj.timeline().hits.empty(),
+              QStringLiteral("Find Hits: a level change keeps the hits, moving the music clears them, undo brings them back"));
+        // Hits on the Beat: at 120 BPM (16ths 125 ms apart, triplet 16ths 83.3 ms) a hit near a 16th goes onto it, one near a
+        // triplet onto that, one between stays; two landing together keep the harder; off, or with no tempo map, as heard.
+        MusicHits heard;
+        heard.bands[MusicHits::Kick] = {{510000, 0.5f}, {545000, 1}, {838000, 1}, {998000, 0.4f}, {1005000, 0.9f}};
+        TempoMap map;
+        map.points = {TempoPoint{0, 120}};
+        const std::vector<Hit> used = hitsInUse(heard, map).bands[MusicHits::Kick];
+        const std::vector<Hit> want{{500000, 0.5f}, {545000, 1}, {833333, 1}, {1000000, 0.9f}};
+        MusicHits off = heard;
+        off.onBeat = false;
+        const bool asHeard = hitsInUse(off, map) == off && hitsInUse(heard, TempoMap{}) == heard;
+        const bool saved = !MusicHits::fromJson(off.toJson()).onBeat && MusicHits::fromJson(heard.toJson()).onBeat;
+        check(used == want && asHeard && saved, QStringLiteral("Hits on the Beat: onto 16ths and triplets within 35 ms, the rest as heard (%1 hits); "
+                                                               "off or without a tempo map, as heard; the switch is saved").arg(used.size()));
     }
     Timeline tl = snap.timeline;
     tl.nextId = 100;

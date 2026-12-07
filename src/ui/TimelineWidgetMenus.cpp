@@ -253,6 +253,19 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
         menu.addAction(tr("Clear Time Selection"), this, [this] { setRegion(0, 0); })->setEnabled(hasRegion());
     } else if (p.x() >= kHeaderWidth && p.y() >= kRegionBarH && p.y() < kRulerTop) {
         markerMenu(menu, p);
+    } else if (overRuler(p)) {
+        // The ruler, where the hits show.
+        menu.addAction(tr("Find Hits (Kick, Snare, Hi-Hat)"), this, [this] { emit hitsRequested(); });
+        menu.addAction(tr("Clear Hits"), this, [this] {
+            Timeline tl = m_project->timeline();
+            tl.hits = {};
+            m_project->applyEdit(tl, tr("Clear Hits"));
+        })->setEnabled(!m_project->timeline().hits.empty());
+        QAction* onBeat = menu.addAction(tr("Hits on the Beat"), this, [this](bool on) { setHitsOnBeat(on); });
+        onBeat->setCheckable(true);
+        onBeat->setChecked(m_project->timeline().hits.onBeat);
+        onBeat->setEnabled(!m_project->timeline().hits.empty() && m_project->timeline().tempo.active());
+        onBeat->setToolTip(tr("Hits within 35 ms of the tempo map's 16ths or triplets sit exactly on them; off: where they were heard"));
     } else if (const EnvHit eh = p.y() >= kTopH ? envelopeHit(p) : EnvHit{}; eh.track >= 0) {
         envelopeMenu(menu, eh);
     } else if (p.y() >= kTopH) {
@@ -369,6 +382,7 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                     ->setToolTip(tr("The project's tempo map from this event's beat: bar 1 on its first beat, a new tempo wherever "
                                     "it speeds up or slows down"));
                 tools->addAction(tr("Detect Beats (Markers)..."), this, [this] { emit beatsRequested(); });
+                tools->addAction(tr("Find Hits (Kick, Snare, Hi-Hat)"), this, [this] { emit hitsRequested(); });
                 tools->addAction(tr("Spectrogram..."), this, [this, cid] { emit spectrogramRequested(cid); })
                     ->setToolTip(tr("The event's sound as a picture: hum shows as flat lines, clicks as thin upright ones"));
                 tools->addAction(tr("Separate Stems..."), this, [this, cid] { emit stemsRequested(cid); })

@@ -186,8 +186,9 @@ void MainWindow::autoCaptions()
     progress.setMinimumDuration(0);
     int added = 0;
     if (!captionTimeline(path, options, from, to, style->currentIndex() == 1, &progress, &added, &error)) {
+        const bool stopped = progress.wasCanceled(); // (before close(), which marks it cancelled)
         progress.close();
-        if (!progress.wasCanceled())
+        if (!stopped)
             QMessageBox::warning(this, tr("Auto Captions"), error);
         return;
     }

@@ -3,6 +3,7 @@
 #include "core/AudioMixer.h"
 #include "core/Fft.h"
 #include "core/Project.h"
+#include "core/TempoMap.h"
 
 #include <QJsonArray>
 #include <QObject>
@@ -41,12 +42,15 @@ QJsonObject MusicHits::toJson() const
         if (!list.isEmpty())
             o[hitBandId(b)] = list;
     }
+    if (!onBeat)
+        o[QStringLiteral("onBeat")] = false;
     return o;
 }
 
 MusicHits MusicHits::fromJson(const QJsonObject& o)
 {
     MusicHits h;
+    h.onBeat = o[QStringLiteral("onBeat")].toBool(true);
     for (int b = 0; b < kBands; ++b) {
         for (const auto& v : o[hitBandId(b)].toArray()) {
             const QJsonArray a = v.toArray();
@@ -56,6 +60,35 @@ MusicHits MusicHits::fromJson(const QJsonObject& o)
         std::sort(h.bands[size_t(b)].begin(), h.bands[size_t(b)].end(), [](const Hit& x, const Hit& y) { return x.time < y.time; });
     }
     return h;
+}
+
+MusicHits hitsInUse(const MusicHits& hits, const TempoMap& tempo)
+{
+    if (!hits.onBeat || !tempo.active())
+        return hits;
+    MusicHits out = hits;
+    for (auto& list : out.bands) {
+        for (Hit& h : list) {
+            const double beat = tempo.beatAt(h.time);
+            for (int per : {4, 6}) { // (straight 16ths first, then the triplet ones: sixths of a beat, the 8th triplets among them)
+                const double q = std::round(beat * per) / per;
+                const TimeUs grid = tempo.timeAtBeat(q), step = std::abs(tempo.timeAtBeat(q + 1.0 / per) - grid);
+                if (std::abs(grid - h.time) <= std::min<TimeUs>(35000, step / 3)) {
+                    h.time = grid;
+                    break;
+                }
+            }
+        }
+        std::stable_sort(list.begin(), list.end(), [](const Hit& x, const Hit& y) { return x.time < y.time; });
+        std::vector<Hit> kept;
+        for (const Hit& h : list)
+            if (!kept.empty() && kept.back().time == h.time)
+                kept.back().strength = std::max(kept.back().strength, h.strength);
+            else
+                kept.push_back(h);
+        list = std::move(kept);
+    }
+    return out;
 }
 
 std::vector<Hit> pickHits(const std::vector<float>& flux, TimeUs first, TimeUs step, TimeUs minGap)

@@ -1000,6 +1000,20 @@ void MainWindow::createActions()
             m_project->applyEdit(tl, tr("Clear Hits"));
         }
     }));
+    // (the project's: the hits used on the tempo map's 16ths and triplets where they're close)
+    QAction* hitsOnBeat = tools->addAction(tr("Hits on the Beat"));
+    hitsOnBeat->setObjectName(QStringLiteral("hitsOnBeat"));
+    hitsOnBeat->setCheckable(true);
+    hitsOnBeat->setToolTip(tr("Hits within 35 ms of the tempo map's 16ths or triplets sit exactly on them (the ruler, snapping, "
+                              "Shift+[ ] and Follow Audio); off: where they were heard"));
+    connect(hitsOnBeat, &QAction::triggered, this, [this](bool on) {
+        if (editorActive())
+            m_timeline->setHitsOnBeat(on);
+    });
+    connect(tools, &QMenu::aboutToShow, this, [this, hitsOnBeat] {
+        hitsOnBeat->setChecked(m_project->timeline().hits.onBeat);
+        hitsOnBeat->setEnabled(!m_project->timeline().hits.empty() && m_project->timeline().tempo.active());
+    });
     tools->addAction(act(tr("Make Beat &Montage..."), QKeySequence(), [this] {
         if (editorActive())
             beatMontage();
@@ -1818,6 +1832,7 @@ void MainWindow::connectSignals()
     connect(m_timeline, &TimelineWidget::replaceMediaRequested, this, &MainWindow::replaceMedia);
     connect(m_timeline, &TimelineWidget::stemsRequested, this, &MainWindow::separateStems);
     connect(m_timeline, &TimelineWidget::beatsRequested, this, &MainWindow::detectBeats);
+    connect(m_timeline, &TimelineWidget::hitsRequested, this, &MainWindow::findHits);
     connect(m_timeline, &TimelineWidget::stabilizeRequested, this, &MainWindow::stabilizeClip);
     connect(m_timeline, &TimelineWidget::matchColourRequested, this, &MainWindow::matchColour);
     connect(m_timeline, &TimelineWidget::autoColourRequested, this, &MainWindow::autoColour);

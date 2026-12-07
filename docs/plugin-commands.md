@@ -935,7 +935,7 @@ Makes a number setting of an effect follow the music (keyframes replacing any th
 
 ### hits
 
-The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits (0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. find: listen to the whole timeline (replaces any found before); get: the hits from..to; clear: forget them.
+The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits (0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. find: listen to the whole timeline (replaces any found before); get: the hits from..to as used (on_beat: moved onto the tempo map's 16ths or triplets where they're within 35 ms); clear: forget them.
 
 | Argument | Type | What it is |
 |---|---|---|
@@ -943,6 +943,7 @@ The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the t
 | `band` | `kick` / `snare` / `hats` | get: one band (default: all three) |
 | `from` | number | get: seconds (default 0) |
 | `min_strength` | number | get: only hits at least this hard, 0-1 (default 0) |
+| `on_beat` | boolean | find/get: put the hits on the tempo map's grid (Hits on the Beat; default: on, kept as set) |
 | `to` | number | get: seconds (default: the end) |
 
 ### tempo_map

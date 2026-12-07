@@ -2510,7 +2510,7 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
                 return;
             found = hits;
         }
-        keys = hitKeys(hits.bands[size_t(b - kFirstHits)], from, to, origin, q, l, TimeUs(fall->value() * kUsPerSecond), harder->isChecked());
+        keys = hitKeys(hitsInUse(hits, m_project->timeline().tempo).bands[size_t(b - kFirstHits)], from, to, origin, q, l, TimeUs(fall->value() * kUsPerSecond), harder->isChecked());
     } else {
         const TimeUs step = kUsPerSecond / 15;
         const std::vector<double> env = audioBandEnvelope(*m_project->snapshot(), from, to, step, BandFollower::Band(b));

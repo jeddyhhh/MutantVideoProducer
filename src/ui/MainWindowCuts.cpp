@@ -127,8 +127,9 @@ void MainWindow::editByTranscript()
     std::vector<Caption> words;
     QString error;
     if (!transcribeTimeline(model, options, from, to, &progress, words, &error)) {
+        const bool stopped = progress.wasCanceled(); // (before close(), which marks it cancelled)
         progress.close();
-        if (!progress.wasCanceled())
+        if (!stopped)
             QMessageBox::warning(this, tr("Edit by Transcript"), error);
         return;
     }

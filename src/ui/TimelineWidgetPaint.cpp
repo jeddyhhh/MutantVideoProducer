@@ -986,7 +986,7 @@ void TimelineWidget::paintRuler(QPainter& p)
 
     // The music's hits (Tools > Find Hits), rising from the bottom of the ruler, taller the harder: hi-hats dim, snares
     // cyan, kicks orange.
-    const MusicHits& hits = m_project->timeline().hits;
+    const MusicHits hits = hitsInUse(m_project->timeline().hits, m_project->timeline().tempo);
     const QColor hitColour[MusicHits::kBands] = {QColor(255, 140, 40), QColor(60, 200, 235), theme::c().dim};
     const TimeUs h0 = xToTime(kHeaderWidth), h1 = xToTime(W);
     for (int b = MusicHits::kBands - 1; b >= 0; --b) {

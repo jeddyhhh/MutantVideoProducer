@@ -821,11 +821,21 @@ void TimelineWidget::jumpToMarker(int direction)
     jumpTo(points, direction, tr("No markers yet: press M to add one at the cursor."), tr("No more markers that way."));
 }
 
+void TimelineWidget::setHitsOnBeat(bool on)
+{
+    Timeline tl = m_project->timeline();
+    if (tl.hits.onBeat == on)
+        return;
+    tl.hits.onBeat = on;
+    m_project->applyEdit(tl, on ? tr("Hits on the Beat") : tr("Hits as Heard"));
+}
+
 void TimelineWidget::jumpToHit(int direction)
 {
     std::vector<TimeUs> points;
+    const MusicHits hits = hitsInUse(m_project->timeline().hits, m_project->timeline().tempo);
     for (int b : {MusicHits::Kick, MusicHits::Snare})
-        for (const ::Hit& h : m_project->timeline().hits.bands[size_t(b)])
+        for (const ::Hit& h : hits.bands[size_t(b)])
             points.push_back(h.time);
     jumpTo(points, direction, tr("No hits yet: Tools > Find Hits finds the kicks and snares."), tr("No more hits that way."));
 }
@@ -1301,8 +1311,9 @@ void TimelineWidget::buildSnapPoints(const std::set<int>& exclude, int excludeMa
                 m_snapPoints.push_back(c.start);
                 m_snapPoints.push_back(c.end());
             }
+    const MusicHits hits = hitsInUse(m_project->timeline().hits, m_project->timeline().tempo);
     for (int b : {MusicHits::Kick, MusicHits::Snare}) // (cut on the hits; not the hi-hats, too many to snap past)
-        for (const ::Hit& h : m_project->timeline().hits.bands[size_t(b)])
+        for (const ::Hit& h : hits.bands[size_t(b)])
             m_snapPoints.push_back(h.time);
 }
 

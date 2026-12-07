@@ -258,11 +258,13 @@ void MainWindow::findHits()
         QCoreApplication::processEvents();
         return !progress.wasCanceled();
     });
-    progress.close();
-    if (progress.wasCanceled())
+    if (progress.wasCanceled()) // (asked before close(): closing a QProgressDialog marks it cancelled)
         return;
+    progress.close();
     Timeline tl = m_project->timeline();
+    const bool onBeat = tl.hits.onBeat;
     tl.hits = hits;
+    tl.hits.onBeat = onBeat;
     m_project->applyEdit(tl, tr("Find Hits"));
     statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats: on the ruler; events snap to the kicks and snares, Shift+[ and "
                                 "Shift+] jump between them, Follow Audio can punch a setting on them")

@@ -20,15 +20,23 @@ struct Hit {
 struct MusicHits {
     enum Band { Kick, Snare, Hats };
     static constexpr int kBands = 3;
-    std::array<std::vector<Hit>, kBands> bands; // each sorted by time
+    std::array<std::vector<Hit>, kBands> bands; // each sorted by time, as heard
+    bool onBeat = true; // used on the tempo map's 16ths or triplets where they're close (hitsInUse); the times above stay as heard
 
     bool empty() const;
-    QJsonObject toJson() const; // {"kick": [[ms, strength %], ...], "snare": ..., "hats": ...}
+    QJsonObject toJson() const; // {"kick": [[ms, strength %], ...], "snare": ..., "hats": ..., "onBeat": false if off}
     static MusicHits fromJson(const QJsonObject& o);
     bool operator==(const MusicHits&) const = default;
 };
 QString hitBandName(int band); // "Kick"
 QString hitBandId(int band);   // "kick"
+
+struct TempoMap;
+// The hits as the timeline uses them (the ruler, snapping, Shift+[ ], Follow Audio): with onBeat and an active tempo map,
+// each hit within 35 ms (a third of a step at fast tempos) of one of the map's 16ths moves onto it, else onto a triplet
+// 16th (a sixth of a beat) the same way; the rest (swing, fills, a bass note between the beats) stay where they were
+// heard. Two that land together: the harder.
+MusicHits hitsInUse(const MusicHits& hits, const TempoMap& tempo);
 
 struct ProjectSnapshot;
 // Mixes the timeline's sound from `from` to `to` and finds its hits: kicks in the lows (35-150 Hz), snares and claps in

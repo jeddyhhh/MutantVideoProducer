@@ -2,6 +2,24 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.2.7 (2026-12-08)
+
+### Added
+
+- **Find Hits on the right-click menu**: right-click the ruler (Find Hits, Clear Hits) or an audio event (Audio > Find
+  Hits).
+- **Hits on the Beat** (Tools, or right-click the ruler; on by default): with a tempo map, hits within 35 ms of its 16ths
+  or triplets sit exactly on them, on the ruler, for snapping, Shift+[ / Shift+] and Follow Audio; the rest stay where
+  they were heard. AI control's `hits` gets `on_beat`.
+
+### Fixed
+
+- **Tools > Find Hits** found the hits and then threw them away, so nothing showed on the ruler (finding them from the
+  Follow Audio window or over MCP worked).
+- **Hits follow the music**: moving, trimming, cutting or muting the music clears the hits (Find Hits again for the
+  new edit), so snapping, Shift+[ / Shift+] and Follow Audio no longer use hits the music has moved away from.
+- **Auto Captions** and **Edit by Transcript** now say what went wrong when they fail, instead of closing silently.
+
 ## 1.2.6 (2026-12-07)
 
 ### Added

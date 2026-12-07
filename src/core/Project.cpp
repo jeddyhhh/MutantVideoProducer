@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <algorithm>
+#include <tuple>
 #include <cmath>
 #include <functional>
 #include <limits>
@@ -628,10 +629,46 @@ void Project::restorePacked(const std::shared_ptr<const PackedTimeline>& t)
     touch();
 }
 
+// Whether two timelines play the same sound at the same times (what Find Hits listened to): the audio tracks that are heard
+// and where their events sit in the media. Levels, pans and effects can change (the hits stay where they were).
+static bool sameSoundTiming(const Timeline& a, const Timeline& b)
+{
+    auto heard = [](const Timeline& tl) {
+        std::vector<const Track*> out;
+        const bool anySolo = std::any_of(tl.tracks.begin(), tl.tracks.end(), [](const Track& t) { return t.type == TrackType::Audio && t.solo; });
+        for (const Track& t : tl.tracks)
+            if (t.type == TrackType::Audio && !t.muted && (!anySolo || t.solo))
+                out.push_back(&t);
+        return out;
+    };
+    const auto ta = heard(a), tb = heard(b);
+    if (ta.size() != tb.size())
+        return false;
+    auto timing = [](const Clip& c) {
+        return std::tie(c.id, c.mediaId, c.streamIndex, c.start, c.length, c.sourceIn, c.muted, c.speed, c.reverse, c.loopLength,
+                        c.velocity, c.sequence);
+    };
+    for (size_t i = 0; i < ta.size(); ++i) {
+        if (ta[i]->id != tb[i]->id || ta[i]->clips.size() != tb[i]->clips.size())
+            return false;
+        for (size_t j = 0; j < ta[i]->clips.size(); ++j)
+            if (timing(ta[i]->clips[j]) != timing(tb[i]->clips[j]))
+                return false;
+    }
+    return true;
+}
+
 void Project::commitEdit(const Timeline& before, const QString& description)
 {
     if (before == m_timeline)
         return;
+    // The music's hits (Find Hits) are times on the timeline: an edit that moves or changes the sound clears them, in this
+    // same undo step, so snapping, Shift+[ ] and Follow Audio never use hits the music has moved away from.
+    if (!m_timeline.hits.empty() && !sameSoundTiming(before, m_timeline)) {
+        Timeline cleared = m_timeline;
+        cleared.hits = {};
+        setTimelineLive(cleared);
+    }
     // Lip sync follows a voice track's edits (drags included), in this same undo step.
     if (graphics::trackBindingsStale(m_timeline)) {
         Timeline followed = m_timeline;
