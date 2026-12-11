@@ -22,6 +22,10 @@ public:
     VideoDecoder& operator=(const VideoDecoder&) = delete;
 
     // allowHardware: use the GPU video decoder when enabled and supported.
+    // With setKeepHardwareFrames (before open), D3D11 frames are handed out as they are (AV_PIX_FMT_D3D11, readable
+    // by shaders: d3dshare) instead of copied to system memory; interlaced ones are still copied, to be deinterlaced.
+    // For the GPU compositor, which takes them as they are.
+    void setKeepHardwareFrames(bool on) { m_keepHardware = on; }
     bool open(const QString& path, int streamIndex, QString* error = nullptr, bool allowHardware = true);
     void close();
     bool isOpen() const { return m_dec != nullptr; }
@@ -85,6 +89,8 @@ private:
     bool m_eof = false;
     bool m_still = false;
     bool m_allowHardware = true;
+    bool m_keepHardware = false;
+    static AVPixelFormat pickFormat(AVCodecContext* ctx, const AVPixelFormat* fmts);
     AVPixelFormat m_hwFormat = AV_PIX_FMT_NONE;
     bool m_hwOnlyDecoder = false;         // decoder chosen for its hardware path (can't run in software)
     ff::FramePtr m_swFrame;               // hardware frames are copied here

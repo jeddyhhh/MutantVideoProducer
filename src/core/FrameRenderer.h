@@ -58,7 +58,22 @@ public:
     virtual QString name() const = 0;
     virtual bool isGpu() const { return false; }
     // Optional direct encoder-plane output. Unsupported layouts use render().
-    virtual bool renderYuv(const ProjectSnapshot&, TimeUs, AVFrame*) { return false; }
+    // The frame straight into `frame`'s YUV format (false: not done, use render). framing >= 0: the edit at `inner`
+    // fitted into the frame as Exporter's Framing (Fit, Fill, Stretch, Blurred fit: `fill` the blurred copy's size).
+    virtual bool renderYuv(const ProjectSnapshot&, TimeUs, AVFrame*, int framing = -1, QSize inner = {}, QSize fill = {})
+    {
+        (void)framing; (void)inner; (void)fill;
+        return false;
+    }
+    // renderYuv in two halves, so the GPU works on one picture while the next is prepared: queueYuv starts the
+    // picture at t in `frame`'s format (false: not done, use render), takeYuv puts the oldest queued one into a frame
+    // of that format and size.
+    virtual bool queueYuv(const ProjectSnapshot&, TimeUs, const AVFrame*, int framing = -1, QSize inner = {}, QSize fill = {})
+    {
+        (void)framing; (void)inner; (void)fill;
+        return false;
+    }
+    virtual bool takeYuv(AVFrame*) { return false; }
     // The editor's preview: decode proxies where they exist (core/Proxy.h).
     // Off by default, so exports and stills always read the original files.
     void setUseProxies(bool on) { m_useProxies = on; }

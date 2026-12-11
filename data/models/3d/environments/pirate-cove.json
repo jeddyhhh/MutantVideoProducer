@@ -1,0 +1,220 @@
+{
+ "version": 1,
+ "name": "Pirate cove",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": -5.274,
+   "y": 2.2,
+   "z": 9.653,
+   "look_x": 0,
+   "look_y": 1.2,
+   "look_z": -3,
+   "fov": 56
+  },
+  "objects": [
+   {
+    "id": "sea",
+    "shape": "plane",
+    "scale": 90,
+    "segments": 8,
+    "texture": "checker",
+    "color": "#2a6f9a",
+    "color2": "#1f5f8a",
+    "checks": 46,
+    "floor": true,
+    "x": 0
+   },
+   {
+    "id": "sand",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/patch-sand.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 0.0,
+    "z": 0.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "sand2",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/patch-sand.glb",
+    "fit": false,
+    "scale": 0.48,
+    "x": 3.5,
+    "z": -2.5,
+    "y": 0.0,
+    "ry": 50
+   },
+   {
+    "id": "rocks",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/rocks-sand-a.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -2.917,
+    "z": -2.364,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "dock",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/structure-platform-dock.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 3.2,
+    "z": 2.6,
+    "y": 0.0,
+    "ry": -20
+   },
+   {
+    "id": "chest",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/chest.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 0.652,
+    "z": 0.256,
+    "y": 0.076,
+    "ry": -20
+   },
+   {
+    "id": "boat",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/boat-row-small.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 4.6,
+    "z": 4.3,
+    "y": 0.025,
+    "ry": 0.0,
+    "rz": 0.0
+   },
+   {
+    "id": "pl0",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -1.16,
+    "z": -0.4,
+    "y": 0.0,
+    "ry": 0,
+    "rz": 0.0
+   },
+   {
+    "id": "pl1",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-straight.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 1.6,
+    "z": -1.6,
+    "y": 0.0,
+    "ry": 80,
+    "rz": 3.0
+   },
+   {
+    "id": "pl2",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -0.813,
+    "z": -2.75,
+    "y": 0.0,
+    "ry": 160,
+    "rz": 0.0
+   },
+   {
+    "id": "pl3",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-straight.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 4.0,
+    "z": -3.0,
+    "y": 0.0,
+    "ry": 240,
+    "rz": -3.0
+   },
+   {
+    "id": "ship",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-pirate-large.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -26,
+    "z": -14.0,
+    "y": 0.0,
+    "ry": 90,
+    "rz": 0.0,
+    "rx": 1.4266
+   },
+   {
+    "id": "ghost",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-ghost.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 30,
+    "z": -30.0,
+    "y": 0.0,
+    "ry": -90,
+    "opacity": 0.65,
+    "rz": 0.0
+   },
+   {
+    "id": "pa0",
+    "shape": "model",
+    "model": "models/3d/animals/parrot.glb",
+    "scale": 0.7,
+    "x": 0.0,
+    "y": 3.6,
+    "z": 1.8,
+    "ry": 90.0,
+    "animation": "idle",
+    "anim_speed": 0.6833
+   },
+   {
+    "id": "pa1",
+    "shape": "model",
+    "model": "models/3d/animals/parrot.glb",
+    "scale": 0.7,
+    "x": 0.0,
+    "y": 3.6,
+    "z": -3.8,
+    "ry": 270.0,
+    "animation": "idle",
+    "anim_speed": 0.6833
+   },
+   {
+    "id": "sun",
+    "shape": "sphere",
+    "segments": 12,
+    "scale": 12,
+    "x": 0,
+    "y": 5,
+    "z": -70,
+    "color": "#ffcf6a",
+    "unlit": true
+   }
+  ],
+  "background": "#f08a4b",
+  "fog": {
+   "color": "#f3a76b",
+   "near": 16,
+   "far": 60
+  },
+  "light": {
+   "x": -0.8,
+   "y": -0.5,
+   "z": -0.6,
+   "ambient": 0.315
+  }
+ }
+}

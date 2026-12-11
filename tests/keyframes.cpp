@@ -273,6 +273,20 @@ int main(int argc, char** argv)
         for (double h = 1.0; h < 65; h += h < 31 ? 0.5 : 60.0 / 140)
             hits.push_back(h);
         const TempoMap changeFit = tempoFromScan(scanOf(hits, hits));
+        // A drumless intro the tracker wanders through (slow, then quicker) before a steady 150: still one point at 150, its
+        // beats on the hits (the stretch from the intro once swallowed the whole song).
+        hits.clear(), tracked.clear();
+        for (double b = 0.3; b < 20; b += b < 12 ? 0.57 : 0.47)
+            tracked.push_back(b);
+        for (double h = 20.2; h < 68; h += 0.4) {
+            hits.push_back(h);
+            tracked.push_back(h + 0.01 * std::sin(h * 3.1));
+        }
+        const TempoMap introFit = tempoFromScan(scanOf(hits, tracked));
+        const double onHit = introFit.empty() ? 1 : std::abs(introFit.beatAt(TimeUs(hits[30] * S)) - std::round(introFit.beatAt(TimeUs(hits[30] * S))));
+        check(introFit.points.size() == 1 && std::abs(introFit.points[0].bpm - 150) < 0.05 && onHit < 0.02,
+              QStringLiteral("tempo after a wandering intro: %1 point(s), %2 BPM, a hit %3 of a beat off")
+                  .arg(introFit.points.size()).arg(introFit.empty() ? 0 : introFit.points[0].bpm, 0, 'f', 2).arg(onHit, 0, 'f', 3));
         check(steadyFit.points.size() == 1 && std::abs(steadyFit.points[0].bpm - 150) < 0.05 && std::llabs(steadyFit.points[0].time - S) < S / 100
                   && changeFit.points.size() == 2 && std::abs(changeFit.points[0].bpm - 120) < 0.1 && std::abs(changeFit.points[1].bpm - 140) < 0.1,
               QStringLiteral("tempo fitted to the hits: steady %1 point(s) (%2 BPM at %3 s), a change %4 point(s)")

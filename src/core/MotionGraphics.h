@@ -16,6 +16,8 @@ QJsonValue evaluate(const QJsonValue &value, double time,
                     const QJsonObject &scene = {});
 double ease(double progress, const QJsonValue &curve);
 QString validate(const QJsonObject &scene);
+// A 3D object's picture (its texture file or its video at event time `time`), small; none if it has neither.
+QImage texture3d(const QJsonObject &object, double time);
 bool animating(const QJsonValue &value);
 void render(QImage &image, const QJsonObject &scene, double time);
 void paint(QPainter &painter, QSizeF size, const QJsonObject &scene, double time);

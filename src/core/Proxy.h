@@ -5,7 +5,8 @@
 // Exports (and everything else) always read the original files.
 //
 // A proxy is the video stream alone, scaled down, in H.264 tuned for fast
-// decoding (a keyframe every 12 frames, no B-frames), with exactly the
+// decoding (a keyframe every 12 frames, no B-frames; made by the GPU's encoder
+// when there is one: NVENC, Quick Sync or AMF), with exactly the
 // source's timestamps, kept in the app's cache and named from the source's
 // path, size and date, so it is found again from any project and dropped
 // when the file changes.

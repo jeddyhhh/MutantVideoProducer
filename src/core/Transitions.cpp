@@ -11,6 +11,8 @@
 
 using namespace imageops;
 
+void addRetro3dTransitions(std::vector<TransitionDef>& list); // (Retro3DTransitions.cpp)
+
 namespace {
 
 constexpr float kPi = 3.14159265f;
@@ -293,6 +295,27 @@ std::vector<TransitionDef> buildTransitions()
 
     // Glitch, Ripple, Cube Spin, Film Burn... (TransitionKernels.cpp)
     tfx::addTransitions(list);
+    // 3D Room Turn, 3D Door... drawn by the Retro3D renderer (Retro3DTransitions.cpp)
+    addRetro3dTransitions(list);
+    // Their folders in the Transitions list.
+    static const std::pair<const char*, const char*> folders[] = {
+        {"Fades", "dissolve dip luma_fade flash double_exposure light_leak pixel_dissolve"},
+        {"Wipes", "wipe clock barn_door blinds iris wave_wipe spiral diag_stripes checker tiles shape_reveal fan_blades rain_bars sunburst "
+                  "honeycomb halftone shutter scanline"},
+        {"Moves", "slide push split_slide squeeze doors slices"},
+        {"Zooms", "cross_zoom zoom_blur spin_zoom"},
+        {"Distort", "ripple swirl liquid melt bulge kaleidoscope mirror_fold wind ink"},
+        {"Flips", "card_flip cube slats"},
+        {"Glitch & Retro", "glitch chroma_split mosaic static rewind burn"}};
+    for (TransitionDef& d : list) {
+        if (!d.category.isEmpty())
+            continue;
+        for (const auto& [folder, ids] : folders)
+            if (QString::fromLatin1(ids).split(QLatin1Char(' ')).contains(d.id))
+                d.category = QString::fromLatin1(folder);
+        if (d.category.isEmpty())
+            d.category = d.id.startsWith(QLatin1String("3d_")) ? QStringLiteral("3D") : QStringLiteral("Other");
+    }
     return list;
 }
 

@@ -70,7 +70,7 @@ std::vector<Sample> follow(const MediaItem& media, int stream, TimeUs from, Time
         return {};
     }
     VideoDecoder decoder;
-    if (!decoder.open(media.path, stream, error, false))
+    if (!decoder.open(media.path, stream, error)) // (the GPU decoder when there is one: a pass over the whole file)
         return {};
     FrameConverter converter;
     const bool person = segmentationAvailable(SegmentModel::Fast);

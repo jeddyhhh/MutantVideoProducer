@@ -2,6 +2,163 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.5.0 (2026-12-11)
+
+### Added
+
+- **25 more PiP effects** (57 in all), every one timed in beats: Slide In, Drop & Bounce, Door Swing, Unfold, Spiral In,
+  Metronome, Heartbeat, Zigzag, Ping-Pong, Jelly, Conveyor, Diagonal Split, Spotlight Grid, Carousel, Cover Flow, Deck
+  Shuffle, Beat Echo, Mirror Wall, Fan, Clone Row, Page Turn, Pinwheel, Sliding Puzzle, Tornado and Slice Shift.
+- **25 more transitions** (52 in all), on the GPU and the CPU alike: Checkerboard, Spiral Wipe, Fan Blades, Chroma
+  Split, Melt, Squeeze, Doors, Spin Zoom, Liquid, Diagonal Stripes, Sunburst, Honeycomb, Halftone Dots, Rain Bars,
+  Camera Shutter, Bulge Swap, Tape Rewind, TV Static, Split Slide, Wind, Ink Bleed, Double Exposure, Scan Line, Turning
+  Slats and Mirror Fold.
+- **3D in animations, PS1 and N64 style**: a `scene3d` layer (in the composer's layer picker) draws cubes, planes,
+  pyramids, spheres, cylinders and cones with a camera, a far light and fog, keyframed like any layer, at a low
+  resolution in 15-bit colour. `ps1` wobbles and bends its textures; `n64` is steady and smooth. Limited on purpose:
+  512 objects, 8192 triangles, 256 px textures (64 on the N64). Textures can be pictures, video or a checkerboard.
+  Objects can be parented (with joints to turn about) to build simple characters; sprites face the camera; empties
+  are joints; round shadows on the ground; see-through objects; faceted shading; the camera can watch or follow an
+  object; the style can switch part way. New example project: **retro-3d**, a robot walking round a gem.
+- **3D lamps, shadows, reflections, sky, weather and biomes**, all done the consoles' way. Up to 8 `light` objects,
+  `point` or `spot` (colour, intensity, range; a spot's angle and softness, aimed down or at a `target`), lighting
+  corners and blending between them, so floors with more `segments` (planes now go to 32) catch them better.
+  `"shadow": "cast"` lays an object's own shape on the ground along the far light (a pixel is darkened by one shadow
+  at most). `mirror` on a floor (0 to 1) draws everything above it again upside down under it, the floor see-through
+  over its reflection (water, ice, a polished hall). `chrome` maps the sky, or the object's picture, round it by the
+  way it faces (the N64's metal look). `sky`: a gradient from `top` to `horizon`, a `sun` or moon where the far light
+  comes from, `stars`. `weather`: `rain`, `storm` (with lightning), `snow`, `ash`, `leaves`, `sand` or `spores`, an
+  `amount` up to 1024 drops or flakes in a box round the camera, fogged, the same at the same time, not counted as
+  objects. `biome`: `plains`, `forest`, `jungle`, `desert`, `badlands`, `savanna`, `snowy`, `taiga`, `swamp`, `ocean`,
+  `beach`, `mushroom`, `storm`, `night`, `volcanic` or `void` sets the sky, fog, light, a ground that never ends
+  (water mirrors) and the weather at once, each still settable. In **Edit 3D...**: a lamp's kind, strength, reach,
+  spot angle and edge and what it aims at; Shadow (none, round, cast), Mirror and Chrome for the picked object; a
+  Scene tab with the biome, sky colours, sun or moon, stars, weather, amount and wind, the endless ground, its
+  colours, mirror and height, and the shadows' darkness. Lamps show as diamonds, like empties.
+- **3D environments**: the 3D editor's Scene tab loads one of 19 ready-made sets (the worlds from the showcase videos:
+  space station, forest, castle, suburb, graveyard, pirate cove, desert, ocean, snow, the void, volcano, mushrooms,
+  jungle, beach and more), standing still, to animate in. Undo brings the old scene back.
+- **3D models included**: 24 animals (Kenney's Cube Pets, animated) and 10 cars (Kenney's Car Kit), made small for 3D
+  layers, in `models/3d` next to the program; the 3D editor's **Model...** opens there. CC0, credited in About.
+- **Corrupted models** (3D layer, Scene tab): tears holes in the models and pulls a few faces into spikes, the same
+  every frame. A janky look on purpose (`corrupt_models`, 0 to 1).
+- **Edit 3D on a double-click**: double-click a 3D layer in the animation editor (in the layer list or the picture) to open
+  the 3D editor on it. In the 3D editor a setting that follows the music (an audio binding) is marked ♪ and shows its
+  resting value; changing it keeps it on the beat instead of replacing it.
+- **Edit 3D...** in the animation composer: a 3D editor for a 3D layer. Click objects to pick them and drag them
+  over the ground (Shift: up and down, Ctrl: turn), or with the tools' handles: **Move** (W) arrows along x, y and z,
+  **Turn** (E) rings round each axis, **Size** (R) handles along each side and a square for all ways. **Snap**, a ground
+  **Grid**, **Front**/**Side**/**Top**/**All** views, **Record keyframes**, **◆ Key**, **✕ Key** and jumping to the
+  previous or next key; the scene's sky, light and fog. Look round the world, scrub or play the animation (keyed
+  settings get a key at that time), add, duplicate and delete shapes, set parents, colours and textures, undo, and put
+  the scene's camera where the view is.
+- **3D models in 3D layers**: `"shape": "model"` draws a Wavefront `.obj` (with its `.mtl` colours and textures) or a
+  glTF 2.0 `.gltf` / `.glb` (meshes, node trees, base colours and textures, both-sided materials, vertex colours,
+  skins and animations). Fitted into a unit box like the other shapes; `animation` picks one by number or name, played
+  by the layer's time (`anim_speed`, `anim_loop`, or `anim_time` keyed). In the 3D editor: **Add** a `model`,
+  **Model...** for the picked object, and an **Animation** list. Models count against the 8192 triangles.
+- **10 3D PiP effects** (PiP > 3D, 67 PiPs in all), drawn by the PS1/N64 renderer and timed in beats: 3D Cube, 3D Flip
+  Card, 3D Carousel, 3D Globe, 3D TV, 3D Stand Up, 3D Corridor, 3D Showroom, 3D Tumble and 3D Blinds.
+- **10 3D transitions** (62 in all), drawn by the same renderer, with the uncovered picture kept sharp: 3D Room Turn,
+  3D Door, 3D Fall Back, 3D Page Turn, 3D Shatter, 3D Fly Away, 3D Carousel, 3D Fly Through, 3D Coin Spin and 3D
+  Billboard.
+- **20 game-style 3D PiPs** (PiP > 3D Games, 87 PiPs in all): Arcade Cabinet, Loot Crate, Medal Spin, Level Select,
+  Race Track, Dungeon Crawl, Platformer, Character Select, Power-Up, Slam Down, Star Run, Block Build, Voxel Wave,
+  Portal, Replay Cam, Crystal, Bounce Pad, Menu Grid, Sprite World and Note Highway.
+- **20 game-style 3D transitions** (82 in all): Warp Tunnel, Blast Doors, Voxel Crumble, Voxel Build, Next Stage, Lift
+  Doors, Card Deal, Reels, Drop In, Tile Flip, Barrel Roll, Tip Over, Hyperspace, Domino, Teleport, Menu Slide, Portal,
+  Side Scroll, Dice Roll and Stomp.
+- **50 3D video effects** (Video FX > 3D: Shapes, Moves, Scenes, Breakups, Games), drawn by the PS1/N64 renderer and
+  timed in beats: the picture on a cube, globe, drum, cone, pyramid, prism, folding box, tube ride, ring of screens or
+  planetarium dome; tilting, flipping, spinning, waving like a flag, curling, floating, orbited, dolly-zoomed, tumbling,
+  bouncing or laid back; on a TV in a room, a cinema screen, a city billboard, gallery paintings, a mirror floor, over
+  water, on a phone, a laptop, a table, a panel in space, a stage or in a snow globe; broken into floating tiles,
+  bursts, turning strips and slats, a brightness relief, steps, shuffled tiles, an accordion, a spiral or spinning
+  blocks; on an arcade screen, a handheld, an endless corridor, roadside billboards, a tiny planet, a dungeon or a
+  game menu. **Behind it**: black, or the tracks below.
+- **The PS1/N64 3D draws on the GPU** (3D layers, 3D video effects, 3D PiPs and 3D transitions) when rendering with
+  the GPU: the same pictures (only triangle edges can differ by a pixel), with far less of the CPU busy. A 3D layer is
+  drawn straight into its animation; the effects, PiPs and transitions read back only the small picture.
+  `MVP_CPU_3D=1` draws it on the CPU again.
+- **Deliver: Render and Open Folder are under the outputs**, beside their total size and free space, with the render's
+  progress under them (they were in the header, away from what they render). Open Folder is always there.
+- **Live: Auto > Timeline tempo map** switches the pads on the Editor timeline's tempo map as the Editor plays
+  (offered when the timeline has one).
+- **Deliver: Render turns into Stop** while it renders, and asks once first when there are checks to look at;
+  the **"to look at" badge** goes to the first one.
+- **Deliver: one Add Output menu** (packs, then every template by group) instead of Add a Pack and a list with Add.
+- **Deliver: ⚙ on an output** changes its size, quality or range (the whole edit or the timeline region) without
+  changing its template; saved in the project.
+- **Deliver: Play and Show in Folder on a rendered output**; History is one line until there's a render; the
+  thumbnail starts on the middle of the first chapter.
+- **The Effects tab's lists all look alike**: PiP, Generators and Transitions have headings and closed folders like
+  Video FX (transitions now sit in folders by kind), and folders you open stay open.
+- **YouTube chapters join a chapter under 10 seconds to the one before it**, so the list always works on YouTube;
+  Deliver no longer warns about short chapters.
+- **The transport bar's switches say Snapping and Tempo Map** (they light up when on); the media panel's tabs are
+  narrower, so more of them fit.
+- **Faster on the GPU**: proxies are made by the GPU's encoder (NVENC, Quick Sync, AMF; x264 when there's none);
+  Stabilize, Motion Track, Split at Scene Changes and Auto Reframe read the video with the GPU's decoder; Stabilize's
+  block matching runs on the GPU (the same numbers as the CPU's); exports reframed to another shape (Fit, Fill,
+  Stretch, Blurred fit) and 10-bit or 4:2:2 ones (ProRes, DNxHR, 10-bit HEVC) are fitted and colour-converted on the GPU.
+  Video decoded by the GPU (D3D11VA) goes to the preview and exports without a trip through system memory, where the
+  driver can share textures with OpenGL (about 8 ms a frame saved on 4K HEVC).
+  Exports draw the next frame while the last one is encoded (its own thread) and read pictures back from the GPU
+  without waiting for it. Compiled GPU shaders are kept on disk, so the preview, exports and Stabilize start sooner.
+  Video on 3D screens and in animations is decoded by the GPU (up to 12 at once). Timeline thumbnails are made by
+  three workers.
+- **Better beat and tempo finding**: Detect Beats and Tempo From the Music listen to the whole song before deciding,
+  keep the song's octave (a 70 BPM trap song isn't 140), put bar 1 on the song's 1 and land within a few
+  milliseconds of its beats. The other octave shows in the status bar, and **Double the Tempo** / **Halve the Tempo**
+  (Options > Grid > Tempo Map) switch to it.
+- **Find Hits finds crashes and drops**, tells kicks from bass notes and toms and snares from plucks and hi-hats, times
+  every hit to within a few milliseconds, and finds swing (hits go on the swung 16ths). A **sensitivity slider** for
+  each band, with the ruler showing the hits as you move it. Follow Audio can punch on crashes and drops.
+- **Options > Preferences > Music analysis**: **Analyse the Drums Alone** separates each song's drums (Stem Separation,
+  kept in the cache) and finds the beat, the tempo and the hits in them; **Tempo From the Music Follows a Live
+  Drummer** puts a tempo point on every bar.
+- AI Control: `hits` takes `sensitivity` per band and gives `swing`; `tempo_map` `from_music` takes `per_bar` and
+  gives `other_bpm`; with Analyse the Drums Alone on, `detect_beats`, `hits` and `tempo_map` listen to the drums too.
+- A benchmark of 7 made-up songs (house, boom bap, trap, dembow, rock, drum & bass, a ballad) scores the tempo, bar 1,
+  the beats, every band of hits and the swing (`beatbench`).
+
+### Fixed
+
+- **Tempo From the Music after a quiet intro**: an intro or break without drums could leave the whole song on a wrong
+  tempo (46 BPM for a 65/130 BPM song); the song's main tempo now carries through those parts as one point.
+- **3D objects hidden with visible 0**: keyframed 0/1 (as well as false/true) now hides and shows a 3D object or a
+  graphics layer; 0 used to count as shown.
+- **Screen shaders that blacked out the picture** (psp-color, kaizer, pixel_aa_single_pass, fast-bilateral and
+  others): a shader can write any alpha (RetroArch ignores it) and MVP kept it, so the picture went
+  see-through, and on an adjustment layer everything below went black. A screen shader's picture is opaque now.
+- **A generator preset's id as an event's type drew nothing** (plasma_neon, hyperspace, confetti_gold... as list_effects
+  names them, written into a project by a script or by hand): it opens as the preset's generator and settings now.
+- **Broken VGS effects at Glitch only and Intensity 0 still changed the picture** (PS1 Wobbly Polygons warped every frame
+  through its console-snapped grid; rolls, sparkles, freezes and others too), so keying the Intensity to 0 never turned
+  them off. They leave the picture as it is now.
+- **LCD screen shaders (lcd-shader-gbc-color and the like) were black in the preview** though fine in the render: they
+  scale by whole steps, and 240 lines didn't fit twice in a small preview. In a small preview screen shaders now run just
+  big enough for the lines fed in to fit twice (never past the project's size), the picture scaled down after.
+- **The kaizer screen shader showed black**: a `#pragma parameter` with no space after its name was skipped (its
+  setting was 0, and the shader divided by it). Read as RetroArch reads it now.
+- **Tempo From the Music put the beats late on a soft kick** (20-40 ms on an 808): the beats' phase is now found on
+  the kick's and snare's power a millisecond at a time, not on the onsets' frames, so the grid and the hits on it
+  line up (Hits on the Beat no longer finds a swing that isn't there).
+- **Media icons of films that open on black** were all black squares: the icon frame moves further in (a tenth, a
+  quarter, half way) until there's a picture.
+- **A marker at the very start of the timeline** had the first letter of its name covered by the tempo map's "1".
+- **Live: Save Replay was greyed out with no reason given**: its tooltip now says to tick Replay in the Output section.
+- **Live auto switch every 8 or 16 beats** on Ableton Link or a MIDI clock switched every bar: the beat count went
+  back to bar 1 at each 1.
+- **Deliver kept the last project's thumbnail** after another project was opened, and Save Pack wrote it there.
+- **Heart-shaped PiPs** drawn on the CPU had lines through them where the heart's circles overlap.
+- **Animations showing one video file at several times** (3D screens, video layers) rendered slowly: each picture took
+  any open decoder of that file and usually had to seek back to a keyframe. It now takes the one just before it, opens
+  another when none is near (up to 8 a file) and reuses the one used longest ago after that.
+- **3D layers read their texture files on every frame**, and every object with no texture asked an empty image reader
+  its size (which tries every image format): textures are now read once (again when the file changes), and video
+  textures, shrunk to 256 pixels at most, are scaled the quick way.
+
 ## 1.2.7 (2026-12-08)
 
 ### Added

@@ -409,6 +409,238 @@ V4 shade(const Uniforms& u, V2 px, const Sampler& A, const Sampler& B)
             return B(vert ? V2{px.x, sa} : V2{sa, px.y});
         return A(px);
     }
+    case 16: { // Checkerboard: half the squares grow in, then the other half
+        const float cell = u.a[0];
+        const float gx = std::floor(px.x / cell), gy = std::floor(px.y / cell);
+        const V2 uv{(px.x - (gx + 0.5f) * cell) / (cell * 0.5f), (px.y - (gy + 0.5f) * cell) / (cell * 0.5f)};
+        const float local = glslMod(gx + gy, 2.0f) < 0.5f ? p * 2.0f : p * 2.0f - 1.0f;
+        const float m = wipeMask(std::max(std::abs(uv.x), std::abs(uv.y)), clampf(local, 0, 1), u.a[1]);
+        return mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+    }
+    case 17:   // Spiral Wipe
+    case 18:   // Fan Blades
+    case 26: { // Sunburst
+        const V2 d = px - V2{u.a[0], u.a[1]};
+        const float an = (std::atan2(d.y, d.x) + kPi) / (2.0f * kPi), r = clampf(length(d) / u.b[0], 0, 1);
+        float s;
+        if (u.mode == 17)
+            s = (r * u.a[2] + an) / (u.a[2] + 1.0f);
+        else if (u.mode == 18)
+            s = an * u.a[2] - std::floor(an * u.a[2]);
+        else
+            s = r * 0.7f + (glslMod(std::floor(an * u.a[2]), 2.0f) > 0.5f ? 0.3f : 0.0f);
+        const float m = wipeMask(s, p, u.a[3]);
+        return mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+    }
+    case 19: { // Chroma Split: the colours fly apart and come back together as the next picture
+        const float d = u.a[0], t = u.a[1];
+        const V2 qr = mirrorPos(px + V2{d, 0}, u.w, u.h), qg = mirrorPos(px + V2{0, d * 0.5f}, u.w, u.h), qb = mirrorPos(px - V2{d, 0}, u.w, u.h);
+        const V4 r = mix(A(qr), B(qr), t), g = mix(A(qg), B(qg), t), b = mix(A(qb), B(qb), t);
+        return V4{r.r, g.g, b.b, std::max(std::max(r.a, g.a), b.a)};
+    }
+    case 20: { // Melt: the picture drips down the frame column by column
+        const float d = valueNoise(V2{px.x / u.a[0], 0.5f}) * u.a[1];
+        const float e = ease(p * (1.0f + u.a[1]) - d);
+        const float y = px.y - e * u.h;
+        return y >= 0 ? A(V2{px.x, y}) : B(px);
+    }
+    case 21: { // Squeeze: squashed out of the frame as the next picture stretches in
+        const bool vert = u.a[0] > 0.5f;
+        const float e = ease(p), L = vert ? u.h : u.w, along = vert ? px.y : px.x, cut = (1.0f - e) * L;
+        if (along < cut && e < 0.9999f) {
+            const float s = along / (1.0f - e);
+            return A(vert ? V2{px.x, s} : V2{s, px.y});
+        }
+        if (e <= 0.0001f)
+            return A(px);
+        const float s = (along - cut) / e;
+        return B(vert ? V2{px.x, s} : V2{s, px.y});
+    }
+    case 22: { // Doors: the picture opens like two doors onto the next
+        const float e = ease(p), th = e * kPi * 0.5f, c = std::cos(th), hw2 = u.w * 0.5f;
+        const bool left = px.x < hw2;
+        const float x = left ? px.x : u.w - px.x; // (from the door's hinge)
+        if (x < c * hw2 && c > 0.0001f) {
+            const float xa = x / c;
+            const float k = 1.0f + std::sin(th) * 0.35f * (xa / hw2);
+            const V2 q{left ? xa : u.w - xa, u.h * 0.5f + (px.y - u.h * 0.5f) / k};
+            if (q.y >= 0 && q.y <= u.h)
+                return shadeRgb(A(q), 0.55f + 0.45f * c);
+        }
+        const float z = 1.0f + 0.08f * (1.0f - e);
+        return B(V2{u.w * 0.5f, u.h * 0.5f} + (px - V2{u.w * 0.5f, u.h * 0.5f}) / z);
+    }
+    case 23: { // Spin Zoom
+        const V2 c{u.w * 0.5f, u.h * 0.5f};
+        const V2 d = px - c;
+        auto turn = [&](float an, float s) {
+            const float cs = std::cos(an), sn = std::sin(an);
+            return mirrorPos(c + V2{d.x * cs - d.y * sn, d.x * sn + d.y * cs} * s, u.w, u.h);
+        };
+        const V2 qa = turn(-u.a[0], 1.0f / u.a[1]), qb = turn(u.a[2], u.a[3]);
+        const float t = u.b[0];
+        return mix(t < 1 ? A(qa) : V4{}, t > 0 ? B(qb) : V4{}, t);
+    }
+    case 24: { // Liquid
+        const V2 n = px / u.a[1] + V2{p * 3.0f, p * 2.0f};
+        const V2 off = V2{fbm(n) - 0.5f, fbm(n + V2{31.0f, 17.0f}) - 0.5f} * (2.0f * u.a[0]);
+        const V2 s = mirrorPos(px + off, u.w, u.h);
+        const float t = u.a[2];
+        return mix(t < 1 ? A(s) : V4{}, t > 0 ? B(s) : V4{}, t);
+    }
+    case 25: { // Diagonal Stripes: stripes at an angle wiping in alternate directions
+        const float cs = u.a[0], sn = u.a[1];
+        const float along = px.x * cs + px.y * sn - u.b[0], across = (-px.x * sn + px.y * cs - u.b[1]) / u.b[2];
+        const float k = std::floor(along / u.a[2]);
+        const float s = glslMod(k, 2.0f) < 0.5f ? across : 1.0f - across;
+        const float m = wipeMask(clampf(s, 0, 1), p, u.a[3]);
+        return mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+    }
+    case 27: { // Honeycomb: hexagons turn over, at random or from the middle
+        const V2 q = px / u.a[0];
+        const V2 sxy{1.0f, 1.7320508f};
+        const V2 c1{std::floor(q.x / sxy.x) + 0.5f, std::floor(q.y / sxy.y) + 0.5f};
+        const V2 c2{std::floor((q.x - 0.5f) / sxy.x) + 0.5f, std::floor((q.y - 1.0f) / sxy.y) + 0.5f};
+        const V2 h1{q.x - c1.x * sxy.x, q.y - c1.y * sxy.y};
+        const V2 h2{q.x - (c2.x + 0.5f) * sxy.x, q.y - (c2.y + 0.5f) * sxy.y};
+        const bool first = dot(h1, h1) < dot(h2, h2);
+        const V2 hh = first ? h1 : h2, id = first ? c1 : c2 + V2{0.5f, 0.5f};
+        float d;
+        if (u.a[1] > 0.5f) {
+            const V2 cp = V2{id.x * sxy.x, id.y * sxy.y} * u.a[0] - V2{u.b[0], u.b[1]};
+            d = std::min(length(cp) / u.b[2], 1.0f);
+        } else {
+            d = hash01(uint32_t(id.x * 2.0f + 1000.0f), uint32_t(id.y * 2.0f + 1000.0f), 13u);
+        }
+        const float e = ease((p - d * 0.6f) / 0.4f);
+        const float m = wipeMask(clampf(length(hh) / 0.578f, 0, 1), e, u.a[2]);
+        return mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+    }
+    case 28: { // Halftone Dots: dots of the next picture grow until they meet
+        const float cell = u.a[0];
+        const float gx = std::floor(px.x / cell), gy = std::floor(px.y / cell);
+        const float dd = clampf((gx * cell / u.w + gy * cell / u.h) * 0.5f, 0, 1);
+        const float e = ease((p - dd * 0.5f) / 0.5f);
+        const float dist = length(px - V2{(gx + 0.5f) * cell, (gy + 0.5f) * cell});
+        const float rad = e * 0.75f * cell;
+        const float m = e >= 0.999f ? 1.0f : (rad <= 0.0f ? 0.0f : clampf(rad - dist + 0.5f, 0, 1));
+        return mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+    }
+    case 29: { // Rain Bars: columns of the next picture fall in, each in its own time
+        const float col = std::floor(px.x / (u.w / u.a[0]));
+        const float d = hash01(uint32_t(col), 3u, 21u) * u.a[1];
+        const float e = ease(p * (1.0f + u.a[1]) - d);
+        return px.y <= e * u.h ? B(V2{px.x, px.y + (1.0f - e) * u.h}) : A(px);
+    }
+    case 30: { // Camera Shutter: a turning many-sided opening
+        const float r = u.a[2];
+        if (r < 1e-3f)
+            return A(px);
+        const V2 d = px - V2{u.a[0], u.a[1]};
+        const float seg = 2.0f * kPi / u.b[0];
+        const float an = glslMod(std::atan2(d.y, d.x) + u.b[1], seg);
+        const float dist = std::cos(an - seg * 0.5f) * length(d) - r;
+        const float m = clampf(0.5f - dist / u.a[3], 0, 1);
+        V4 o = mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+        const float ring = clampf(1.0f - std::abs(dist) / (u.b[2] + 0.001f), 0, 1) * u.b[3];
+        return shadeRgb(o, 1.0f - 0.7f * ring);
+    }
+    case 31: { // Bulge Swap
+        const V2 c{u.a[0], u.a[1]};
+        const V2 d = px - c;
+        const float r = clampf(length(d) / u.a[2], 0, 1);
+        const V2 s = mirrorPos(c + d * (1.0f - u.a[3] * (1.0f - r * r)), u.w, u.h);
+        const float t = u.b[0];
+        return mix(t < 1 ? A(s) : V4{}, t > 0 ? B(s) : V4{}, t);
+    }
+    case 32: { // Tape Rewind: the picture rolls, tears and hisses, then comes back as the next
+        const float I = u.a[0];
+        const uint32_t st = uint32_t(u.a[1]);
+        const float band = std::floor(px.y / (u.h / 24.0f));
+        V2 s{px.x + (hash01(uint32_t(band), st, 4u) - 0.5f) * u.w * 0.12f * I, glslMod(px.y + u.a[2], u.h)};
+        s = mirrorPos(s, u.w, u.h);
+        V4 o = u.a[3] > 0.5f ? B(s) : A(s);
+        const float n = hash01(uint32_t(px.x), uint32_t(px.y), st + 31u);
+        const float k = 0.45f * I;
+        return V4{o.r + (n - o.r) * k, o.g + (n - o.g) * k, o.b + (n - o.b) * k, o.a + (1.0f - o.a) * k};
+    }
+    case 33: { // TV Static
+        const float N = u.a[0], t = u.a[1];
+        V4 o = mix(t < 1 ? A(px) : V4{}, t > 0 ? B(px) : V4{}, t);
+        const float n = hash01(uint32_t(px.x * 0.5f), uint32_t(px.y * 0.5f), uint32_t(u.a[2]));
+        const float line = hash01(uint32_t(px.y / 3.0f), uint32_t(u.a[2]), 5u) < 0.15f ? 0.6f : 1.0f;
+        return V4{o.r + (n * line - o.r) * N, o.g + (n * line - o.g) * N, o.b + (n * line - o.b) * N, o.a + (1.0f - o.a) * N};
+    }
+    case 34: { // Split Slide: the picture splits in two and the halves slide apart
+        const float e = ease(p);
+        const bool vert = u.a[0] > 0.5f;
+        const bool firstHalf = vert ? px.x < u.w * 0.5f : px.y < u.h * 0.5f;
+        const float sh = (firstHalf ? 1.0f : -1.0f) * e * (vert ? u.h : u.w);
+        const V2 q = vert ? V2{px.x, px.y + sh} : V2{px.x + sh, px.y};
+        if (e < 0.9999f && q.x >= 0 && q.x <= u.w && q.y >= 0 && q.y <= u.h)
+            return A(q);
+        return B(px);
+    }
+    case 35: { // Wind: rows blow away to one side, each in its own gust
+        const float d = valueNoise(V2{px.y / (u.h / u.a[0]), 4.5f}) * u.a[1];
+        const float e = clampf(p * (1.0f + u.a[1]) - d, 0, 1);
+        const float g = e * e * e;
+        const float x = u.a[2] > 0.5f ? px.x + g * u.w : px.x - g * u.w;
+        if (g < 0.9999f && x >= 0 && x <= u.w)
+            return mix(A(V2{x, px.y}), B(px), g * 0.5f);
+        return B(px);
+    }
+    case 36: { // Ink Bleed: the next picture spreads like ink from a point
+        const V2 d = px - V2{u.a[0], u.a[1]};
+        const float s = clampf(length(d) / u.b[0] * 0.7f + fbm(px / u.a[2]) * 0.3f, 0, 1);
+        const float m = wipeMask(s, p, u.a[3]);
+        V4 o = mix(m < 1 ? A(px) : V4{}, m > 0 ? B(px) : V4{}, m);
+        const float z = (s - p) / 0.04f;
+        const float ring = std::exp(-z * z) * u.b[1];
+        return V4{o.r + (u.color[0] - o.r) * ring, o.g + (u.color[1] - o.g) * ring, o.b + (u.color[2] - o.b) * ring, std::max(o.a, ring)};
+    }
+    case 37: { // Double Exposure: both pictures at once, brightened, then the next alone
+        const V4 a = A(px), b = B(px);
+        const float t = u.a[0], k = u.a[1];
+        const V4 lin = mix(a, b, t);
+        const V4 scr{1.0f - (1.0f - a.r) * (1.0f - b.r), 1.0f - (1.0f - a.g) * (1.0f - b.g), 1.0f - (1.0f - a.b) * (1.0f - b.b), std::max(a.a, b.a)};
+        return mix(lin, scr, k);
+    }
+    case 38: { // Scan Line: a glowing line sweeps over, the next picture behind it
+        const bool vert = u.a[0] > 0.5f;
+        float along = vert ? px.y : px.x;
+        if (u.a[1] < 0)
+            along = (vert ? u.h : u.w) - along;
+        const float pos = u.a[2], wd = u.a[3];
+        V4 o = along < pos ? B(px) : A(px);
+        const float z = (along - pos) / wd;
+        const float g = std::exp(-z * z) * u.b[0];
+        o = V4{o.r + u.color[0] * g, o.g + u.color[1] * g, o.b + u.color[2] * g, std::max(o.a, g)};
+        return o;
+    }
+    case 39: { // Turning Slats: upright slats turn over one after another, the next picture on their backs
+        const float n = u.a[0], sw = u.w / n;
+        const float k = std::min(std::floor(px.x / sw), n - 1.0f);
+        const float d = n > 1 ? k / (n - 1.0f) : 0.0f;
+        const float th = ease((p - d * 0.5f) / 0.5f) * kPi, c = std::cos(th);
+        const float mid = (k + 0.5f) * sw, x = px.x - mid;
+        if (std::abs(x) > std::abs(c) * sw * 0.5f || std::abs(c) < 1e-4f)
+            return {};
+        const float light = 0.55f + 0.45f * std::abs(c);
+        return c > 0 ? shadeRgb(A(V2{mid + x / c, px.y}), light) : shadeRgb(B(V2{mid - x / c, px.y}), light);
+    }
+    case 40: { // Mirror Fold: the right half folds over onto the left, the next picture under and on its back
+        const float th = ease(p) * kPi, c = std::cos(th), cx = u.w * 0.5f;
+        const float light = 0.55f + 0.45f * std::abs(c);
+        if (px.x >= cx) {
+            if (c > 1e-4f && px.x - cx <= c * cx)
+                return shadeRgb(A(V2{cx + (px.x - cx) / c, px.y}), light);
+            return B(px);
+        }
+        if (c < -1e-4f && cx - px.x <= -c * cx)
+            return shadeRgb(B(V2{cx - (cx - px.x) / -c, px.y}), light);
+        return A(px);
+    }
     default: { // Kaleidoscope
         const V2 c{u.a[0], u.a[1]};
         const V2 d = px - c;
@@ -509,6 +741,54 @@ void addTransitions(std::vector<TransitionDef>& list)
          {num("count", "Strips", 2, 48, 10, 0), choice("orientation", "Orientation", {QStringLiteral("Horizontal strips"), QStringLiteral("Vertical strips")})}},
         {"kaleidoscope", "Kaleidoscope", "The picture folds into a turning kaleidoscope and unfolds as the next one.",
          withCenter({num("segments", "Segments", 3, 16, 6, 0)})},
+        {"checker", "Checkerboard", "Half the squares of a checkerboard grow into the next picture, then the other half.",
+         {num("count", "Squares across", 2, 40, 8, 0), num("softness", "Softness", 0, 0.5, 0.05)}},
+        {"spiral", "Spiral Wipe", "The next picture winds in along a spiral from the middle.",
+         withCenter({num("turns", "Turns", 1, 10, 3, 1), num("softness", "Softness", 0, 0.5, 0.04)})},
+        {"fan_blades", "Fan Blades", "Blades sweep round a point like a fan, each uncovering its slice of the next picture.",
+         withCenter({num("blades", "Blades", 2, 24, 6, 0), num("softness", "Softness", 0, 0.5, 0.05)})},
+        {"chroma_split", "Chroma Split", "The red, green and blue fly apart and come back together as the next picture.",
+         {num("spread", "Spread", 0, 400, 120, 0, " px")}},
+        {"melt", "Melt", "The picture melts down the frame in drips, uncovering the next one.",
+         {num("drips", "Drips across", 4, 80, 24, 0), num("uneven", "Uneven", 0, 1, 0.6)}},
+        {"squeeze", "Squeeze", "The picture is squashed out of the frame as the next one stretches in.",
+         {choice("orientation", "Direction", {QStringLiteral("Across"), QStringLiteral("Up and down")})}},
+        {"doors", "Doors", "The picture opens like two doors swinging towards you onto the next one.", {}},
+        {"spin_zoom", "Spin Zoom", "Spins and rushes into the picture and out of the next one.",
+         {num("turns", "Turns", -3, 3, 0.5, 2), num("zoom", "Zoom", 0.5, 6, 2.5, 1)}},
+        {"liquid", "Liquid", "The picture turns to rippling liquid and settles as the next one.",
+         {num("strength", "Strength", 0, 300, 60, 0, " px"), num("size", "Ripple size", 0.1, 4, 1, 2)}},
+        {"diag_stripes", "Diagonal Stripes", "Slanted stripes wipe across in turn, each the other way.",
+         {num("count", "Stripes", 2, 60, 12, 0), num("angle", "Angle", -90, 90, 45, 0, "°"), num("softness", "Softness", 0, 0.5, 0.05)}},
+        {"sunburst", "Sunburst", "Rays burst out from a point, every other one a little behind.",
+         withCenter({num("rays", "Rays", 4, 64, 16, 0), num("softness", "Softness", 0, 0.5, 0.06)})},
+        {"honeycomb", "Honeycomb", "The next picture appears hexagon by hexagon.",
+         {num("size", "Cell size", 10, 300, 70, 0, " px"),
+          choice("order", "Order", {QStringLiteral("Random"), QStringLiteral("From the middle")}), num("softness", "Softness", 0, 0.5, 0.05)}},
+        {"halftone", "Halftone Dots", "Dots of the next picture grow across the frame until they meet.",
+         {num("size", "Dot spacing", 16, 200, 48, 0, " px")}},
+        {"rain_bars", "Rain Bars", "Columns of the next picture fall in from above, each in its own time.",
+         {num("count", "Columns", 2, 80, 16, 0), num("spread", "Spread", 0, 2, 0.8)}},
+        {"shutter", "Camera Shutter", "A turning many-sided opening like a camera's blades.",
+         withCenter({num("blades", "Blades", 3, 16, 7, 0), num("turn", "Turn", -360, 360, 120, 0, "°"), num("edge", "Blade edge", 0, 60, 14, 0, " px")})},
+        {"bulge", "Bulge Swap", "The picture swells towards you like a lens, and the next one settles back.",
+         withCenter({num("strength", "Strength", 0, 0.95, 0.6)})},
+        {"rewind", "Tape Rewind", "Rolls, tears and hisses like a rewinding tape, then plays on as the next picture.",
+         {num("rolls", "Rolls", 0, 8, 3, 1)}},
+        {"static", "TV Static", "A burst of TV static between the pictures.", {num("amount", "Amount", 0, 1, 0.9)}},
+        {"split_slide", "Split Slide", "The picture splits in two and the halves slide apart.",
+         {choice("orientation", "Split", {QStringLiteral("Top and bottom"), QStringLiteral("Left and right")})}},
+        {"wind", "Wind", "Rows of the picture blow away in gusts.",
+         {num("rows", "Gusts", 2, 80, 12, 0), num("spread", "Uneven", 0, 2, 0.7), choice("direction", "Blows", {QStringLiteral("To the left"), QStringLiteral("To the right")}, 1)}},
+        {"ink", "Ink Bleed", "The next picture spreads like ink from a point, with a dark ragged edge.",
+         withCenter({num("grain", "Grain size", 0.1, 4, 1, 2), num("softness", "Softness", 0, 0.5, 0.08), color("color", "Ink colour", 0x101010)})},
+        {"double_exposure", "Double Exposure", "Both pictures at once, brightened like a double exposure, then the next alone.",
+         {num("amount", "Brightness", 0, 1, 0.8)}},
+        {"scanline", "Scan Line", "A glowing line sweeps over, the next picture behind it.",
+         {choice("direction", "Direction", kDirections, 2), num("width", "Glow", 1, 200, 24, 0, " px"), color("color", "Colour", 0x66ccff)}},
+        {"slats", "Turning Slats", "Upright slats turn over one after another, the next picture on their backs.",
+         {num("count", "Slats", 2, 48, 12, 0)}},
+        {"mirror_fold", "Mirror Fold", "The right half folds over onto the left like a page, the next picture underneath.", {}},
     };
     for (const Entry& e : entries) {
         TransitionDef d;
@@ -626,6 +906,96 @@ bool setup(const QString& id, const Params& prm, double pd, QSize size, double s
         u.mode = 15;
         set4(u.a, cx, cy, std::max(3.0f, std::round(n("segments"))), bell);
         set4(u.b, ss(0.4f, 0.6f, p), p * kPi * 0.5f);
+    } else if (id == QLatin1String("checker")) {
+        u.mode = 16;
+        set4(u.a, std::max(2.0f, w / std::max(1.0f, std::round(n("count")))), n("softness"));
+    } else if (id == QLatin1String("spiral") || id == QLatin1String("fan_blades") || id == QLatin1String("sunburst")) {
+        u.mode = id == QLatin1String("spiral") ? 17 : (id == QLatin1String("fan_blades") ? 18 : 26);
+        const float k = u.mode == 17 ? n("turns") : std::max(1.0f, std::round(n(u.mode == 18 ? "blades" : "rays")));
+        set4(u.a, cx, cy, k, n("softness"));
+        set4(u.b, std::max(1.0f, maxR));
+    } else if (id == QLatin1String("chroma_split")) {
+        u.mode = 19;
+        set4(u.a, n("spread") * sc * bell, ss(0.35f, 0.65f, p));
+    } else if (id == QLatin1String("melt")) {
+        u.mode = 20;
+        set4(u.a, w / std::max(1.0f, n("drips")), n("uneven"));
+    } else if (id == QLatin1String("squeeze")) {
+        u.mode = 21;
+        set4(u.a, float(ch("orientation")));
+    } else if (id == QLatin1String("doors")) {
+        u.mode = 22;
+    } else if (id == QLatin1String("spin_zoom")) {
+        u.mode = 23;
+        const float e = ease(p), turn = n("turns") * 2.0f * kPi, z = n("zoom");
+        set4(u.a, e * turn, 1.0f + (z - 1.0f) * e * e, -(1.0f - e) * turn, 1.0f + (z - 1.0f) * (1.0f - e) * (1.0f - e));
+        set4(u.b, ss(0.4f, 0.6f, p));
+    } else if (id == QLatin1String("liquid")) {
+        u.mode = 24;
+        set4(u.a, n("strength") * sc * bell, std::max(4.0f, h * 0.15f * n("size")), ss(0.3f, 0.7f, p));
+    } else if (id == QLatin1String("diag_stripes")) {
+        u.mode = 25;
+        const float ang = n("angle") * kPi / 180.0f, c = std::cos(ang), s = std::sin(ang);
+        // (the corners' extent along and across the stripes)
+        const float al[4] = {0, w * c, h * s, w * c + h * s}, ac[4] = {0, -w * s, h * c, -w * s + h * c};
+        const float alMin = *std::min_element(al, al + 4), alMax = *std::max_element(al, al + 4);
+        const float acMin = *std::min_element(ac, ac + 4), acMax = *std::max_element(ac, ac + 4);
+        set4(u.a, c, s, std::max(1.0f, (alMax - alMin) / std::max(1.0f, std::round(n("count")))), n("softness"));
+        set4(u.b, alMin, acMin, std::max(1.0f, acMax - acMin));
+    } else if (id == QLatin1String("honeycomb")) {
+        u.mode = 27;
+        set4(u.a, std::max(4.0f, n("size") * sc), float(ch("order")), n("softness"));
+        set4(u.b, w / 2, h / 2, std::hypot(w, h) / 2);
+    } else if (id == QLatin1String("halftone")) {
+        u.mode = 28;
+        set4(u.a, std::max(12.0f, n("size") * sc));
+    } else if (id == QLatin1String("rain_bars")) {
+        u.mode = 29;
+        set4(u.a, std::max(1.0f, std::round(n("count"))), n("spread"));
+    } else if (id == QLatin1String("shutter")) {
+        u.mode = 30;
+        const float soft = std::max(1.0f, 0.004f * h);
+        set4(u.a, cx, cy, p * (maxR + soft), soft);
+        set4(u.b, std::max(3.0f, std::round(n("blades"))), n("turn") * kPi / 180.0f * p, std::max(1.0f, n("edge") * sc),
+             (p > 0 && p < 1) ? 1.0f : 0.0f);
+    } else if (id == QLatin1String("bulge")) {
+        u.mode = 31;
+        set4(u.a, cx, cy, std::max(1.0f, maxR), n("strength") * bell);
+        set4(u.b, ss(0.4f, 0.6f, p));
+    } else if (id == QLatin1String("rewind")) {
+        u.mode = 32;
+        set4(u.a, bell, std::floor(p * 40.0f), bell * n("rolls") * h * p, p < 0.5f ? 0.0f : 1.0f);
+    } else if (id == QLatin1String("static")) {
+        u.mode = 33;
+        set4(u.a, std::pow(bell, 0.7f) * n("amount"), ss(0.45f, 0.55f, p), std::floor(p * 60.0f));
+    } else if (id == QLatin1String("split_slide")) {
+        u.mode = 34;
+        set4(u.a, float(ch("orientation")));
+    } else if (id == QLatin1String("wind")) {
+        u.mode = 35;
+        set4(u.a, std::max(1.0f, n("rows")), n("spread"), float(ch("direction")));
+    } else if (id == QLatin1String("ink")) {
+        u.mode = 36;
+        set4(u.a, cx, cy, std::max(4.0f, h * 0.12f * n("grain")), n("softness"));
+        set4(u.b, std::max(1.0f, maxR), bell * 0.85f);
+        setColor(u.color, prm.color(QStringLiteral("color")));
+    } else if (id == QLatin1String("double_exposure")) {
+        u.mode = 37;
+        set4(u.a, ss(0.3f, 0.7f, p), bell * n("amount"));
+    } else if (id == QLatin1String("scanline")) {
+        u.mode = 38;
+        bool hor;
+        float sign;
+        direction(hor, sign);
+        const float wd = std::max(1.0f, n("width") * sc), L = hor ? w : h;
+        set4(u.a, hor ? 0.0f : 1.0f, sign > 0 ? -1.0f : 1.0f, p * (L + 2.0f * wd) - wd, wd);
+        set4(u.b, bell);
+        setColor(u.color, prm.color(QStringLiteral("color")));
+    } else if (id == QLatin1String("slats")) {
+        u.mode = 39;
+        set4(u.a, std::max(1.0f, std::round(n("count"))));
+    } else if (id == QLatin1String("mirror_fold")) {
+        u.mode = 40;
     } else {
         return false;
     }
@@ -931,6 +1301,212 @@ vec4 shadeFx(vec2 px) {
         float off = (1.0 - e) * L * (mod(k, 2.0) < 0.5 ? -1.0 : 1.0);
         float sa = along - off;
         if (sa >= 0.0 && sa <= L) return sB(vert ? vec2(px.x, sa) : vec2(sa, px.y));
+        return sA(px);
+    }
+)" R"(
+    if (uMode == 16) {
+        float cell = uA.x;
+        vec2 g = floor(px / cell);
+        vec2 uv = (px - (g + 0.5) * cell) / (cell * 0.5);
+        float local = mod(g.x + g.y, 2.0) < 0.5 ? p * 2.0 : p * 2.0 - 1.0;
+        return blend2(px, px, wipeMask(max(abs(uv.x), abs(uv.y)), clamp(local, 0.0, 1.0), uA.y));
+    }
+    if (uMode == 17 || uMode == 18 || uMode == 26) {
+        vec2 d = px - uA.xy;
+        float an = (atan(d.y, d.x) + PI) / (2.0 * PI), r = clamp(length(d) / uB.x, 0.0, 1.0);
+        float s;
+        if (uMode == 17) s = (r * uA.z + an) / (uA.z + 1.0);
+        else if (uMode == 18) s = an * uA.z - floor(an * uA.z);
+        else s = r * 0.7 + (mod(floor(an * uA.z), 2.0) > 0.5 ? 0.3 : 0.0);
+        return blend2(px, px, wipeMask(s, p, uA.w));
+    }
+    if (uMode == 19) {
+        float d = uA.x, t = uA.y;
+        vec2 qr = mirrorPos(px + vec2(d, 0.0)), qg = mirrorPos(px + vec2(0.0, d * 0.5)), qb = mirrorPos(px - vec2(d, 0.0));
+        vec4 r = mix(sA(qr), sB(qr), t), g = mix(sA(qg), sB(qg), t), b = mix(sA(qb), sB(qb), t);
+        return vec4(r.r, g.g, b.b, max(max(r.a, g.a), b.a));
+    }
+    if (uMode == 20) {
+        float d = valueNoise(vec2(px.x / uA.x, 0.5)) * uA.y;
+        float e = easeT(p * (1.0 + uA.y) - d);
+        float y = px.y - e * uSize.y;
+        return y >= 0.0 ? sA(vec2(px.x, y)) : sB(px);
+    }
+    if (uMode == 21) {
+        bool vert = uA.x > 0.5;
+        float e = easeT(p), L = vert ? uSize.y : uSize.x, along = vert ? px.y : px.x, cut = (1.0 - e) * L;
+        if (along < cut && e < 0.9999) {
+            float s = along / (1.0 - e);
+            return sA(vert ? vec2(px.x, s) : vec2(s, px.y));
+        }
+        if (e <= 0.0001) return sA(px);
+        float s = (along - cut) / e;
+        return sB(vert ? vec2(px.x, s) : vec2(s, px.y));
+    }
+    if (uMode == 22) {
+        float e = easeT(p), th = e * PI * 0.5, c = cos(th), hw2 = uSize.x * 0.5;
+        bool left = px.x < hw2;
+        float x = left ? px.x : uSize.x - px.x;
+        if (x < c * hw2 && c > 0.0001) {
+            float xa = x / c;
+            float k = 1.0 + sin(th) * 0.35 * (xa / hw2);
+            vec2 q = vec2(left ? xa : uSize.x - xa, uSize.y * 0.5 + (px.y - uSize.y * 0.5) / k);
+            if (q.y >= 0.0 && q.y <= uSize.y) {
+                vec4 a = sA(q);
+                return vec4(a.rgb * (0.55 + 0.45 * c), a.a);
+            }
+        }
+        float z = 1.0 + 0.08 * (1.0 - e);
+        return sB(uSize * 0.5 + (px - uSize * 0.5) / z);
+    }
+    if (uMode == 23) {
+        vec2 c = uSize * 0.5;
+        vec2 d = px - c;
+        float ca = cos(-uA.x), sa = sin(-uA.x), cb = cos(uA.z), sb = sin(uA.z);
+        vec2 qa = mirrorPos(c + vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca) * (1.0 / uA.y));
+        vec2 qb = mirrorPos(c + vec2(d.x * cb - d.y * sb, d.x * sb + d.y * cb) * uA.w);
+        return blend2(qa, qb, uB.x);
+    }
+    if (uMode == 24) {
+        vec2 n = px / uA.y + vec2(p * 3.0, p * 2.0);
+        vec2 off = vec2(fbm(n) - 0.5, fbm(n + vec2(31.0, 17.0)) - 0.5) * (2.0 * uA.x);
+        vec2 s = mirrorPos(px + off);
+        return blend2(s, s, uA.z);
+    }
+    if (uMode == 25) {
+        float cs = uA.x, sn = uA.y;
+        float along = px.x * cs + px.y * sn - uB.x, across = (-px.x * sn + px.y * cs - uB.y) / uB.z;
+        float k = floor(along / uA.z);
+        float s = mod(k, 2.0) < 0.5 ? across : 1.0 - across;
+        return blend2(px, px, wipeMask(clamp(s, 0.0, 1.0), p, uA.w));
+    }
+    if (uMode == 27) {
+        vec2 q = px / uA.x;
+        vec2 sxy = vec2(1.0, 1.7320508);
+        vec2 c1 = floor(q / sxy) + 0.5;
+        vec2 c2 = floor((q - vec2(0.5, 1.0)) / sxy) + 0.5;
+        vec2 h1 = q - c1 * sxy;
+        vec2 h2 = q - (c2 + 0.5) * sxy;
+        bool first = dot(h1, h1) < dot(h2, h2);
+        vec2 hh = first ? h1 : h2, id = first ? c1 : c2 + 0.5;
+        float d;
+        if (uA.y > 0.5) d = min(length(id * sxy * uA.x - uB.xy) / uB.z, 1.0);
+        else d = h01(uint(id.x * 2.0 + 1000.0), uint(id.y * 2.0 + 1000.0), 13u);
+        float e = easeT((p - d * 0.6) / 0.4);
+        return blend2(px, px, wipeMask(clamp(length(hh) / 0.578, 0.0, 1.0), e, uA.z));
+    }
+    if (uMode == 28) {
+        float cell = uA.x;
+        vec2 g = floor(px / cell);
+        float dd = clamp((g.x * cell / uSize.x + g.y * cell / uSize.y) * 0.5, 0.0, 1.0);
+        float e = easeT((p - dd * 0.5) / 0.5);
+        float dist = length(px - (g + 0.5) * cell);
+        float rad = e * 0.75 * cell;
+        float m = e >= 0.999 ? 1.0 : (rad <= 0.0 ? 0.0 : clamp(rad - dist + 0.5, 0.0, 1.0));
+        return blend2(px, px, m);
+    }
+    if (uMode == 29) {
+        float col = floor(px.x / (uSize.x / uA.x));
+        float d = h01(uint(col), 3u, 21u) * uA.y;
+        float e = easeT(p * (1.0 + uA.y) - d);
+        return px.y <= e * uSize.y ? sB(vec2(px.x, px.y + (1.0 - e) * uSize.y)) : sA(px);
+    }
+    if (uMode == 30) {
+        float r = uA.z;
+        if (r < 1e-3) return sA(px);
+        vec2 d = px - uA.xy;
+        float seg = 2.0 * PI / uB.x;
+        float an = mod(atan(d.y, d.x) + uB.y, seg);
+        float dist = cos(an - seg * 0.5) * length(d) - r;
+        vec4 o = blend2(px, px, clamp(0.5 - dist / uA.w, 0.0, 1.0));
+        float ring = clamp(1.0 - abs(dist) / (uB.z + 0.001), 0.0, 1.0) * uB.w;
+        return vec4(o.rgb * (1.0 - 0.7 * ring), o.a);
+    }
+    if (uMode == 31) {
+        vec2 c = uA.xy;
+        vec2 d = px - c;
+        float r = clamp(length(d) / uA.z, 0.0, 1.0);
+        vec2 s = mirrorPos(c + d * (1.0 - uA.w * (1.0 - r * r)));
+        return blend2(s, s, uB.x);
+    }
+    if (uMode == 32) {
+        float I = uA.x;
+        uint st = uint(uA.y);
+        float band = floor(px.y / (uSize.y / 24.0));
+        vec2 s = vec2(px.x + (h01(uint(band), st, 4u) - 0.5) * uSize.x * 0.12 * I, mod(px.y + uA.z, uSize.y));
+        s = mirrorPos(s);
+        vec4 o = uA.w > 0.5 ? sB(s) : sA(s);
+        float n = h01(uint(px.x), uint(px.y), st + 31u);
+        float k = 0.45 * I;
+        return vec4(o.rgb + (vec3(n) - o.rgb) * k, o.a + (1.0 - o.a) * k);
+    }
+    if (uMode == 33) {
+        float N = uA.x;
+        vec4 o = blend2(px, px, uA.y);
+        float n = h01(uint(px.x * 0.5), uint(px.y * 0.5), uint(uA.z));
+        float line = h01(uint(px.y / 3.0), uint(uA.z), 5u) < 0.15 ? 0.6 : 1.0;
+        return vec4(o.rgb + (vec3(n * line) - o.rgb) * N, o.a + (1.0 - o.a) * N);
+    }
+    if (uMode == 34) {
+        float e = easeT(p);
+        bool vert = uA.x > 0.5;
+        bool firstHalf = vert ? px.x < uSize.x * 0.5 : px.y < uSize.y * 0.5;
+        float sh = (firstHalf ? 1.0 : -1.0) * e * (vert ? uSize.y : uSize.x);
+        vec2 q = vert ? vec2(px.x, px.y + sh) : vec2(px.x + sh, px.y);
+        if (e < 0.9999 && q.x >= 0.0 && q.x <= uSize.x && q.y >= 0.0 && q.y <= uSize.y) return sA(q);
+        return sB(px);
+    }
+    if (uMode == 35) {
+        float d = valueNoise(vec2(px.y / (uSize.y / uA.x), 4.5)) * uA.y;
+        float e = clamp(p * (1.0 + uA.y) - d, 0.0, 1.0);
+        float g = e * e * e;
+        float x = uA.z > 0.5 ? px.x + g * uSize.x : px.x - g * uSize.x;
+        if (g < 0.9999 && x >= 0.0 && x <= uSize.x) return mix(sA(vec2(x, px.y)), sB(px), g * 0.5);
+        return sB(px);
+    }
+    if (uMode == 36) {
+        vec2 d = px - uA.xy;
+        float s = clamp(length(d) / uB.x * 0.7 + fbm(px / uA.z) * 0.3, 0.0, 1.0);
+        vec4 o = blend2(px, px, wipeMask(s, p, uA.w));
+        float z = (s - p) / 0.04;
+        float ring = exp(-z * z) * uB.y;
+        return vec4(o.rgb + (uColor.rgb - o.rgb) * ring, max(o.a, ring));
+    }
+    if (uMode == 37) {
+        vec4 a = sA(px), b = sB(px);
+        vec4 lin = mix(a, b, uA.x);
+        vec4 scr = vec4(1.0 - (1.0 - a.rgb) * (1.0 - b.rgb), max(a.a, b.a));
+        return mix(lin, scr, uA.y);
+    }
+    if (uMode == 38) {
+        bool vert = uA.x > 0.5;
+        float along = vert ? px.y : px.x;
+        if (uA.y < 0.0) along = (vert ? uSize.y : uSize.x) - along;
+        float pos = uA.z, wd = uA.w;
+        vec4 o = along < pos ? sB(px) : sA(px);
+        float z = (along - pos) / wd;
+        float g = exp(-z * z) * uB.x;
+        return vec4(o.rgb + uColor.rgb * g, max(o.a, g));
+    }
+    if (uMode == 39) {
+        float n = uA.x, sw = uSize.x / n;
+        float k = min(floor(px.x / sw), n - 1.0);
+        float d = n > 1.0 ? k / (n - 1.0) : 0.0;
+        float th = easeT((p - d * 0.5) / 0.5) * PI, c = cos(th);
+        float mid = (k + 0.5) * sw, x = px.x - mid;
+        if (abs(x) > abs(c) * sw * 0.5 || abs(c) < 1e-4) return vec4(0.0);
+        float light = 0.55 + 0.45 * abs(c);
+        vec4 o = c > 0.0 ? sA(vec2(mid + x / c, px.y)) : sB(vec2(mid - x / c, px.y));
+        return vec4(o.rgb * light, o.a);
+    }
+    if (uMode == 40) {
+        float th = easeT(p) * PI, c = cos(th), cx = uSize.x * 0.5;
+        float light = 0.55 + 0.45 * abs(c);
+        if (px.x >= cx) {
+            if (c > 1e-4 && px.x - cx <= c * cx) { vec4 o = sA(vec2(cx + (px.x - cx) / c, px.y)); return vec4(o.rgb * light, o.a); }
+            return sB(px);
+        }
+        if (c < -1e-4 && cx - px.x <= -c * cx) { vec4 o = sB(vec2(cx - (cx - px.x) / -c, px.y)); return vec4(o.rgb * light, o.a); }
         return sA(px);
     }
     vec2 c = uA.xy;

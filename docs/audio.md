@@ -211,6 +211,17 @@ puts markers on it.
 - **Listen to**: everything, or the kick drum.
 - **Replace the markers already there**.
 - It also sets the beat [grid](editing.md#snapping-and-the-grid)'s tempo.
+- It listens to the whole song before it decides: the tempo comes from all of it and stays in the song's octave (a
+  70 BPM trap song with 16th-note hi-hats is 70, not 140), and a quiet intro or a breakdown doesn't throw it off.
+
+### Analyse the drums alone
+
+**Options > Preferences > Music analysis > Analyse the Drums Alone** (off by default): Detect Beats, Tempo From the Music
+and Find Hits first separate each song's drums with the [Stem Separation](#separating-stems) engine and listen to those
+alone, so a busy mix (bass, stabs, a vocal) doesn't hide the beat. It needs the engine (Tools > AI Components). Each
+song is separated once and kept in the cache, so the next time is quick; editing the song's event (where it starts in the
+file, how long it is) separates it again. An event that can't be separated (at another speed, reversed) is heard as it
+is, and a note says so. AI Control's `detect_beats`, `hits` and `tempo_map` (`from_music`) do the same.
 
 Then:
 
@@ -222,15 +233,25 @@ Then:
 ## Find Hits
 
 **Tools > Find Hits** (or right-click the ruler, or an audio event's Audio menu) listens to the whole timeline for the
-drums: every **kick** (the lows), **snare** or clap (the mids) and **hi-hat** (the highs), each with how hard it hits.
+drums: every **kick**, **snare** or clap, **hi-hat** and **crash**, each with how hard it hits, and the **drops**.
 
-- They show along the bottom of the ruler: kicks orange, snares blue, hi-hats grey, taller the harder.
+- **Kicks**: a low thump whose pitch falls (a bass note or a tom doesn't count). **Snares** and claps: a noisy burst in
+  the mids (not a pluck or a stab). **Hi-hats**: short and bright. **Crashes**: bright and ringing on. **Drops**: the
+  music coming back in big after a quieter part (at least 5 dB louder for two seconds), on its kick: the place for a
+  big cut. Each hit is timed to within a few milliseconds of where it starts.
+- **Sensitivity**: once it has listened, a slider for each lets you find more (quieter ones too, and some false ones)
+  or fewer (only the clearest); the ruler shows the hits as you move them, and the count is beside each. **Restore
+  Defaults** puts them back in the middle. The settings are kept for next time.
+- They show along the bottom of the ruler: kicks orange, snares blue, hi-hats grey, crashes yellow, taller the harder;
+  drops are red lines the ruler's height.
 - Events snap to the kicks and snares, so a cut lands on a hit.
 - **Shift+[** and **Shift+]** (View > Previous Hit / Next Hit) move the cursor to the kick or snare before or after it.
-- [Follow Audio](effects.md#follow-audio) can punch any effect setting on the kicks, snares or hi-hats.
+- [Follow Audio](effects.md#follow-audio) can punch any effect setting on the kicks, snares, hi-hats, crashes or drops.
 - **Hits on the Beat** (Tools, or right-click the ruler; on by default): with a [tempo map](editing.md), a hit within
-  35 ms of one of its 16ths sits exactly on it, else one near a triplet 16th (a sixth of a beat) on that. Hits further
-  off (swing, fills, a bass note between the beats) stay where they were heard. Off, every hit is where it was heard.
+  35 ms of one of its 16ths sits exactly on it, else one near a triplet 16th (a sixth of a beat) on that. Swung music
+  (the off-beat eighths late, as in a shuffle) is found with the tempo map, and its hits go on the swung 16ths. Hits
+  further off (fills, a bass note between the beats) stay where they were heard. Off, every hit is where it was heard.
+  Drops always stay where they were heard.
   It changes only where they're used: change the tempo map and they follow it.
 - They're saved with the project. Moving, trimming, cutting or muting the music clears them (run it again for the new
   edit); **Tools > Clear Hits** takes them away.

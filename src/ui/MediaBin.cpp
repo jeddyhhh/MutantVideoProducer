@@ -56,6 +56,26 @@ QIcon placeholderIcon(bool audio)
     return QIcon(pm);
 }
 
+// Where a video's icon frame is looked for: 1 s in, then further on while the frame is (near) black,
+// as films that fade in from black would all look the same.
+std::vector<TimeUs> iconTimes(const MediaInfo& info)
+{
+    if (info.isStill)
+        return {0};
+    const TimeUs d = info.duration;
+    return {std::min<TimeUs>(kUsPerSecond, d / 2), d / 10, d / 4, d / 2};
+}
+
+bool nearlyBlack(const QImage& img)
+{
+    const QImage small = img.scaled(16, 9, Qt::IgnoreAspectRatio, Qt::FastTransformation).convertToFormat(QImage::Format_RGB32);
+    int sum = 0;
+    for (int y = 0; y < small.height(); ++y)
+        for (int x = 0; x < small.width(); ++x)
+            sum += qGray(small.pixel(x, y));
+    return sum < 18 * small.width() * small.height();
+}
+
 QIcon thumbIcon(const QImage& img, bool proxyBadge)
 {
     QPixmap pm(kIconW, kIconH);
@@ -430,9 +450,13 @@ void MediaBin::refreshIcons()
             continue;
         }
         if (media->info.hasVideo()) {
-            const TimeUs t = media->info.isStill ? 0 : std::min<TimeUs>(kUsPerSecond, media->info.duration / 2);
             const int stream = media->info.video.front().index;
-            const QImage img = m_cache->thumbnail(media, stream, t);
+            QImage img;
+            for (const TimeUs t : iconTimes(media->info)) { // (the first that isn't black; null while it's being made)
+                img = m_cache->thumbnail(media, stream, t);
+                if (img.isNull() || !nearlyBlack(img))
+                    break;
+            }
             const bool hasProxy = !media->info.isStill && proxy::exists(media->path, stream);
             if (media->info.ok())
                 it->setToolTip(it->data(Qt::UserRole + 1).toString()
@@ -453,7 +477,7 @@ QIcon MediaBin::libraryIcon(const QString& path)
     if (!added || !QFileInfo::exists(path))
         return entry->second;
     const QFileInfo fi(path);
-    const QByteArray id = (fi.absoluteFilePath() + QString::number(fi.size()) + QString::number(fi.lastModified().toMSecsSinceEpoch())).toUtf8();
+    const QByteArray id = (QStringLiteral("2") + fi.absoluteFilePath() + QString::number(fi.size()) + QString::number(fi.lastModified().toMSecsSinceEpoch())).toUtf8();
     const QString dir = QDir(brand::storageLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("thumbnails"));
     const QString saved = QDir(dir).filePath(QString::fromLatin1(QCryptographicHash::hash(id, QCryptographicHash::Md5).toHex()) + QStringLiteral(".jpg"));
     QThreadPool::globalInstance()->start([bin = QPointer<MediaBin>(this), path, dir, saved] {
@@ -468,7 +492,14 @@ QIcon MediaBin::libraryIcon(const QString& path)
                 VideoDecoder decoder;
                 FrameConverter converter;
                 if (decoder.open(source, source == path ? vs.index : 0, nullptr, false))
-                    img = MediaCache::decodeThumbnail(decoder, converter, vs, info.isStill ? 0 : std::min<TimeUs>(kUsPerSecond, info.duration / 2));
+                    for (const TimeUs t : iconTimes(info)) {
+                        const QImage frame = MediaCache::decodeThumbnail(decoder, converter, vs, t);
+                        if (frame.isNull())
+                            break;
+                        img = frame;
+                        if (!nearlyBlack(img))
+                            break;
+                    }
                 if (!img.isNull() && QDir().mkpath(dir))
                     img.save(saved, "JPG", 85);
             }

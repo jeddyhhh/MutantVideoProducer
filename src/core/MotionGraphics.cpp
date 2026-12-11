@@ -3,6 +3,7 @@
 #include "core/Effects.h"
 #include "core/FrameConverter.h"
 #include "core/MediaInfo.h"
+#include "core/Retro3D.h"
 #include "core/VideoDecoder.h"
 #include <QLatin1StringView>
 #include <QColor>
@@ -10,6 +11,9 @@
 #include <QFontMetricsF>
 #include <QGlyphRun>
 #include <QImageReader>
+#include <QDateTime>
+#include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLinearGradient>
@@ -26,6 +30,7 @@
 #include <QTextBoundaryFinder>
 #include <QTextLayout>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -443,9 +448,12 @@ QString validate(const QJsonObject &s) {
       auto o = v.toObject();
       auto type = o["type"_L1].toString();
       if (!QStringList{"rect", "ellipse", "line", "text", "image", "video", "path",
-                       "group", "instance", "repeater", "particles", "chart", "noise", "flash"}
+                       "group", "instance", "repeater", "particles", "chart", "noise", "flash", "scene3d"}
                .contains(type))
         return "Unknown animation layer type.";
+      if (type == "scene3d")
+        if (auto e = retro3d::check(o); !e.isEmpty())
+          return e;
       auto id = o["id"_L1].toString();
       if (id.startsWith('$'))
         return "Layer IDs beginning with $ are reserved.";
@@ -770,47 +778,90 @@ thread_local bool draftRender = false;
 // threads borrow from (not one per thread: a thread's own were freed as it ended, inside Windows' loader lock, where
 // FFmpeg's decoding threads can't finish, and closing the program hung).
 QImage videoFrame(const QString &file, double seconds, bool loop, QSize want) {
+  // Decoders on the GPU's video decoder: at most this many at once (each keeps a pool of pictures in video memory;
+  // the rest decode on the CPU).
+  constexpr int kGpuDecoders = 12;
+  static std::atomic<int> gpuDecoders{0};
   struct Source {
+    ~Source() {
+      decoder.reset();
+      if (gpu)
+        --gpuDecoders;
+    }
+    bool gpu = false;
     std::unique_ptr<VideoDecoder> decoder;
     FrameConverter converter;
     double duration = 0;
+    double at = -1; // (where it last decoded)
+    quint64 used = 0;
     bool failed = false;
   };
   struct Pool {
     std::mutex mutex;
     std::multimap<QString, std::unique_ptr<Source>> idle;
+    quint64 calls = 0;
   };
   static Pool *pool = new Pool; // (never destroyed: the program's end frees it)
   std::unique_ptr<Source> s;
   {
+    // The same file shown at several times (3D screens, copies of one clip) keeps a decoder for each: take the one
+    // just before `seconds`, which carries on decoding instead of seeking back to a keyframe. None near enough: open
+    // another (up to kPerFile), so the screens don't take each other's and seek on every frame; at that many, the one
+    // used longest ago (a scene before this one's).
+    constexpr int kPerFile = 8;
+    constexpr double kNear = 2.5; // (seconds a decoder runs forward without seeking: VideoDecoder's limit is 3)
     std::lock_guard lock(pool->mutex);
-    if (auto it = pool->idle.find(file); it != pool->idle.end()) {
-      s = std::move(it->second);
-      pool->idle.erase(it);
+    auto [from, to] = pool->idle.equal_range(file);
+    auto best = to, oldest = to;
+    double bestCost = 0;
+    int open = 0;
+    for (auto it = from; it != to; ++it, ++open) {
+      const double at = it->second->at, wrapped = it->second->duration > 0 && loop
+                                                       ? std::fmod(std::max(0., seconds), it->second->duration) : seconds;
+      const double cost = at < 0                    ? -1
+                          : wrapped >= at && wrapped - at <= kNear ? wrapped - at
+                          : wrapped < at && at - wrapped <= .5     ? 100 + at - wrapped // (stepping back: its history)
+                                                                   : -1;
+      if (cost >= 0 && (best == to || cost < bestCost))
+        best = it, bestCost = cost;
+      if (oldest == to || it->second->used < oldest->second->used)
+        oldest = it;
+    }
+    if (best == to && open >= kPerFile)
+      best = oldest;
+    if (best != to) {
+      s = std::move(best->second);
+      pool->idle.erase(best);
     }
   }
   if (!s) {
     s = std::make_unique<Source>();
     const MediaInfo info = probeMedia(file);
     s->decoder = std::make_unique<VideoDecoder>();
-    if (info.video.empty() || !s->decoder->open(file, info.video.front().index, nullptr, false)) {
+    if (info.video.empty() || !s->decoder->open(file, info.video.front().index, nullptr, gpuDecoders.load() < kGpuDecoders)) {
       s->decoder.reset();
       s->failed = true;
-    } else
+    } else {
       s->duration = double(info.duration) / kUsPerSecond;
+      if ((s->gpu = s->decoder->usingHardware()))
+        ++gpuDecoders;
+    }
   }
   QImage picture;
   if (s->decoder) {
     if (loop && s->duration > 0)
       seconds = std::fmod(std::max(0., seconds), s->duration);
     if (const AVFrame *frame = s->decoder->frameAt(TimeUs(std::clamp(seconds, 0., 86400.) * kUsPerSecond)))
-      picture = s->converter.convert(frame, want, !draftRender);
+      picture = s->converter.convert(frame, want, !draftRender && want.width() > retro3d::kTexturePs1); // (3D textures: small and blocky anyway)
+    s->at = seconds;
   }
   std::unique_ptr<Source> spare; // (freed outside the lock)
   {
     std::lock_guard lock(pool->mutex);
+    s->used = ++pool->calls;
     pool->idle.emplace(file, std::move(s));
-    if (pool->idle.size() > 16) { // (a few files at a time; the rest open again when needed)
+    // ponytail: fixed cap; a scene with more video textures than this at once seeks again. Raise or size by memory if so.
+    if (pool->idle.size() > 32) { // (a few files at a time; the rest open again when needed)
       auto other = std::find_if(pool->idle.begin(), pool->idle.end(), [&](const auto &e) { return e.first != file; });
       if (other == pool->idle.end())
         other = pool->idle.begin();
@@ -1728,7 +1779,8 @@ public:
     for (const QString &key : nodes[i].dynamic) // (the rest are as they are: no copy, nothing evaluated)
       evaluated[key] = evaluate(evaluated.value(key), t, scene);
     const QJsonObject o = std::move(evaluated); // (read only: a lookup of a missing key adds nothing)
-    if (!evaluate(o["visible"_L1], t, scene).toBool(true) ||
+    const QJsonValue seen = evaluate(o["visible"_L1], t, scene); // (true/false, or 0/1 as keys give)
+    if (!(seen.isDouble() ? seen.toDouble() != 0 : seen.toBool(true)) ||
         t < number(o, "in", 0, t, scene) ||
         t >= number(o, "out", 1e7, t, scene))
       return;
@@ -2041,6 +2093,30 @@ public:
         p.drawImage(QRectF(at.box.center() - QPointF(fit.width() / 2, fit.height() / 2), fit), frame);
         p.restore();
       }
+    } else if (type == "scene3d") {
+      // A 3D picture in the manner of the PS1 or N64 (Retro3D): drawn at its own low resolution (resolution: lines over
+      // the whole picture's height) and scaled up into the box in blocks.
+      QJsonObject now = evaluate(o, t, scene).toObject();
+      if (!now.contains("time")) // (the clock models' animations play by, unless the layer keys its own)
+        now["time"_L1] = t;
+      const double pixel = size.height() / std::clamp(now["resolution"_L1].toDouble(240), 96., double(retro3d::kMaxLines));
+      const QRectF onPicture = p.worldTransform().mapRect(at.box);
+      const QSize want(std::clamp(int(std::round(onPicture.width() / pixel)), 1, retro3d::kMaxLines * 4),
+                       std::clamp(int(std::round(onPicture.height() / pixel)), 1, retro3d::kMaxLines));
+      const auto pictureOf = [&](const QJsonObject &object) { return texture3d(object, t); };
+      p.save();
+      p.setRenderHint(QPainter::SmoothPixmapTransform, false);
+      unsigned tex = 0;
+      if (gpuFor(p)) { // (painting through OpenGL: the GPU draws it, and it's drawn from there)
+        Native native(p);
+        tex = retro3d::renderTexture(now, want, pictureOf);
+      }
+      if (tex)
+        static_cast<QOpenGL2PaintEngineEx *>(p.paintEngine())
+            ->drawTexture(at.box, tex, want, QRectF(0, want.height(), want.width(), -want.height()));
+      else
+        p.drawImage(at.box, retro3d::render(now, want, pictureOf));
+      p.restore();
     } else if (type == "image") {
       QImageReader reader(evaluate(o["path"_L1], t, scene).toString());
       reader.setAutoTransform(true);
@@ -2131,6 +2207,41 @@ public:
   }
 };
 } // namespace
+QImage texture3d(const QJsonObject &object, double time) {
+  const QSize small(retro3d::kTexturePs1, retro3d::kTexturePs1);
+  if (object.contains("video"))
+    return videoFrame(object["video"_L1].toString(), object["video_in"_L1].toDouble() + time * object["speed"_L1].toDouble(1),
+                      object["loop"_L1].toBool(true), small);
+  // (most objects have no picture: no reader then. Asking an empty one its size tries every image format, each frame)
+  const QString file = object["texture"_L1].toString();
+  if (file.isEmpty())
+    return {};
+  // Read once, not on every frame (kept while the file is unchanged).
+  // ponytail: global lock and a cache cleared at 32 files; per-file entries with LRU if scenes use more.
+  struct Entry {
+    QDateTime changed;
+    qint64 bytes = -1;
+    QImage image;
+  };
+  static std::mutex mutex;
+  static QHash<QString, Entry> cache;
+  const QFileInfo info(file);
+  {
+    std::lock_guard lock(mutex);
+    if (auto it = cache.constFind(file); it != cache.constEnd() && it->changed == info.lastModified() && it->bytes == info.size())
+      return it->image;
+  }
+  QImageReader reader(file);
+  reader.setAutoTransform(true);
+  if (reader.size().isValid())
+    reader.setScaledSize(reader.size().scaled(small, Qt::KeepAspectRatio));
+  const QImage image = reader.read();
+  std::lock_guard lock(mutex);
+  if (cache.size() >= 32)
+    cache.clear();
+  cache.insert(file, {info.lastModified(), info.size(), image});
+  return image;
+}
 void render(QImage &image, const QJsonObject &scene, double time) {
   QPainter p(&image);
   paint(p, image.size(), scene, time);
@@ -2497,7 +2608,7 @@ QJsonObject capabilities() {
       {"scene_versions", QJsonArray{1, 2}},
       {"layer_types",
        QJsonArray{"rect", "ellipse", "line", "text", "image", "video", "path", "group",
-                  "instance", "repeater", "particles", "chart", "noise", "flash"}},
+                  "instance", "repeater", "particles", "chart", "noise", "flash", "scene3d"}},
       {"easing",
        QJsonArray{"linear", "hold", "ease_in", "ease_out", "ease_in_out",
                   "smooth", "bounce", "elastic", "[x1,y1,x2,y2]"}},
@@ -2511,14 +2622,19 @@ QJsonObject capabilities() {
                   "seeded particles", "repeaters", "template import/export",
                   "mouth shapes (viseme bindings)", "layer blur + depth of field",
                   "shading + contact shadows", "scene motion blur", "moves",
-                  "characters"}},
+                  "characters", "scene3d models (.obj, .gltf, .glb) + their animations"}},
       {"limits", QJsonObject{{"scene_bytes", 4194304},
                              {"layers", kMaxLayers},
                              {"nesting", 16},
                              {"keys_per_property", 256},
                              {"expanded_layers", 4096},
                              {"particles_per_layer", 2048},
-                             {"repeater_copies", 128}}}};
+                             {"repeater_copies", 128},
+                             {"scene3d_objects", retro3d::kMaxObjects},
+                             {"scene3d_triangles", retro3d::kMaxTriangles},
+                             {"scene3d_lines", retro3d::kMaxLines},
+                             {"scene3d_texture_ps1", retro3d::kTexturePs1},
+                             {"scene3d_texture_n64", retro3d::kTextureN64}}}};
 }
 QJsonObject withKeyframe(const QJsonObject &scene, const QString &layerId,
                          const QString &property, double time,

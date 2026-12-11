@@ -178,6 +178,9 @@ Each drag or command is one step of undo.
 - The effects lists (the Video FX and Audio FX lists in the Effects tab, and the Live tab's) come in two parts, a line between: **EFFECTS**,
   single effects in white, then **CHAINS** in orange: Preset Chains and the Effect Builder's effects (Node Editor,
   Analogue Circuit Emu), each a graph of effects. Every folder starts closed; click one's arrow to open it.
+- The other tabs look the same: **PIP MOVES**, **GENERATORS** and **TRANSITIONS** headings over closed folders
+  (transitions in Fades, Wipes, Moves, Zooms, Distort, Flips, Glitch & Retro, 3D and 3D Games). Folders you open stay
+  open.
 - Drag a preset onto an event, a track or the device chain, or double-click it. The device chain's
   **Add** menu has the Preset Chains too.
 - A device's **≡** button loads presets into it, and **Save as Preset...** keeps its settings as your own preset.

@@ -3,6 +3,8 @@
 #include "core/Project.h"
 
 #include "core/FrameConverter.h"
+#include "core/GpuCompositor.h"
+#include "core/Hardware.h"
 #include "core/MediaInfo.h"
 #include "core/VideoDecoder.h"
 
@@ -30,32 +32,46 @@ constexpr quint32 kMagic = 0x53544231; // "STB1"
 
 struct Gray {
     int w = 0, h = 0;
-    std::vector<uint8_t> p;
-    int at(int x, int y) const { return p[size_t(y) * size_t(w) + size_t(x)]; }
+    QImage img; // Format_Grayscale8
+    int at(int x, int y) const { return img.constScanLine(y)[x]; }
 };
 
-Gray toGray(const QImage& img)
+Gray toGray(const QImage& rgb)
 {
     Gray g;
-    g.w = img.width();
-    g.h = img.height();
-    g.p.resize(size_t(g.w) * size_t(g.h));
+    g.w = rgb.width();
+    g.h = rgb.height();
+    g.img = QImage(g.w, g.h, QImage::Format_Grayscale8);
     for (int y = 0; y < g.h; ++y) {
-        const QRgb* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+        const QRgb* row = reinterpret_cast<const QRgb*>(rgb.constScanLine(y));
+        uchar* out = g.img.scanLine(y);
         for (int x = 0; x < g.w; ++x)
-            g.p[size_t(y) * size_t(g.w) + size_t(x)] = uint8_t((qRed(row[x]) * 77 + qGreen(row[x]) * 150 + qBlue(row[x]) * 29) >> 8);
+            out[x] = uchar((qRed(row[x]) * 77 + qGreen(row[x]) * 150 + qBlue(row[x]) * 29) >> 8);
     }
     return g;
 }
 
-// Shift and rotation (about the centre) that take frame a to frame b.
-bool estimate(const Gray& a, const Gray& b, float& dx, float& dy, float& da)
+constexpr int B = 16, R = 12, N = 2 * R + 1; // block size, search radius, shifts across
+
+// The difference of a's block at (bx, by) from b's shifted by (vx, vy).
+int blockSad(const Gray& a, const Gray& b, int bx, int by, int vx, int vy)
 {
-    constexpr int B = 16, R = 12;
+    int s = 0;
+    for (int j = 0; j < B; ++j)
+        for (int i = 0; i < B; ++i)
+            s += std::abs(a.at(bx + i, by + j) - b.at(bx + i + vx, by + j + vy));
+    return s;
+}
+
+// Shift and rotation (about the centre) that take frame a to frame b. The block matching runs on the GPU when `gpu`
+// is given (and works), with the same sums as here.
+bool estimate(const Gray& a, const Gray& b, float& dx, float& dy, float& da, GpuCompositor* gpu)
+{
     struct Vec {
         float px, py, vx, vy;
     };
     std::vector<Vec> vecs;
+    std::vector<QPoint> blocks;
     const int cols = 8, rows = 6;
     for (int cy = 0; cy < rows; ++cy)
         for (int cx = 0; cx < cols; ++cx) {
@@ -77,34 +93,45 @@ bool estimate(const Gray& a, const Gray& b, float& dx, float& dy, float& da)
                         by = y;
                     }
                 }
-            if (best < B * B / 4 * 6)
-                continue;
-            // Where it went: the smallest difference within +-R, then a parabola for a fraction of a pixel.
-            int sad[2 * R + 1][2 * R + 1];
-            int minSad = INT_MAX, mx = 0, my = 0;
-            for (int vy = -R; vy <= R; ++vy)
-                for (int vx = -R; vx <= R; ++vx) {
-                    int s = 0;
-                    for (int j = 0; j < B && s < minSad; ++j)
+            if (best >= B * B / 4 * 6)
+                blocks.emplace_back(bx, by);
+        }
+    std::vector<float> sums; // (from the GPU: every block's difference at every shift)
+    if (gpu && !gpu->blockDifferences(a.img, b.img, blocks, B, R, &sums))
+        sums.clear();
+    for (size_t k = 0; k < blocks.size(); ++k) {
+        const int bx = blocks[k].x(), by = blocks[k].y();
+        // Where it went: the smallest difference within +-R (the first, in this order), then a parabola through the
+        // neighbouring ones for a fraction of a pixel.
+        const float* row = sums.empty() ? nullptr : sums.data() + k * N * N;
+        int minSad = INT_MAX, mx = 0, my = 0;
+        for (int vy = -R; vy <= R; ++vy)
+            for (int vx = -R; vx <= R; ++vx) {
+                int s = 0;
+                if (row) {
+                    s = int(row[(vy + R) * N + vx + R]);
+                } else {
+                    for (int j = 0; j < B && s < minSad; ++j) // (given up once it can't be the smallest)
                         for (int i = 0; i < B; ++i)
                             s += std::abs(a.at(bx + i, by + j) - b.at(bx + i + vx, by + j + vy));
-                    sad[vy + R][vx + R] = s;
-                    if (s < minSad) {
-                        minSad = s;
-                        mx = vx;
-                        my = vy;
-                    }
                 }
-            if (std::abs(mx) == R || std::abs(my) == R)
-                continue; // at the edge of the search: unreliable
-            auto sub = [](int l, int c, int r) {
-                const double d = double(l) - 2.0 * c + r;
-                return d > 0 ? std::clamp(0.5 * (l - r) / d, -0.5, 0.5) : 0.0;
-            };
-            const float fx = float(mx + sub(sad[my + R][mx + R - 1], minSad, sad[my + R][mx + R + 1]));
-            const float fy = float(my + sub(sad[my + R - 1][mx + R], minSad, sad[my + R + 1][mx + R]));
-            vecs.push_back({float(bx + B / 2) - a.w / 2.0f, float(by + B / 2) - a.h / 2.0f, fx, fy});
-        }
+                if (s < minSad) {
+                    minSad = s;
+                    mx = vx;
+                    my = vy;
+                }
+            }
+        if (std::abs(mx) == R || std::abs(my) == R)
+            continue; // at the edge of the search: unreliable
+        auto sad = [&](int vx, int vy) { return row ? int(row[(vy + R) * N + vx + R]) : blockSad(a, b, bx, by, vx, vy); };
+        auto sub = [](int l, int c, int r) {
+            const double d = double(l) - 2.0 * c + r;
+            return d > 0 ? std::clamp(0.5 * (l - r) / d, -0.5, 0.5) : 0.0;
+        };
+        const float fx = float(mx + sub(sad(mx - 1, my), minSad, sad(mx + 1, my)));
+        const float fy = float(my + sub(sad(mx, my - 1), minSad, sad(mx, my + 1)));
+        vecs.push_back({float(bx + B / 2) - a.w / 2.0f, float(by + B / 2) - a.h / 2.0f, fx, fy});
+    }
     if (vecs.size() < 6)
         return false;
     // Least squares for v = (-a py + tx, a px + ty), dropping blocks that disagree
@@ -201,7 +228,7 @@ std::shared_ptr<const Motion> load(const QString& file)
 
 } // namespace
 
-bool analyze(const QString& path, int stream, const std::function<bool(double)>& progress, QString* error)
+bool analyze(const QString& path, int stream, const std::function<bool(double)>& progress, QString* error, QOffscreenSurface* gpuSurface)
 {
     const QString file = cacheFile(path, stream);
     if (load(file))
@@ -210,12 +237,16 @@ bool analyze(const QString& path, int stream, const std::function<bool(double)>&
     const VideoStreamInfo* vs = info.videoStream(stream);
     VideoDecoder dec;
     QString err;
-    if (!vs || !dec.open(path, stream, &err, false)) {
+    if (!vs || !dec.open(path, stream, &err)) { // (the GPU decoder when there is one: a pass over the whole file)
         if (error)
             *error = vs ? err : QStringLiteral("no video");
         return false;
     }
     FrameConverter conv;
+    // The block matching on the GPU when there is one (MVP_CPU_FLOW=1: on the CPU, as before).
+    const std::unique_ptr<GpuCompositor> gpu = gpuSurface && hw::settings().gpuCompositing && !qEnvironmentVariableIsSet("MVP_CPU_FLOW")
+                                                   ? GpuCompositor::create(gpuSurface, false, nullptr)
+                                                   : nullptr;
     const QSize size = sizeForWidth(kWidth, vs->width, vs->height, kWidth * 4).expandedTo(QSize(16, 16));
     Motion m;
     m.width = size.width();
@@ -226,7 +257,7 @@ bool analyze(const QString& path, int stream, const std::function<bool(double)>&
         const TimeUs pts = dec.currentPts();
         const Gray cur = toGray(conv.convert(f, size, false).convertToFormat(QImage::Format_RGB32));
         float dx = 0, dy = 0, da = 0;
-        if (!prev.p.empty() && !estimate(prev, cur, dx, dy, da))
+        if (!prev.img.isNull() && !estimate(prev, cur, dx, dy, da, gpu.get()))
             dx = dy = da = 0; // nothing to go on (a flat or dark picture): no motion
         m.pts.push_back(pts);
         m.dx.push_back(dx);

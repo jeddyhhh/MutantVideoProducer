@@ -6,6 +6,8 @@
 #include <QTimer>
 #include <QWidget>
 #include <array>
+#include <climits>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -73,8 +75,10 @@ public:
     // The next / previous saved set (the arrows beside the list).
     void stepSet(int delta);
 
-    // Auto switch: 0 off, 1 tempo, 2 follow music (the audio beats), 3 MIDI clock.
-    enum AutoMode { AutoOff, AutoTempo, AutoAudio, AutoMidi };
+    // Auto switch: 0 off, 1 tempo, 2 follow music (the audio beats), 3 MIDI clock, 4 the Editor timeline's tempo map
+    // (its beats as the Editor plays; offered when the timeline has one).
+    enum AutoMode { AutoOff, AutoTempo, AutoAudio, AutoMidi, AutoTimeline };
+    std::function<std::pair<TimeUs, bool>()> editorPlayhead; // the Editor's position, and whether it plays
     void setAutoMode(int mode);
     void setRunning(bool running); // steps only while capturing
     // A beat heard on the audio input (the Live engine's beat tracker).
@@ -109,6 +113,7 @@ public:
     QComboBox* transitionBox() const { return m_transition; }
     QComboBox* durationBox() const { return m_duration; }
     QComboBox* everyBox() const { return m_every; }
+    QComboBox* autoBox() const { return m_auto; }
     QDoubleSpinBox* bpmBox() const { return m_bpm; }
     class LiveSequencer* sequencer() const { return m_sequencer; }
     QCheckBox* randomBox() const { return m_random; }
@@ -203,6 +208,8 @@ private:
     class BeatTuner* m_tuner = nullptr;
     class BeatTracker* m_tracker = nullptr;
     QTimer m_beatTimer, m_ledTimer;
+    QTimer m_mapTimer;              // Auto: Timeline tempo map, watching the Editor's playhead cross beats
+    long long m_mapBeat = LLONG_MIN; // the tempo map beat the playhead was last in
     QElapsedTimer m_clock;
     std::vector<qint64> m_taps;
     int m_beatIndex = 15;  // beats since the 1 (0 = on it), over 16

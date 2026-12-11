@@ -341,3 +341,4 @@ std::vector<QImage> asciiGlyphs(int cell, int charset); // Alpha8 cells, dark ->
 void addGlitchEffects(std::vector<EffectDef>& list);
 // Registers the PiP effects (PipEffects.cpp): picture-in-picture moves timed in beats, category "PiP/...".
 void addPipEffects(std::vector<EffectDef>& list);
+void addRetro3dEffects(std::vector<EffectDef>& list); // (Retro3DEffects.cpp: Video FX > 3D)

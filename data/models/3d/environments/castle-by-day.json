@@ -1,0 +1,412 @@
+{
+ "version": 1,
+ "name": "Castle by day",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": 3,
+   "y": 2,
+   "z": 10,
+   "look_x": 0,
+   "look_y": 2,
+   "look_z": -4,
+   "fov": 56
+  },
+  "objects": [
+   {
+    "id": "ground",
+    "shape": "plane",
+    "scale": 70,
+    "segments": 8,
+    "texture": "checker",
+    "color": "#4d8a3c",
+    "color2": "#468236",
+    "checks": 36,
+    "floor": true
+   },
+   {
+    "id": "wf0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -7.5,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "wf1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -5.0,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "wf2",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -2.5,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "wf3",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 2.5,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "wf4",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 5.0,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "wf5",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 7.5,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "gate",
+    "shape": "model",
+    "model": "models/3d/kits/castle/gate.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 0.0,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "tw0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-square.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -10.0,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "tr0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-square-roof.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -10.0,
+    "z": -6.0,
+    "y": 3.275,
+    "ry": 0.0
+   },
+   {
+    "id": "tw1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-square.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 10.0,
+    "z": -6.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "tr1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-square-roof.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 10.0,
+    "z": -6.0,
+    "y": 3.275,
+    "ry": 0.0
+   },
+   {
+    "id": "wl0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -10.0,
+    "z": -8.5,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "wr0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 10.0,
+    "z": -8.5,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "wl1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -10.0,
+    "z": -11.0,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "wr1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 10.0,
+    "z": -11.0,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "wl2",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -10.0,
+    "z": -13.5,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "wr2",
+    "shape": "model",
+    "model": "models/3d/kits/castle/wall.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 10.0,
+    "z": -13.5,
+    "y": 0.0,
+    "ry": 90
+   },
+   {
+    "id": "kb",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-hexagon-base.glb",
+    "fit": false,
+    "scale": 3.25,
+    "x": 0.0,
+    "z": -12.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "km",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-hexagon-mid.glb",
+    "fit": false,
+    "scale": 3.25,
+    "x": 0.0,
+    "z": -12.0,
+    "y": 4.258,
+    "ry": 0.0
+   },
+   {
+    "id": "kr",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tower-hexagon-roof.glb",
+    "fit": false,
+    "scale": 3.25,
+    "x": 0.0,
+    "z": -12.0,
+    "y": 7.345,
+    "ry": 0.0
+   },
+   {
+    "id": "fg0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/flag.glb",
+    "fit": false,
+    "scale": 2.25,
+    "x": -10.0,
+    "z": -5.633,
+    "y": 7.15,
+    "ry": 0.0,
+    "rz": 0
+   },
+   {
+    "id": "fg1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/flag.glb",
+    "fit": false,
+    "scale": 2.25,
+    "x": 10.0,
+    "z": -5.633,
+    "y": 7.15,
+    "ry": 0.0,
+    "rz": 0
+   },
+   {
+    "id": "fg2",
+    "shape": "model",
+    "model": "models/3d/kits/castle/flag.glb",
+    "fit": false,
+    "scale": 2.25,
+    "x": 0.0,
+    "z": -11.633,
+    "y": 10.53,
+    "ry": 0.0,
+    "rz": 0
+   },
+   {
+    "id": "cat",
+    "shape": "model",
+    "model": "models/3d/kits/castle/siege-catapult.glb",
+    "fit": false,
+    "scale": 2.0,
+    "x": -5.406,
+    "z": 2.343,
+    "y": 0.402,
+    "ry": -30
+   },
+   {
+    "id": "ball",
+    "shape": "sphere",
+    "segments": 6,
+    "scale": 0.6,
+    "x": -6,
+    "z": 2,
+    "y": 0.5,
+    "color": "#3a3a40"
+   },
+   {
+    "id": "n0",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tree-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -13.0,
+    "z": 1.0,
+    "y": 0.0,
+    "ry": 0
+   },
+   {
+    "id": "n1",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tree-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 13.0,
+    "z": -1.0,
+    "y": 0.0,
+    "ry": 60
+   },
+   {
+    "id": "n2",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tree-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -15.0,
+    "z": -9.0,
+    "y": 0.0,
+    "ry": 120
+   },
+   {
+    "id": "n3",
+    "shape": "model",
+    "model": "models/3d/kits/castle/tree-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 14.0,
+    "z": -12.0,
+    "y": 0.0,
+    "ry": 180
+   },
+   {
+    "id": "n4",
+    "shape": "model",
+    "model": "models/3d/kits/castle/rocks-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": 7.0,
+    "z": 3.0,
+    "y": 0.0,
+    "ry": 240
+   },
+   {
+    "id": "n5",
+    "shape": "model",
+    "model": "models/3d/kits/castle/rocks-large.glb",
+    "fit": false,
+    "scale": 2.5,
+    "x": -12.0,
+    "z": 5.0,
+    "y": 0.0,
+    "ry": 300
+   },
+   {
+    "id": "m2",
+    "shape": "model",
+    "model": "models/3d/animals/elephant.glb",
+    "scale": 1.9,
+    "x": -0.2,
+    "y": 0.7239,
+    "z": 14.4,
+    "ry": 180,
+    "animation": "idle",
+    "anim_speed": 0.6833,
+    "shadow": true
+   },
+   {
+    "id": "m3",
+    "shape": "model",
+    "model": "models/3d/animals/lion.glb",
+    "scale": 1.9,
+    "x": 0.6,
+    "y": 0.874,
+    "z": 17.6,
+    "ry": 180,
+    "animation": "idle",
+    "anim_speed": 0.6833,
+    "shadow": true
+   }
+  ],
+  "background": "#9cc8ee",
+  "fog": {
+   "color": "#d8ecff",
+   "near": 14,
+   "far": 50
+  },
+  "light": {
+   "x": -0.4,
+   "y": -1,
+   "z": -0.6,
+   "ambient": 0.385
+  }
+ }
+}

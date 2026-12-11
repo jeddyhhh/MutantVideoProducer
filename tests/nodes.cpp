@@ -482,17 +482,18 @@ int main(int argc, char** argv)
             {
                 // A screen-shader zip as GitHub gives one (everything in one folder), unpacked and run: a two-pass preset of
                 // our own (an alias, a parameter set by the preset, a pass at half size, nearest sampling). Each pass
-                // inverts what it gets by Amount: twice at 1 is the picture back (at the 240 lines it is fed, scaled up).
+                // inverts what it gets by Amount: twice at 1 is the picture back (at the 240 lines it is fed, scaled up), opaque
+                // though each pass writes alpha 0 (as RetroArch ignores it: psp-color's does, and it blacked out what was below).
                 // (A pass of our own, lines joined with newlines; the preset likewise.)
                 const QString shader = QStringList{
-                    QStringLiteral("#pragma parameter AMOUNT \"Amount\" 0.5 0.0 1.0 0.05"),
+                    QStringLiteral("#pragma parameter AMOUNT \"Amount\"0.5 0.0 1.0 0.05"), // (no space after the name, as kaizer's)
                     QStringLiteral("#ifndef PARAMETER_UNIFORM"), QStringLiteral("#define AMOUNT 0.5"), QStringLiteral("#endif"),
                     QStringLiteral("#if defined(VERTEX)"),
                     QStringLiteral("in vec4 VertexCoord; in vec4 TexCoord; out vec2 uv; uniform mat4 MVPMatrix;"),
                     QStringLiteral("void main() { gl_Position = MVPMatrix * VertexCoord; uv = TexCoord.xy; }"),
                     QStringLiteral("#elif defined(FRAGMENT)"),
                     QStringLiteral("in vec2 uv; out vec4 FragColor; uniform sampler2D Texture; uniform float AMOUNT;"),
-                    QStringLiteral("void main() { vec3 c = texture(Texture, uv).rgb; FragColor = vec4(mix(c, 1.0 - c, AMOUNT), 1.0); }"),
+                    QStringLiteral("void main() { vec3 c = texture(Texture, uv).rgb; FragColor = vec4(mix(c, 1.0 - c, AMOUNT), 0.0); }"),
                     QStringLiteral("#endif")}.join(QLatin1Char('\n'));
                 const QString preset = QStringList{QStringLiteral("shaders = 2"), QStringLiteral("shader0 = shaders/flip.glsl"),
                                                    QStringLiteral("scale_type0 = source"), QStringLiteral("scale0 = 0.5"), QStringLiteral("alias0 = FIRST"),
@@ -506,6 +507,14 @@ int main(int argc, char** argv)
                     zw.addDirectory(QStringLiteral("glsl-shaders-master")); // (GitHub's zips list their folder first)
                     zw.addFile(QStringLiteral("glsl-shaders-master/test/flip.glslp"), preset.toUtf8());
                     zw.addFile(QStringLiteral("glsl-shaders-master/test/shaders/flip.glsl"), shader.toUtf8());
+                    // (and one scaling by whole steps, as the LCD shaders do: black unless the lines fed in fit twice or more)
+                    zw.addFile(QStringLiteral("glsl-shaders-master/test/gate.glslp"),
+                               QByteArray("shaders = 1\nshader0 = shaders/gate.glsl\nscale_type0 = viewport\nscale0 = 1.0\n"));
+                    zw.addFile(QStringLiteral("glsl-shaders-master/test/shaders/gate.glsl"),
+                               QByteArray("#if defined(VERTEX)\nin vec4 VertexCoord; in vec4 TexCoord; out vec2 uv; uniform mat4 MVPMatrix;\n"
+                                          "void main() { gl_Position = MVPMatrix * VertexCoord; uv = TexCoord.xy; }\n#elif defined(FRAGMENT)\n"
+                                          "in vec2 uv; out vec4 FragColor; uniform sampler2D Texture; uniform vec2 OutputSize; uniform vec2 InputSize;\n"
+                                          "void main() { FragColor = floor(OutputSize.y / InputSize.y) >= 2.0 ? vec4(texture(Texture, uv).rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0); }\n#endif\n"));
                     // (and entries that would land outside the folder: a whole path in it, and one with ..)
                     zw.addFile(QStringLiteral("glsl-shaders-master/") + zipDir.filePath(QStringLiteral("escaped.txt")), "x");
                     zw.addFile(QStringLiteral("glsl-shaders-master/../../../escaped-up.txt"), "x");
@@ -524,23 +533,47 @@ int main(int argc, char** argv)
                 const EffectDef* flip = retro::findEffect(QStringLiteral("retro.test/flip"));
                 const retro::Preset* pre = retro::preset(QStringLiteral("retro.test/flip"));
                 double back = 999;
+                int clearest = -1; // (the most see-through pixel's alpha, kept)
                 if (flip && pre) {
                     auto r = createFrameRenderer(false, surface.get(), nullptr);
                     EffectInstance fx = makeEffect(*flip, 1);
                     const QImage out = r->renderLive(pic, EffectChain{fx}, 0, 30);
+                    QImage solidPic(pic.size(), QImage::Format_ARGB32_Premultiplied); // (opaque in: what's kept is the shader's)
+                    solidPic.fill(Qt::black);
+                    QPainter(&solidPic).drawImage(0, 0, pic);
+                    const QImage kept = r->renderLive(solidPic, EffectChain{fx}, TimeUs(kUsPerSecond / 30), 30, true).convertToFormat(QImage::Format_ARGB32);
+                    clearest = 255;
+                    for (int y = 0; y < kept.height(); y += 7)
+                        for (int x = 0; x < kept.width(); x += 7)
+                            clearest = std::min(clearest, qAlpha(kept.pixel(x, y)));
                     QImage opaque(pic.size(), QImage::Format_ARGB32_Premultiplied);
                     opaque.fill(Qt::black);
                     QPainter(&opaque).drawImage(0, 0, pic);
                     back = difference(out, opaque);
                 }
+                double gateLevel = -1; // (a white event in a 1080p project, its preview 270 lines high, through the gate)
+                if (const EffectDef* gate = retro::findEffect(QStringLiteral("retro.test/gate"))) {
+                    ProjectSnapshot gs;
+                    gs.settings.width = 1920;
+                    gs.settings.height = 1080;
+                    gs.timeline = defaultTimeline();
+                    const int gid = ops::insertGenerated(gs.timeline, *findGeneratorPreset(QStringLiteral("solid_white")), 0, 0, FrameRate{30, 1});
+                    gs.timeline.findClip(gid)->effects.push_back(makeEffect(*gate, gs.timeline.allocId()));
+                    auto r = createFrameRenderer(false, surface.get(), nullptr);
+                    const QImage small = r->render(gs, kUsPerSecond, QSize(480, 270)).convertToFormat(QImage::Format_ARGB32);
+                    gateLevel = qGray(small.pixel(240, 135));
+                }
+                check(gateLevel > 200, QStringLiteral("screen shaders: one scaling by whole steps (an LCD's) runs big enough in a small preview "
+                                                      "(the lines fed in fit twice) (%1 grey, was black at 240 lines on 270)").arg(gateLevel));
                 const bool stayedIn = !QFile::exists(zipDir.filePath(QStringLiteral("escaped.txt"))) && !QFile::exists(zipDir.filePath(QStringLiteral("escaped-up.txt")));
                 check(stayedIn, QStringLiteral("screen shaders: a zip's entries with a whole path (or ..) are not written outside its folder"));
-                check(unpacked && mine.size() == 1 && flip && flip->category == QLatin1String("Retro Shaders/test") && pre && pre->passes.size() == 2
+                check(unpacked && mine.size() == 2 && flip && flip->category == QLatin1String("Retro Shaders/test") && pre && pre->passes.size() == 2
                           && pre->passes[0].alias == QLatin1String("FIRST") && pre->parameters.size() == 1 && pre->parameters[0].def == 1.0
-                          && back < 12 && !retro::passSource(QStringLiteral("#version 120") + QLatin1Char('\n') + QStringLiteral("void main(){}"), true)
+                          && back < 12 && clearest == 255 && !retro::passSource(QStringLiteral("#version 120") + QLatin1Char('\n') + QStringLiteral("void main(){}"), true)
                                                 .contains(QLatin1String("120")),
                       QStringLiteral("screen shaders: a zip unpacked into a preset effect (its parameter at the preset's value), run pass after pass "
-                                     "on the GPU: inverted twice is the picture back (%1 off at 240 lines) %2").arg(back, 0, 'f', 1).arg(why));
+                                     "on the GPU: inverted twice is the picture back (%1 off at 240 lines), opaque though the passes write "
+                                     "alpha 0 (alpha %3 at least) %2").arg(back, 0, 'f', 1).arg(why).arg(clearest));
                 if (keep.isEmpty())
                     qunsetenv("MVP_SCREEN_SHADERS_DIR");
                 else

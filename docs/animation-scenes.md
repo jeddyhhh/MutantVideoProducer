@@ -203,6 +203,172 @@ its `seed`; `amount`, `grain` (speck size), `scale` and `speed` (fog) tune it. A
 over its box at each of its `times` (event-local seconds), and on each beat of a binding with `beats`, fading over
 `decay` seconds (0.25) at `strength` 1: camera flashes, lightning, a strobe. Both are in the layer picker.
 
+## 3D (PS1 and N64 style)
+
+A `scene3d` layer draws a small 3D world in its box, the way the first 3D consoles did: low resolution, few
+triangles, small textures, 15-bit colour. It is limited on purpose. Choose **scene3d** in the layer picker for a
+turning box on a checked floor, then pick it and press **Edit 3D...** (or change it in Layer data).
+
+**The 3D editor** (**Edit 3D...** under the layer list, with a 3D layer picked) shows the world from a view of its
+own, with the objects listed on the left and the picked one's settings on the right:
+
+- Click an object to pick it (an `empty` shows as a diamond). Its handles depend on the tool (red x, green y, blue z):
+  - **Move** (W): three arrows. Drag the red one to move it along x, the green one up and down, the blue one along z.
+  - **Turn** (E): three rings, one round each axis it turns about. Drag a ring round the object.
+  - **Size** (R): a handle along each of its own sides (pull one out its own length again to double that side) and a
+    square in the middle that sizes it all ways.
+
+  Or drag the object itself to move it over the ground; Shift+drag moves it up and down, Ctrl+drag turns it. A child
+  is moved in its parent's space, so it stays on its parent. **Snap** moves in steps of 0.25, turns in 15° and sizes
+  in 0.1.
+- Right-drag looks round, Shift+right-drag or middle-drag slides the view, the wheel goes closer; F looks at the
+  picked object, Home (or **All**) fits everything in; **Front**, **Side** and **Top** look straight at the world.
+  **Grid** shows a line every unit on the ground (red along x, blue along z). **Look through the scene's camera**
+  shows what the animation will show; **Use this view for the scene's camera** puts the camera where the view is
+  (from the object it follows or watches, if it does).
+- The time bar (and **Play**) shows the animation at any moment. A setting with keys is marked ◆: changing it, by
+  dragging or in its field, sets the key at that moment; a setting without keys just changes, unless **Record
+  keyframes** is on: then it gets keys, what it was at 0 s and the change at this moment. **◆ Key** keys the picked
+  object's place, turns and sizes at this moment, **✕ Key** removes its keys there, and **◀◆** / **◆▶** go to its
+  key before or after (with nothing picked, any object's).
+- The **Scene** box has the console, the lines, the sky colour, the light all round, and the fog's colour and
+  distances.
+- **Add** a shape (where the view is looking), **Duplicate**, **Delete** (it and everything hung from it), **Undo**
+  (Ctrl+Z). A new parent keeps the object where it is. The editor won't go past the limits below.
+- **Apply** keeps the changes; Cancel drops them. Everything in it can be keyframed like any layer
+(`"ry": {"keyframes": [[0, 0], [4, 360]], "loop": 4}` turns an object for ever), and the layer takes masks, blur and
+its own effects like any other.
+
+```json
+{"type": "scene3d", "id": "world", "x": 0, "y": 0, "width": 1, "height": 1,
+ "style": "ps1", "resolution": 240, "background": "#00000000",
+ "camera": {"x": 0, "y": 1.6, "z": 4.5, "look_x": 0, "look_y": 0.4, "look_z": 0, "fov": 60},
+ "light": {"x": -0.4, "y": -1, "z": -0.6, "color": "#ffffff", "ambient": 0.35},
+ "fog": {"color": "#101826", "near": 6, "far": 18},
+ "objects": [
+   {"shape": "plane", "id": "floor", "scale": 20, "segments": 8, "texture": "checker", "color2": "#3b4a6b"},
+   {"shape": "cube", "id": "box", "y": 0.6, "color": "#e8643c", "ry": {"keyframes": [[0, 0], [4, 360]], "loop": 4}}
+ ]}
+```
+
+- **style**: `ps1` (the default) or `n64`. The PS1 look: no fractions of a pixel (corners wobble as things move),
+  textures that bend because they aren't corrected for perspective, no depth buffer (triangles are drawn far to near, so
+  close ones can poke through), sharp texels. The N64 look: steady corners, textures corrected for perspective and
+  smoothed (blurry up close), a depth buffer.
+- **resolution**: lines over the whole picture's height, 96 to 480 (240). The 3D is drawn that small and scaled up in
+  blocks.
+- **background**: clear by default, so the 3D sits over the layers under it; any colour fills it.
+- **camera**: where it is (`x`, `y`, `z`; y is up), the point it looks at (`look_x`, `look_y`, `look_z`) and `fov`,
+  the height of its view in degrees (10 to 150). `target`: an object's id to watch (the look point is then that far
+  from it); `follow`: an object's id to go with (its `x`, `y`, `z` are then from that object: a chase camera).
+- **style** can be keyed, `{"keyframes": [[0, "ps1"], [9, "n64"]]}`, to switch consoles part way.
+- **light**: the way the far light shines (`x`, `y`, `z`; the default comes from above, front left), its `color`, and
+  `ambient`, the light everywhere (0 to 1). Lamps are objects (below).
+- **sky**: `top` and `horizon` colours, a gradient from overhead down to the horizon (and that colour below it);
+  `sun`, a colour, draws a sun or moon where the far light comes from (`sun_size` degrees across, 6); `stars`, how
+  many (up to 400). Behind everything; give the fog the horizon's colour and the world fades into it.
+- **weather**: `rain`, `storm` (rain in a wind, with lightning flashing the sky and the light), `snow`, `ash`, `leaves`,
+  `sand` or `spores` (glowing motes that rise), or `{"type": ..., "amount": 0.5, "wind": ..., "color": ...}`. `amount`
+  1 is 1024 drops or flakes in a box round the camera (they don't count as objects); rain and sand are streaks a
+  pixel wide, the rest small squares that drift. They're fogged with distance, hidden by solid things on an N64, and
+  the same at the same time. `wind` is how fast they blow along x (units a second).
+- **biome**: one name sets the sky, fog, far light, ambient, a ground and the weather together, like a game world's
+  biomes: `plains`, `forest` (falling leaves), `jungle` (rain, close fog), `desert`, `badlands` (blowing sand),
+  `savanna`, `snowy` (snow), `taiga` (light snow), `swamp` (murky water that mirrors, drizzle), `ocean` (water that
+  mirrors), `beach`, `mushroom` (spores), `storm` (lightning), `night` (stars, a moon, fireflies), `volcanic` (red fog,
+  ash) or `void` (dark, stars, violet motes). Anything the layer sets itself wins (a `fog` with just `far` changes only
+  that; `"weather": "none"` stops it). The biome's ground is a checked plane 144 across in `ground_color` and
+  `ground_color2`, at the layer's `ground` height, that follows the camera so it never ends (the fog hides its edge);
+  `ground_mirror` (0 to 1) makes it reflect; `"ground_plane": false` leaves it out, `true` adds it without a biome. It
+  costs 1152 triangles.
+- **ground**: the height shadows lie at and the biome's ground is drawn at (0).
+- **corrupt_models** (0 to 1, off by default): tears holes in every model (the same triangles every frame, so they
+  don't flicker) and pulls a few faces out into spikes, the look of a badly shrunk model. The 3D editor's Scene tab
+  has it as Corrupted models.
+- **fog**: fades to `color` from `near` to `far` (distances from the camera).
+- **dither**: true (the default) dithers the 15-bit colour as the consoles did; false bands it.
+- **objects**, drawn in order, up to 512:
+  - `shape`: `cube`, `plane` (flat, facing up), `pyramid`, `sphere`, `cylinder` or `cone`, each 1 across, round its
+    middle; `sprite`, a flat card that always faces the camera (`upright` true: it only turns about y, like a tree);
+    or `empty`, which draws nothing: a joint or a handle to move other objects by. `segments` (3 to 16; cube 1 to 4,
+    plane 1 to 32) is how finely it's cut: rounder, or a floor that bends its texture less on a PS1 and catches lamps'
+    light better. Or `model`: a 3D model from a file (below). Or `light`: a lamp (below).
+  - `id`, and `parent`: the id of another object in the layer. A child moves and turns with its parent (its `x`, `y`,
+    `z` and turns are from the parent's place), and hides with it; the parent's size doesn't stretch it. Up to 16 deep.
+  - `x`, `y`, `z`; `rx`, `ry`, `rz` (degrees: turned about y, then x, then z); `scale` and `sx`, `sy`, `sz`.
+  - `pivot_x`, `pivot_y`, `pivot_z`: the point of the shape it turns about, in its own size (-0.5 to 0.5; 0 is its
+    middle). An arm with `pivot_y` 0.5 hangs from its top, so `rx` swings it from the shoulder.
+  - `color` (light grey, or white with a texture); `flat` true lights each face evenly (faceted); `unlit` true for a
+    sky or a glowing thing (sprites are unlit unless set false); `double_sided` true to see its back faces;
+    `opacity` below 1 sees through it (glass, ghosts); `visible` false hides it and its children.
+  - `shadow` true (or `"blob"`): a round shadow on the ground under it (`shadow_size` across, its width by default;
+    the layer's `ground` height, 0, and `shadow_opacity`, 0.5). Give a character's empty root the shadow. `"cast"`:
+    its own shape flattened on the ground along the far light (it moves and animates with it; it costs its triangles
+    again). Shadows lie only on the `ground` height, and a pixel is darkened by one shadow however many overlap.
+  - `mirror` (0 to 1), on a floor: everything above it (not floors) is drawn again upside down under it, and the floor
+    over that, see-through by the amount: water, ice, a polished hall. One mirror in a layer (the first); keep it under
+    what it reflects and as wide as where the reflections fall.
+  - `chrome` true: the object reflects its `texture` or video (or, without one, the sky over a dark ground), looked
+    up by the way each corner faces the camera: the N64's metal look.
+  - `floor` true: on a PS1, drawn first, under everything (a floor, the sky), so it never covers what stands on it
+    or their shadows. (The PS1 has no depth buffer: everything else is drawn far to near.)
+  - `texture`: an image file, or `checker` (a checkerboard of white and `color2`, `checks` squares across); `video`: a
+    video file (`video_in`, `speed`, `loop`) playing on it; `tile` repeats it. Textures are made small: 256 px at most
+    on a PS1 (a texture page), 64 on an N64. See-through texels cut holes (leaves, fences).
+
+**Lamps.** An object with `"shape": "light"` lights the others and draws nothing (in the editor: a diamond, like an
+empty; parent it to carry it, a car's headlight, a torch in a hand). Up to 8 in a layer.
+
+- `kind`: `point` (the default) shines all round, fading to nothing at `range` (6); `spot` shines only within `angle`
+  degrees of its aim (30), its edge as soft as `softness` (0 to 1, 0.3), aimed straight down unless turned (`rx`,
+  `rz`) or at `target`, an object's id.
+- `color` and `intensity` (1; up to 16).
+- As on the consoles, light is worked out at the corners and blended across each triangle: a big floor of few
+  triangles hardly shows a small lamp, so cut floors finer (`segments` up to 32) where lamps shine. Hidden lamps
+  (`visible` false) are off.
+
+**3D models.** An object with `"shape": "model"` and `"model"`: the path of a Wavefront `.obj` or a glTF 2.0 `.gltf`
+or `.glb` file draws that model (in the editor: **Add** with `model` picked, or **Model...** for the picked object).
+MVP comes with 34 ready to use, by Kenney (CC0): 24 animals (`models/3d/animals`, each with walk, run, idle and other
+animations) and 10 cars (`models/3d/cars`), next to the program; **Model...** opens there.
+
+**Environments.** The 3D editor's Scene tab has **Environment**: 19 ready-made sets to start from and animate in,
+the worlds from the showcase videos, standing still: Space station, Forest and Castle and Suburb (by day and at night),
+Graveyard, Pirate cove, Night street, Storm road, Desert, Ocean island, Snowy clearing, The void, Volcanic graveyard,
+Mushroom forest, Jungle temple and Sunset beach. One replaces the scene's objects, sky, light, fog, weather and camera
+(the layer keeps its place on the picture; Undo brings the old scene back). Their pieces are Kenney's kits (CC0),
+in `models/3d/kits` next to the program; a model path that isn't found as given is looked for there, beside the
+program (`models/3d/...`), so the presets work wherever MVP is installed. The presets are JSON files in
+`models/3d/environments` (`{"version":1,"name":...,"layer":{...}}`, the layer without its id and box).
+From an OBJ it takes the triangles (polygons are cut into fans), texture places, normals, vertex colours and its
+`.mtl` materials' colours (`Kd`) and textures (`map_Kd`). From glTF it takes every mesh in the scene with its node
+tree, the materials' base colours and base colour textures (in the file or next to it), `doubleSided`, vertex
+colours, skins (bones) and animations.
+
+- It is fitted into a box 1 across round its middle, like the other shapes, so `scale`, `sx`, `sy` and `sz` size it;
+  `"fit": false` keeps the file's own units instead.
+- Its own colours and textures show, times `color` (white). A `texture` or `video` on the object covers all of it
+  instead.
+- `animation`: which of its animations plays, by number (0, the first, is the default) or name; -1 stands it still.
+  It plays by the layer's time (`anim_speed` times it, 1) and loops (`anim_loop` false holds the end); `anim_time`
+  keyed sets the moment yourself. The editor lists the animations by name.
+- Models count against the 8192 triangles like any shape, so they must be small, as the consoles' were (make them
+  simpler in a 3D program first: Blender's Decimate). A model over the limit, or a file that can't be read, is
+  refused with the reason; a model file that is missing later isn't drawn.
+- Not read: glTF morph targets, sparse accessors, a second set of texture places, and lights and cameras in the file.
+
+A simple character: an `empty` root that walks (with the `shadow`), hips under it, a body on the hips, a head on
+the body, and arms and legs on joints (`pivot_y` 0.5) with `rx` keyed back and forth, `"loop"` and `"ping_pong"`
+so they swing for ever. The example project [retro-3d](../data/examples/retro-3d.mvp) has a robot made that way
+walking round a gem among trees, PS1 style for 9 seconds and then N64.
+
+The same renderer draws the [3D PiPs](pip-effects.md#3d) and the 3D transitions ([Transitions](transitions.md)).
+
+**Limits**: 512 objects and 8192 triangles in a layer (a scene over that is refused; the triangles each shape makes are
+its faces, so a 16-sided sphere is 224, a round shadow 12, a cast shadow its object's again and a biome's ground 1152;
+reflections, the sky and the weather aren't counted), 8 lamps, one mirror, 1024 drops of weather, 480 lines, 256 or
+64 px textures, 15-bit colour. Light is worked out at corners, not each pixel, and shadows lie only on the ground height.
+
 ## Layout and brand workflow
 
 The composer toolbar provides **Snap**, **Arrange**, **Lock**, **Unlock** and **Brand kit...**.
@@ -235,7 +401,7 @@ MCP `graphics_overlay` adds `layout`, `lock` and `brand` actions. `get` returns 
 }
 ```
 
-Layers are bottom-to-top. Types: `rect`, `ellipse`, `line`, `text`, `image`, `path`, `group`, `instance`, `repeater`, `particles`, `chart`. Stable IDs identify parents, paths, masks and camera targets. IDs beginning with `$` are reserved for MCP editing targets. A child uses fractions of its group's bounds; roots use canvas fractions. Font size and stroke width use canvas height. Version-2 rounded-corner radius uses the layer's height. Rotation is degrees. `anchor_x/anchor_y` default to 0.5; `scale_x/scale_y` default to 1. `in/out` control event-local visibility, `opacity` is 0–1. Optional `blend` is `add`, `screen` or `multiply`.
+Layers are bottom-to-top. Types: `rect`, `ellipse`, `line`, `text`, `image`, `video`, `path`, `group`, `instance`, `repeater`, `particles`, `chart`, `noise`, `flash`, `scene3d`. Stable IDs identify parents, paths, masks and camera targets. IDs beginning with `$` are reserved for MCP editing targets. A child uses fractions of its group's bounds; roots use canvas fractions. Font size and stroke width use canvas height. Version-2 rounded-corner radius uses the layer's height. Rotation is degrees. `anchor_x/anchor_y` default to 0.5; `scale_x/scale_y` default to 1. `in/out` control event-local visibility, `opacity` is 0–1. Optional `blend` is `add`, `screen` or `multiply`.
 
 `"fixed": true` keeps a layer still on the picture when the camera zooms, pans, follows or cuts to a speaker: lyrics, captions, a logo or a score in a scene stay where they are through close-ups. On a group it holds all its children. In the composer it is **Ignores the camera** under Visible.
 
@@ -337,4 +503,4 @@ Channels are `peak`, `left`, `right`, `beat`; numeric base and amount control re
 
 Scenes: 4 MB, 1024 stored layers including definitions (about a dozen library characters and a set), depth 16, 256 keys per property, 512 commands per path and 4096 expanded reusable layers. Repeaters: 128 copies. Particles: 2048 per layer. Charts: 128 rows. Audio: one-hour analysis ranges, 64–8192 bins, at most 8192 detected beat times. Rendering has a bounded 32,768 drawing-operation budget; keep very large nested particle/text/effect compositions below it. Text animation processes up to 2048 units and text layout up to 256 lines.
 
-This is a 2D scene graph with articulated parenting, not a full 3D renderer or an IK/character-rigging suite. The scene format and renderer are separated so additional animation systems can be added later.
+This is a 2D scene graph with articulated parenting and a deliberately small PS1/N64-style 3D layer, not a full 3D renderer or an IK/character-rigging suite. The scene format and renderer are separated so additional animation systems can be added later.

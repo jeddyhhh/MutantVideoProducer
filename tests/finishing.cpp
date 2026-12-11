@@ -450,8 +450,8 @@ int main(int argc, char** argv)
         tl.markers.push_back({tl.allocId(), 65 * kUsPerSecond, 0, "Raids", 0});
         QStringList warnings;
         const QString chapters = upload::youtubeChapters(tl, &warnings);
-        check(chapters == "00:00 Intro\n00:15 Lore\n01:01 Chapter 2\n01:05 Raids" && warnings.size() == 1 && warnings[0].contains("Chapter 2"),
-              "YouTube chapters from markers start with Intro at 00:00 and flag ones under 10 s: " + chapters + " / " + warnings.join(' '));
+        check(chapters == "00:00 Intro\n00:15 Lore\n01:01 Chapter 2" && warnings.isEmpty(),
+              "YouTube chapters from markers start with Intro at 00:00 and join ones under 10 s to the one before: " + chapters + " / " + warnings.join(' '));
         tl.chapters.append(QJsonObject{{"name", "Origins"}, {"start", "0"}});
         tl.chapters.append(QJsonObject{{"name", "Wrath"}, {"start", QString::number(40 * kUsPerSecond)}});
         check(upload::youtubeChapters(tl, &warnings) == "00:00 Origins\n00:40 Wrath" && warnings.size() == 1 && warnings[0].contains("at least 3"),

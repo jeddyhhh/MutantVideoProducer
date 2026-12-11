@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "name": "Ocean island",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": -6.776,
+   "y": 1.6,
+   "z": 9.904,
+   "look_x": 0,
+   "look_y": 1.6,
+   "look_z": -4,
+   "fov": 56
+  },
+  "objects": [
+   {
+    "id": "sand",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/patch-sand.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 0.0,
+    "z": 0.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "dock",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/structure-platform-dock.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 3.2,
+    "z": 2.6,
+    "y": 0.0,
+    "ry": -20
+   },
+   {
+    "id": "chest",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/chest.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 0.652,
+    "z": 0.256,
+    "y": 0.076,
+    "ry": -20,
+    "chrome": true
+   },
+   {
+    "id": "pl0",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -1.16,
+    "z": -0.4,
+    "y": 0.0,
+    "ry": 0,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pl1",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-straight.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 1.6,
+    "z": -1.6,
+    "y": 0.0,
+    "ry": 80,
+    "rz": -3,
+    "shadow": null
+   },
+   {
+    "id": "pl2",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -0.813,
+    "z": -2.75,
+    "y": 0.0,
+    "ry": 160,
+    "rz": 3,
+    "shadow": null
+   },
+   {
+    "id": "ship",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-pirate-large.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": -30,
+    "z": -15.0,
+    "y": -0.6,
+    "ry": 90,
+    "rz": -3,
+    "rx": -1.5
+   },
+   {
+    "id": "ghost",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-ghost.glb",
+    "fit": false,
+    "scale": 0.6,
+    "x": 34,
+    "z": -32.0,
+    "y": -0.6,
+    "ry": -90,
+    "opacity": 0.6,
+    "rz": 3
+   },
+   {
+    "id": "pa0",
+    "shape": "model",
+    "model": "models/3d/animals/parrot.glb",
+    "scale": 0.7,
+    "x": 0.0,
+    "y": 3.2,
+    "z": 1.8,
+    "ry": 90.0,
+    "animation": "idle",
+    "anim_speed": 0.6242
+   },
+   {
+    "id": "pa1",
+    "shape": "model",
+    "model": "models/3d/animals/parrot.glb",
+    "scale": 0.7,
+    "x": 0.0,
+    "y": 4,
+    "z": -3.8,
+    "ry": 270.0,
+    "animation": "idle",
+    "anim_speed": 0.6242
+   }
+  ],
+  "biome": "ocean",
+  "light": {
+   "x": -0.3,
+   "y": -0.35,
+   "z": 0.9
+  },
+  "sky": {
+   "sun_size": 10
+  }
+ }
+}

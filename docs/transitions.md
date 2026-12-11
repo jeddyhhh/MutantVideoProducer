@@ -63,6 +63,65 @@ Then:
 | Wave Wipe | A wipe with a wavy, moving edge. |
 | Slices | Strips of the next picture slide in from alternate sides. |
 | Kaleidoscope | Folds into a turning kaleidoscope and unfolds as the next one. |
+| Checkerboard | Half the squares of a checkerboard grow into the next picture, then the other half. |
+| Spiral Wipe | The next picture winds in along a spiral from the middle. |
+| Fan Blades | Blades sweep round a point like a fan, each uncovering its slice of the next picture. |
+| Chroma Split | The red, green and blue fly apart and come back together as the next picture. |
+| Melt | The picture melts down the frame in drips, uncovering the next one. |
+| Squeeze | The picture is squashed out of the frame as the next one stretches in. |
+| Doors | The picture opens like two doors swinging towards you onto the next one. |
+| Spin Zoom | Spins and rushes into the picture and out of the next one. |
+| Liquid | The picture turns to rippling liquid and settles as the next one. |
+| Diagonal Stripes | Slanted stripes wipe across in turn, each the other way. |
+| Sunburst | Rays burst out from a point, every other one a little behind. |
+| Honeycomb | The next picture appears hexagon by hexagon. |
+| Halftone Dots | Dots of the next picture grow across the frame until they meet. |
+| Rain Bars | Columns of the next picture fall in from above, each in its own time. |
+| Camera Shutter | A turning many-sided opening like a camera's blades. |
+| Bulge Swap | The picture swells towards you like a lens, and the next one settles back. |
+| Tape Rewind | Rolls, tears and hisses like a rewinding tape, then plays on as the next picture. |
+| TV Static | A burst of TV static between the pictures. |
+| Split Slide | The picture splits in two and the halves slide apart. |
+| Wind | Rows of the picture blow away in gusts. |
+| Ink Bleed | The next picture spreads like ink from a point, with a dark ragged edge. |
+| Double Exposure | Both pictures at once, brightened like a double exposure, then the next alone. |
+| Scan Line | A glowing line sweeps over, the next picture behind it. |
+| Turning Slats | Upright slats turn over one after another, the next picture on their backs. |
+| Mirror Fold | The right half folds over onto the left like a page, the next picture underneath. |
+| 3D Room Turn | Inside a room with a picture on each wall: the view turns to the next wall. |
+| 3D Door | The picture swings open away from you like a door on its hinge, showing the next one behind it. |
+| 3D Fall Back | The picture topples over backwards onto the floor, bounces, and lies there: the next one was behind it. |
+| 3D Page Turn | Half the picture turns over like a book's page, the next picture printed on its back. |
+| 3D Shatter | The picture breaks into tiles that tumble towards you and fall away, showing the next one behind. |
+| 3D Fly Away | The picture flies off into the distance, spinning, uncovering the next one. |
+| 3D Carousel | The pictures swap places round a turning carousel: one goes round to the back as the other comes forward. |
+| 3D Fly Through | The picture opens down the middle and you fly through it to the next one, waiting further on. |
+| 3D Coin Spin | The picture spins like a tossed coin, going away and coming back as the next picture on its other side. |
+| 3D Billboard | Like a turning-prism billboard: upright strips turn one after another to show the next picture. |
+| 3D Warp Tunnel | The picture breaks open and you rush down a spinning tunnel lined with it to the next picture at the far end. |
+| 3D Blast Doors | The picture is on two heavy metal doors that jolt, then slide apart to show the next one. |
+| 3D Voxel Crumble | The picture turns to blocks that crumble and fall away from the bottom up, showing the next one. |
+| 3D Voxel Build | The next picture's blocks fly in from below and spin into place over the first. |
+| 3D Next Stage | The picture falls back flat onto a checked floor and the camera sweeps over it to the next one standing ahead. |
+| 3D Lift Doors | Lift doors slide shut over the picture, the lift shudders, and they open on the next one. |
+| 3D Card Deal | The next picture is dealt in like a playing card, spinning onto the first and landing flat. |
+| 3D Reels | The picture is cut into reels that spin down and stop one after another on the next picture. |
+| 3D Drop In | The next picture drops from above onto the first, lands with a bounce, shakes the view and throws up dust. |
+| 3D Tile Flip | The picture is a board of tiles that flip over in a wave, each with the next picture on its back. |
+| 3D Barrel Roll | The picture barrel-rolls away to one side as the next one swoops in rolling from the other. |
+| 3D Tip Over | The picture is the front of a box that tips over backwards; the next picture was on its underside. |
+| 3D Hyperspace | Stars streak past as the picture shoots off into the distance and the next one rushes in. |
+| 3D Domino | The picture is cut into upright strips that topple backwards one after another like dominoes. |
+| 3D Teleport | The picture beams up in thin slices through a column of light; the next one beams down in its place. |
+| 3D Menu Slide | Like moving along a console menu: the picture slides back into a row of tiles and the next one comes forward. |
+| 3D Portal | The picture spins down into a glowing portal ringed by blocks; the next one spins out of it. |
+| 3D Side Scroll | The camera scrolls sideways through a little platform level, from the picture to the next one. |
+| 3D Dice Roll | The picture is the face of a die that's tossed: it tumbles away and lands with the next picture face up. |
+| 3D Stomp | A great stone block slams down and squashes the picture flat, then lifts to show the next one. |
+
+The **3D** ones are drawn by the [3D renderer](animation-scenes.md#3d-ps1-and-n64-style) like a PS1 or N64 game
+(**Console**, **Lines**): the moving parts are low resolution and small-textured on purpose, while the picture being
+uncovered stays sharp, and the first and last moments ease from and to the real pictures.
 
 ## Settings and handles
 

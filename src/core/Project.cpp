@@ -1,4 +1,5 @@
 #include "core/Project.h"
+#include "core/Generators.h"
 #include "core/Graphics.h"
 #include "core/ProjectCollection.h"
 #include "core/ProjectFormat.h"
@@ -1006,6 +1007,17 @@ Clip clipFromJson(const QJsonObject& o)
         c.generator = {}; // settings without a type are never saved
     if (c.generator.type == QLatin1String("graphics_overlay") && c.generator.data.value(QStringLiteral("version")).toInt() == 2)
         c.generator.type = QStringLiteral("animation"); // (animated scenes from before Animation was its own clip type)
+    // A preset's id (list_effects gives them: plasma_neon, hyperspace...) written as the type, by hand or a script: it
+    // drew nothing. Now the preset's generator with its settings, under what the file sets.
+    if (!c.generator.isEmpty() && !findGenerator(c.generator.type))
+        if (const GeneratorPreset* preset = findGeneratorPreset(c.generator.type)) {
+            GeneratorSpec g = makeGenerator(*preset);
+            for (const auto& [id, v] : c.generator.params)
+                g.params[id] = v;
+            if (!c.generator.data.isEmpty())
+                g.data = c.generator.data;
+            c.generator = std::move(g);
+        }
     c.panCrop = paramsFromJson(o[QStringLiteral("panCrop")].toObject());
     c.speed = std::clamp(o[QStringLiteral("speed")].toDouble(1.0), 0.01, 100.0);
     c.reverse = o[QStringLiteral("reverse")].toBool(false);

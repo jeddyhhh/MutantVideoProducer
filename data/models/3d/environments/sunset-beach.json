@@ -1,0 +1,213 @@
+{
+ "version": 1,
+ "name": "Sunset beach",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": 0,
+   "y": 1.6,
+   "z": 8,
+   "look_x": 0,
+   "look_y": 1.2,
+   "look_z": -10,
+   "fov": 56
+  },
+  "objects": [
+   {
+    "id": "pm0",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmBend.glb",
+    "fit": false,
+    "scale": 4.0309904430580366,
+    "x": -10.653,
+    "z": -13.544,
+    "y": 0.0,
+    "ry": 53.86120842582714,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm1",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "fit": false,
+    "scale": 3.2064436228390703,
+    "x": 5.659,
+    "z": -5.161,
+    "y": 0.0,
+    "ry": 331.59161694320517,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm2",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmBend.glb",
+    "fit": false,
+    "scale": 3.8782096763390626,
+    "x": -8.048,
+    "z": -16.301,
+    "y": 0.0,
+    "ry": 278.8175797396106,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm3",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "fit": false,
+    "scale": 3.9672989623950694,
+    "x": 9.689,
+    "z": -15.161,
+    "y": 0.0,
+    "ry": 272.98121446236644,
+    "rz": 3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm4",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmBend.glb",
+    "fit": false,
+    "scale": 4.016731324584363,
+    "x": -0.437,
+    "z": -5.782,
+    "y": 0.0,
+    "ry": 169.88053787292625,
+    "rz": 3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm5",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "fit": false,
+    "scale": 3.9157514670699194,
+    "x": -10.219,
+    "z": -5.498,
+    "y": 0.0,
+    "ry": 351.2125419314576,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm6",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmBend.glb",
+    "fit": false,
+    "scale": 3.162087296559126,
+    "x": -1.088,
+    "z": -13.765,
+    "y": 0.0,
+    "ry": 96.03605325060894,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "pm7",
+    "shape": "model",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "fit": false,
+    "scale": 3.65344568269497,
+    "x": 6.329,
+    "z": -16.855,
+    "y": 0.0,
+    "ry": 180.53259304093524,
+    "rz": -3,
+    "shadow": "cast"
+   },
+   {
+    "id": "cr0",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.9,
+    "x": -3,
+    "y": 0.2754,
+    "z": -3,
+    "ry": -25,
+    "animation": "idle",
+    "shadow": "cast"
+   },
+   {
+    "id": "cr1",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.9,
+    "x": -1,
+    "y": 0.2754,
+    "z": -3,
+    "ry": -25,
+    "animation": "idle",
+    "shadow": "cast"
+   },
+   {
+    "id": "cr2",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.9,
+    "x": 1,
+    "y": 0.2754,
+    "z": -3,
+    "ry": 25,
+    "animation": "idle",
+    "shadow": "cast"
+   },
+   {
+    "id": "cr3",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.9,
+    "x": 3,
+    "y": 0.2754,
+    "z": -3,
+    "ry": 25,
+    "animation": "idle",
+    "shadow": "cast"
+   },
+   {
+    "id": "ball",
+    "shape": "sphere",
+    "segments": 14,
+    "scale": 1.2,
+    "chrome": true,
+    "shadow": "cast",
+    "y": 0.6,
+    "x": -8,
+    "z": -7,
+    "rz": 0
+   },
+   {
+    "id": "sea",
+    "shape": "plane",
+    "sx": 200,
+    "sz": 60,
+    "segments": 4,
+    "z": -52,
+    "y": 0.03,
+    "color": "#2a6f9a",
+    "mirror": 0.6,
+    "floor": true
+   }
+  ],
+  "biome": "beach",
+  "light": {
+   "x": 0.2,
+   "y": -0.3,
+   "z": 0.95,
+   "color": "#ffc890",
+   "ambient": 0.4
+  },
+  "sky": {
+   "top": "#3a4a9a",
+   "horizon": "#ff9a60",
+   "sun": "#ffd080",
+   "sun_size": 12
+  },
+  "fog": {
+   "color": "#ff9a60"
+  }
+ }
+}

@@ -64,7 +64,7 @@ std::vector<Point> track(const QString& path, int stream, TimeUs from, TimeUs to
     const VideoStreamInfo* vs = info.videoStream(stream);
     VideoDecoder dec;
     QString err;
-    if (!vs || !dec.open(path, stream, &err, false)) {
+    if (!vs || !dec.open(path, stream, &err)) { // (the GPU decoder when there is one: a pass over the whole file)
         if (error)
             *error = vs ? err : QStringLiteral("no video");
         return out;

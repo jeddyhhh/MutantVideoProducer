@@ -302,7 +302,9 @@ TempoMap tempoFromBeats(const std::vector<TimeUs>& beats, int beatsPerBar, doubl
             continue;
         }
         off.push_back(i);
-        if (off.size() < 6 || off[0] <= restarted)
+        if (off.size() >= 6 && off[0] <= restarted)
+            off.erase(off.begin()); // (the beat a stretch was started from isn't one again; those after it still can be)
+        if (off.size() < 6)
             continue;
         // Six in a row off the line: the same tempo shifted (the off-beat) is left out; a new tempo starts a stretch.
         std::vector<double> steps;

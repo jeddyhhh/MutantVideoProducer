@@ -280,6 +280,10 @@ random, with the chosen transition.
   picked up in about 10 seconds). It shows the tempo it hears. The light flashes on each beat.
 - **MIDI clock** (Auto > MIDI clock): follow a clock from DJ software or a drum machine on the MIDI
   input: the tempo from its ticks, the bar from Start and the song position.
+- **Timeline tempo map** (offered when the Editor timeline has a [tempo map](editing.md#tempo-map)): a beat each time the
+  Editor's playhead crosses one of the map's beats, with its bars and tempo changes, so the pads switch with the
+  edit's music while the Editor plays (with **Editor** as the Live source, say). Nothing switches while the Editor is
+  stopped. The BPM box shows the map's tempo where the playhead is.
 - **Lock BPM**: keep the tempo once it is right. The beats still follow the hits. While locked you
   can type or tap the tempo yourself.
 - **Find Tempo Again**: forget the tempo, the lock and any octave set by hand, and listen afresh.

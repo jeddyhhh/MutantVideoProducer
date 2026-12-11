@@ -15,11 +15,13 @@ namespace {
 constexpr size_t kMaxThumbs = 3000;
 constexpr size_t kMaxQueuedThumbs = 400;
 constexpr int kWaveRate = 16000;
+constexpr int kThumbWorkers = 3; // (each with its own decoders: big projects and zooming fill in sooner)
 }
 
 MediaCache::MediaCache(QObject* parent) : QObject(parent)
 {
-    m_thumbThread = std::thread(&MediaCache::thumbThreadMain, this);
+    for (int i = 0; i < kThumbWorkers; ++i)
+        m_thumbThreads.emplace_back(&MediaCache::thumbThreadMain, this);
     m_waveThread = std::thread(&MediaCache::waveThreadMain, this);
 }
 
@@ -31,7 +33,8 @@ MediaCache::~MediaCache()
     }
     m_thumbCv.notify_all();
     m_waveCv.notify_all();
-    m_thumbThread.join();
+    for (std::thread& t : m_thumbThreads)
+        t.join();
     m_waveThread.join();
 }
 

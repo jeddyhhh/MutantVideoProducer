@@ -1,0 +1,310 @@
+{
+ "version": 1,
+ "name": "Graveyard",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": 0,
+   "y": 2.8,
+   "z": 15,
+   "look_x": 0,
+   "look_y": 1.0,
+   "look_z": 0,
+   "fov": 58
+  },
+  "objects": [
+   {
+    "id": "ground",
+    "shape": "plane",
+    "scale": 60,
+    "segments": 8,
+    "texture": "checker",
+    "color": "#22302a",
+    "color2": "#1d2a24",
+    "checks": 34,
+    "floor": true
+   },
+   {
+    "id": "g0",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-cross.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -3.818,
+    "z": -2.739,
+    "y": 0.0,
+    "ry": -5.560947333686854
+   },
+   {
+    "id": "g1",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-round.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -1.009,
+    "z": -2.301,
+    "y": 0.0,
+    "ry": 6.842693192886294
+   },
+   {
+    "id": "g2",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-wide.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 1.465,
+    "z": -2.513,
+    "y": 0.0,
+    "ry": 4.061877866446167
+   },
+   {
+    "id": "g3",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-round.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 3.662,
+    "z": -2.659,
+    "y": 0.0,
+    "ry": -2.2291121662621016
+   },
+   {
+    "id": "g4",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-cross.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -3.325,
+    "z": -6.053,
+    "y": 0.0,
+    "ry": -0.23236933084224098
+   },
+   {
+    "id": "g5",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-round.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -0.993,
+    "z": -6.057,
+    "y": 0.0,
+    "ry": 7.43047196976498
+   },
+   {
+    "id": "g6",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-wide.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 1.168,
+    "z": -5.776,
+    "y": 0.0,
+    "ry": -5.235097862556259
+   },
+   {
+    "id": "g7",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/gravestone-round.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 3.378,
+    "z": -5.698,
+    "y": 0.0,
+    "ry": -10.524419535554323
+   },
+   {
+    "id": "crypt",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/crypt-large.glb",
+    "fit": false,
+    "scale": 2.53,
+    "x": 0.0,
+    "z": -12.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "gate",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/iron-fence-border-gate.glb",
+    "fit": false,
+    "scale": 3.4499999999999997,
+    "x": 0.0,
+    "z": 8.621,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "fence",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/iron-fence.glb",
+    "fit": false,
+    "scale": 3.4499999999999997,
+    "x": -3.45,
+    "z": 8.621,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "pine1",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/pine-crooked.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -6.041,
+    "z": -8.0,
+    "y": 0.23,
+    "ry": 0.0
+   },
+   {
+    "id": "pine2",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/pine-crooked.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 6.521,
+    "z": -9.964,
+    "y": 0.23,
+    "ry": 120
+   },
+   {
+    "id": "fb0",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/fire-basket.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -2.2,
+    "z": -9.6,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "ffl0",
+    "shape": "cone",
+    "segments": 6,
+    "x": -2.2,
+    "z": -9.6,
+    "y": 1.15,
+    "sx": 0.45,
+    "sz": 0.45,
+    "sy": 0.55,
+    "color": "#7dff6a",
+    "unlit": true
+   },
+   {
+    "id": "fb1",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/fire-basket.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 2.2,
+    "z": -9.6,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "ffl1",
+    "shape": "cone",
+    "segments": 6,
+    "x": 2.2,
+    "z": -9.6,
+    "y": 1.15,
+    "sx": 0.45,
+    "sz": 0.45,
+    "sy": 0.55,
+    "color": "#7dff6a",
+    "unlit": true
+   },
+   {
+    "id": "gh0",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/character-ghost.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": -4,
+    "z": -5.0,
+    "y": 0.75,
+    "ry": 60,
+    "animation": "idle",
+    "opacity": 0.7
+   },
+   {
+    "id": "gh1",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/character-ghost.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 3.5,
+    "z": -7.0,
+    "y": 0.75,
+    "ry": -60,
+    "animation": "idle",
+    "opacity": 0.7
+   },
+   {
+    "id": "sk0",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/character-skeleton.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 0.0,
+    "z": -3.8,
+    "y": 0.925,
+    "ry": 90.0,
+    "animation": "idle",
+    "anim_speed": 0.6833
+   },
+   {
+    "id": "sk1",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/character-skeleton.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 0.0,
+    "z": -8.2,
+    "y": 0.925,
+    "ry": 270.0,
+    "animation": "idle",
+    "anim_speed": 0.6833
+   },
+   {
+    "id": "zom",
+    "shape": "model",
+    "model": "models/3d/kits/graveyard/character-zombie.glb",
+    "fit": false,
+    "scale": 2.3,
+    "x": 0.6,
+    "z": -9,
+    "y": 0.462,
+    "ry": 0.0,
+    "animation": "idle",
+    "anim_speed": 0.6
+   },
+   {
+    "id": "moonG",
+    "shape": "sphere",
+    "segments": 10,
+    "scale": 5,
+    "x": -10,
+    "y": 12,
+    "z": -30,
+    "color": "#e8f0d0",
+    "unlit": true
+   }
+  ],
+  "background": "#0d0b1a",
+  "fog": {
+   "color": "#1a2a24",
+   "near": 5,
+   "far": 22
+  },
+  "light": {
+   "x": -0.4,
+   "y": -1,
+   "z": -0.6,
+   "ambient": 0.154
+  }
+ }
+}

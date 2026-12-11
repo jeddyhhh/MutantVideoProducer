@@ -2,6 +2,7 @@
 #include "core/Proxy.h"
 
 #include "core/FFmpeg.h"
+#include "core/Hardware.h"
 #include "core/MediaInfo.h"
 #include "core/VideoDecoder.h"
 
@@ -167,46 +168,81 @@ bool make(const QString& path, int stream, int height, const std::function<bool(
         }
     } out{oc};
 
-    const bool x264 = avcodec_find_encoder_by_name("libx264") != nullptr;
-    const AVCodec* codec = x264 ? avcodec_find_encoder_by_name("libx264") : avcodec_find_encoder(AV_CODEC_ID_MPEG4);
-    if (!codec)
-        return fail(QStringLiteral("no H.264 or MPEG-4 encoder"));
-    AVCodecContext* c = out.enc = avcodec_alloc_context3(codec);
-    c->width = outW;
-    c->height = outH;
-    c->time_base = tb;
-    if (rate.num > 0 && rate.den > 0)
-        c->framerate = rate;
-    c->pix_fmt = AV_PIX_FMT_YUV420P;
-    c->gop_size = 12; // quick seeking: scrubbing and jumping around
-    c->max_b_frames = 0; // no reordering: timestamps go straight through, cheap decoding
-    c->sample_aspect_ratio = f->sample_aspect_ratio;
+    // The encoder: the GPU's when there is one (NVENC, Quick Sync, AMF), else x264, else MPEG-4. Each is tried in
+    // turn, as a GPU encoder can still refuse (all its sessions busy, an old driver).
     const bool fullRange = f->color_range == AVCOL_RANGE_JPEG || f->format == AV_PIX_FMT_YUVJ420P || f->format == AV_PIX_FMT_YUVJ422P
                            || f->format == AV_PIX_FMT_YUVJ444P;
-    c->color_range = fullRange ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
     // The colour matrix the original is shown with, written down: untagged
     // files are guessed from their height, and the proxy is smaller.
     int cs = f->colorspace;
     if (cs == AVCOL_SPC_UNSPECIFIED || cs == AVCOL_SPC_RGB || cs == AVCOL_SPC_RESERVED)
         cs = f->height >= 720 ? AVCOL_SPC_BT709 : AVCOL_SPC_BT470BG;
-    c->colorspace = AVColorSpace(cs);
-    c->color_primaries = f->color_primaries;
-    c->color_trc = f->color_trc;
-    if (oc->oformat->flags & AVFMT_GLOBALHEADER)
-        c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-    AVDictionary* opts = nullptr;
-    if (x264) {
-        av_dict_set(&opts, "preset", "superfast", 0);
-        av_dict_set(&opts, "tune", "fastdecode", 0);
-        av_dict_set(&opts, "crf", "22", 0);
-    } else {
-        c->flags |= AV_CODEC_FLAG_QSCALE;
-        c->global_quality = FF_QP2LAMBDA * 4;
-    }
-    int r = avcodec_open2(c, codec, &opts);
-    av_dict_free(&opts);
-    if (r < 0)
-        return fail(QStringLiteral("encoder: %1").arg(ff::errorString(r)));
+    const double fps = rate.num > 0 && rate.den > 0 ? av_q2d(rate) : 30.0;
+    QStringList tried;
+    auto openEncoder = [&](const char* name) -> bool {
+        const AVCodec* codec = avcodec_find_encoder_by_name(name);
+        if (!codec || (hw::isHardwareEncoder(QString::fromLatin1(name)) && !hw::encoderUsable(QString::fromLatin1(name))))
+            return false;
+        AVCodecContext* c = avcodec_alloc_context3(codec);
+        c->width = outW;
+        c->height = outH;
+        c->time_base = tb;
+        if (rate.num > 0 && rate.den > 0)
+            c->framerate = rate;
+        AVPixelFormat pix = AV_PIX_FMT_NONE; // (8-bit 4:2:0, as the encoder likes it)
+        for (AVPixelFormat pf : ff::encoderPixelFormats(codec))
+            if (pf == AV_PIX_FMT_YUV420P || (pf == AV_PIX_FMT_NV12 && pix == AV_PIX_FMT_NONE))
+                pix = pf;
+        c->pix_fmt = pix == AV_PIX_FMT_NONE ? AV_PIX_FMT_YUV420P : pix;
+        c->gop_size = 12; // quick seeking: scrubbing and jumping around
+        c->max_b_frames = 0; // no reordering: timestamps go straight through, cheap decoding
+        c->sample_aspect_ratio = f->sample_aspect_ratio;
+        c->color_range = fullRange ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
+        c->colorspace = AVColorSpace(cs);
+        c->color_primaries = f->color_primaries;
+        c->color_trc = f->color_trc;
+        if (oc->oformat->flags & AVFMT_GLOBALHEADER)
+            c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+        const QLatin1String n(name);
+        AVDictionary* opts = nullptr;
+        if (n == QLatin1String("libx264")) {
+            av_dict_set(&opts, "preset", "superfast", 0);
+            av_dict_set(&opts, "tune", "fastdecode", 0);
+            av_dict_set(&opts, "crf", "22", 0);
+        } else if (n == QLatin1String("h264_nvenc")) {
+            av_dict_set(&opts, "preset", "p2", 0);
+            av_dict_set(&opts, "rc", "vbr", 0);
+            av_dict_set(&opts, "cq", "24", 0);
+            av_dict_set(&opts, "b", "0", 0); // (quality alone decides)
+        } else if (n == QLatin1String("h264_amf")) {
+            av_dict_set(&opts, "quality", "speed", 0);
+            av_dict_set(&opts, "rc", "cqp", 0);
+            av_dict_set(&opts, "qp_i", "22", 0);
+            av_dict_set(&opts, "qp_p", "24", 0);
+        } else if (n == QLatin1String("h264_qsv")) {
+            av_dict_set(&opts, "preset", "veryfast", 0);
+            c->bit_rate = int64_t(double(outW) * outH * fps * 0.15); // (~3 Mb/s at 720p30)
+        } else {
+            c->flags |= AV_CODEC_FLAG_QSCALE;
+            c->global_quality = FF_QP2LAMBDA * 4;
+        }
+        const int r = avcodec_open2(c, codec, &opts);
+        av_dict_free(&opts);
+        if (r < 0) {
+            tried << QStringLiteral("%1: %2").arg(n, ff::errorString(r));
+            avcodec_free_context(&c);
+            return false;
+        }
+        out.enc = c;
+        return true;
+    };
+    for (const char* name : {"h264_nvenc", "h264_qsv", "h264_amf", "libx264", "mpeg4"})
+        if (openEncoder(name))
+            break;
+    if (!out.enc)
+        return fail(tried.isEmpty() ? QStringLiteral("no H.264 or MPEG-4 encoder") : QStringLiteral("encoder: %1").arg(tried.join(QStringLiteral("; "))));
+    AVCodecContext* c = out.enc;
+    int r = 0;
     AVStream* ost = avformat_new_stream(oc, nullptr);
     avcodec_parameters_from_context(ost->codecpar, c);
     ost->time_base = tb;
@@ -217,7 +253,7 @@ bool make(const QString& path, int stream, int height, const std::function<bool(
         return fail(QStringLiteral("proxy file: %1").arg(ff::errorString(r)));
 
     ff::FramePtr yuv = ff::makeFrame();
-    yuv->format = AV_PIX_FMT_YUV420P;
+    yuv->format = c->pix_fmt;
     yuv->width = outW;
     yuv->height = outH;
     yuv->color_range = c->color_range;
@@ -247,7 +283,7 @@ bool make(const QString& path, int stream, int height, const std::function<bool(
         // The first picture from 0 (the source shows it from there too); then the source's own times.
         int64_t pts = lastPts < 0 ? 0 : av_rescale_q(us, AV_TIME_BASE_Q, tb);
         if (pts > lastPts) {
-            out.sws = sws_getCachedContext(out.sws, f->width, f->height, AVPixelFormat(f->format), outW, outH, AV_PIX_FMT_YUV420P,
+            out.sws = sws_getCachedContext(out.sws, f->width, f->height, AVPixelFormat(f->format), outW, outH, c->pix_fmt,
                                            SWS_AREA, nullptr, nullptr, nullptr);
             if (!out.sws) {
                 ok = false;

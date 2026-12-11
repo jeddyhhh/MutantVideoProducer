@@ -320,6 +320,50 @@ int LiveView::runSelfTest(QStringList& log)
         m_pads->setAutoMode(LivePadPanel::AutoOff);
         check(switches >= 7 && m_pads->bpm() == 150,
               QStringLiteral("auto switch on audio beats: %1 switches for 8 beats, %2 BPM shown").arg(switches).arg(m_pads->bpm()));
+        // Auto switch on the Editor timeline's tempo map: a beat each time the Editor's playhead crosses one (90 BPM),
+        // the bars counted on (it went back to bar 1 at every 1), nothing while the Editor is stopped, and the option
+        // only offered while the timeline has a tempo map.
+        {
+            const Timeline was = m_project->timeline();
+            Timeline tl = was;
+            tl.tempo = TempoMap{};
+            tl.tempo.points.push_back({0, 90.0});
+            m_project->applyEdit(tl, QStringLiteral("Tempo"));
+            const auto keep = m_pads->editorPlayhead;
+            TimeUs at = 0;
+            bool playing = true;
+            m_pads->editorPlayhead = [&] { return std::make_pair(at, playing); };
+            std::vector<int> bars;
+            QObject mapCtx;
+            connect(m_pads, &LivePadPanel::beatTicked, &mapCtx, [&](double, int barBeat) { bars.push_back(barBeat); });
+            m_pads->setAutoMode(LivePadPanel::AutoTimeline);
+            const bool chosen = m_pads->autoBox()->currentIndex() == LivePadPanel::AutoTimeline;
+            for (int i = 0; i <= 36; ++i) { // 9 beats of 2/3 s, in 1/6 s steps
+                at = TimeUs(i) * kUsPerSecond / 6 + 1000;
+                wait(25, [] { return false; });
+            }
+            const size_t played = bars.size();
+            playing = false;
+            for (int i = 37; i < 49; ++i) {
+                at = TimeUs(i) * kUsPerSecond / 6 + 1000;
+                wait(25, [] { return false; });
+            }
+            const bool quiet = bars.size() == played;
+            const double shown = m_pads->bpm();
+            m_project->applyEdit(was, QStringLiteral("Tempo"));
+            wait(50, [] { return false; });
+            const bool fellBack = m_pads->autoBox()->currentIndex() == LivePadPanel::AutoTempo; // (it went with the map)
+            m_pads->setAutoMode(LivePadPanel::AutoTimeline); // (no tempo map: Tempo instead)
+            const bool refused = m_pads->autoBox()->currentIndex() == LivePadPanel::AutoTempo;
+            m_pads->setAutoMode(LivePadPanel::AutoOff);
+            m_pads->editorPlayhead = keep;
+            const std::vector<int> expected = {1, 2, 3, 0, 1, 2, 3, 0};
+            check(chosen && played == 9 && std::vector<int>(bars.begin(), bars.begin() + std::min<size_t>(8, bars.size())) == expected && quiet &&
+                      std::abs(shown - 90) < 0.01 && fellBack && refused && !m_pads->bpmBox()->isReadOnly(),
+                  QStringLiteral("auto switch on the timeline's tempo map: %1 beats while it plays (%2), %3 stopped, %4 BPM shown")
+                      .arg(played).arg([&] { QStringList s; for (int b : bars) s << QString::number(b); return s.join(','); }())
+                      .arg(int(bars.size() - played)).arg(shown));
+        }
         // The pad sequencer: a click on its grid puts a block on that pad's row (Undo takes it off).
         {
             auto* roll = m_pads->findChild<QWidget*>(QStringLiteral("liveSequencerRoll"));

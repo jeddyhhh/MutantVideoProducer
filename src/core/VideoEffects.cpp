@@ -901,6 +901,7 @@ std::vector<EffectDef> buildEffects()
 
     addGlitchEffects(list);
     addPipEffects(list); // (Editor > Effects > PiP)
+    addRetro3dEffects(list);
     addSegmentationEffects(list); // Remove Background (AI)
     vg::addEffects(list); // Broken Video Game Systems
     for (EffectDef& e : list) {

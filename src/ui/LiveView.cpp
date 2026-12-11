@@ -1315,6 +1315,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     auto replayChanged = [this] {
         m_engine->setReplay(m_replay->isChecked(), m_replayLength->currentData().toDouble(), m_recMode->currentIndex() == 0);
         saveSettings();
+        updateControls();
     };
     connect(m_replay, &QCheckBox::toggled, this, replayChanged);
     connect(m_replayLength, qOverload<int>(&QComboBox::currentIndexChanged), this, replayChanged);
@@ -2726,6 +2727,12 @@ void LiveView::updateControls()
     m_audioMeter->setVisible(!audioSource().isNull());
     m_nextFile->setVisible(valid && m_sources[size_t(i)].kind == LiveSource::Kind::File);
     m_saveReplay->setEnabled(m_replay->isChecked());
+    // (A disabled button still shows its tooltip: say what turns it on.)
+    const QString needsReplay = tr("Tick Replay in the Output section first: it keeps the last seconds of the output, and this saves them as a clip");
+    if (!m_replay->isChecked())
+        m_saveReplay->setToolTip(needsReplay);
+    else if (m_saveReplay->toolTip() == needsReplay)
+        m_saveReplay->setToolTip(tr("Save the replay buffer as a clip (it appears in the Editor's From Live tab). Right-click: Learn MIDI"));
 }
 
 void LiveView::setActive(bool active)

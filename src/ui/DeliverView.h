@@ -43,6 +43,7 @@ public:
         std::function<void(TimeUs)> seek;
         std::function<bool()> save;
         std::function<void()> audioFinishing;
+        std::function<std::pair<TimeUs, TimeUs>()> region; // the timeline's region (start, end); end <= start: none
     };
     DeliverView(Project* project, Hooks hooks, QWidget* parent = nullptr);
     ~DeliverView() override;
@@ -96,6 +97,13 @@ private:
     void setChoice(const QString& key, const QJsonValue& value);
     QStringList storedList(const QString& key, const QStringList& fallback = {}) const;
     TimeUs limitFor(const ExportPreset& p) const; // the trim a check set for a template, or 0
+    // An output's own size, quality and range (its gear menu), kept in the project.
+    ExportPreset tuned(const ExportPreset& p) const;
+    // What an output renders: its range or the whole edit, cut to a trim (unless `trimmed` is false).
+    std::pair<TimeUs, TimeUs> rangeFor(const ExportPreset& p, bool trimmed = true) const;
+    void setTuning(const QString& templateName, const QString& key, const QJsonValue& value); // null: the template's own
+    void showFirstCheck(); // scrolls to the first check worth a look
+    void pickDefaultThumbnail();
 
     Project* m_project;
     Hooks m_hooks;
@@ -112,8 +120,11 @@ private:
     QString m_shownPath; // the project file the outputs were named for
 
     // Header
-    QLabel *m_projectName, *m_projectInfo, *m_readiness, *m_renderStatus;
-    QPushButton *m_render, *m_openWhenDone;
+    QLabel *m_projectName, *m_projectInfo, *m_renderStatus;
+    QPushButton* m_readiness;
+    class QScrollArea* m_page;
+    QString m_renderAnyway; // the project whose checks were rendered past once (asked only once)
+    QPushButton *m_render, *m_openFolder;
     QProgressBar* m_overall;
     // Strip
     class DeliverStrip* m_strip;
@@ -123,7 +134,6 @@ private:
     class LoudnessMeter* m_meter;
     // Outputs
     QVBoxLayout* m_outputList;
-    QComboBox* m_addTemplate;
     QLineEdit* m_folder;
     QLabel* m_totals;
     // Publish pack
@@ -135,10 +145,12 @@ private:
     TimeUs m_thumbTime = -1;
     // History
     QTreeWidget* m_history;
+    QWidget *m_historyCard, *m_historyButtons;
+    QLabel* m_historyEmpty;
 
     std::unique_ptr<class Compositor> m_stripRenderer; // the strip's frames (its own decoders)
     int m_stripGeneration = 0;                         // a newer strip stops the frames of an older one
-    class QTimer *m_poll, *m_again;
+    class QTimer *m_poll = nullptr, *m_again = nullptr;
     QElapsedTimer* m_renderClock;
     std::map<QString, std::pair<QString, double>> m_pending; // queued file -> template name, seconds
     int m_batch = 0;                                          // outputs in the batch being rendered

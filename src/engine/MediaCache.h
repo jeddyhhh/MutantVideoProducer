@@ -97,6 +97,6 @@ private:
     std::vector<WaveRequest> m_waveQueue;
     std::set<std::pair<int, int>> m_waveRequested;
 
-    std::thread m_thumbThread;
+    std::vector<std::thread> m_thumbThreads;
     std::thread m_waveThread;
 };

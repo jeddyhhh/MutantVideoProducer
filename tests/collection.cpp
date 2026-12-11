@@ -170,6 +170,20 @@ int main(int argc, char** argv)
         });
         check(capturedPath == a, "runtime-relative assets are captured independently of the project save folder");
     }
+    { // a preset's id as the type (scripts write them): opened as the preset's generator, the file's settings on top
+        Project p;
+        auto edit = defaultTimeline();
+        const int id = ops::insertGenerated(edit, *findGeneratorPreset("solid_white"), 0, -1, {});
+        edit.findClip(id)->generator.type = "plasma_fire";
+        edit.findClip(id)->generator.params = {{"speed", ParamValue{2.0}}};
+        p.applyEdit(edit, "preset id");
+        p.save(temp.path() + "/PresetId.mvp", nullptr);
+        Project back;
+        back.load(temp.path() + "/PresetId.mvp", nullptr);
+        const Clip* c = back.timeline().findClip(id);
+        check(c && c->generator.type == "plasma" && c->generator.params.at("palette").value == 1 && c->generator.params.at("speed").value == 2,
+              "a generator preset's id as the type opens as the preset (plasma_fire: plasma, Fire, the file's speed)");
+    }
     const auto full = collection::collect(document, sources, temp.path() + "/full", "CON.mvp");
     check(full.ok && full.copiedFiles == 8 && full.missing.size() == 1,
           "collect bins, nested media, takes, keyed graphics, LUT and RVC assets once");

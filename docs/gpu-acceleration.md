@@ -23,13 +23,31 @@ Compound timelines render recursively into GPU textures with separate decoder,
 generator and effect caches per instance, avoiding intermediate image readbacks.
 Effects without a GPU implementation retain their CPU path.
 
-Same-aspect exports to 8-bit YUV420P/NV12 use GPU RGB-to-YUV conversion with the
-appropriate BT.709/BT.601 and full/limited range. A packed readback transfers
-1.5 bytes/pixel instead of RGBA's 4 bytes/pixel. Chroma uses a 2x2 average.
-Other pixel formats and aspect reframing use the existing CPU conversion.
-The render window and MCP status identify the conversion backend; GPU conversion
-time is included in composition time. This is not zero-copy hardware encoding:
-encoder input and hardware-decoder transfers still pass through host memory.
+Exports to 8-bit YUV420P/NV12/YUV422P and 10-bit YUV420P10/YUV422P10/P010 (ProRes,
+DNxHR, 10-bit HEVC, the GPU encoders' 10-bit input) use GPU RGB-to-YUV conversion
+with the appropriate BT.709/BT.601 and full/limited range, and one packed readback
+(1.5 or 2 samples a pixel instead of RGBA's 4 bytes). Chroma averages the pixels
+it covers (2x2, or 2x1 for 4:2:2). Exports to another shape (Fit, Fill, Stretch,
+Blurred fit) are fitted into the frame on the GPU too. Other pixel formats (RGB,
+4:1:1, 4:4:4) use the CPU conversion. The render window and MCP status identify the
+conversion backend; GPU conversion time is included in composition time. Encoder
+input still passes through host memory, but the readback goes into pixel buffers a
+frame ahead (the GPU draws one while the next is decoded), and encoding runs on its
+own thread, up to three frames behind the drawing.
+
+Hardware-decoded video (D3D11VA on Windows) reaches the GPU compositor without a
+trip through system memory where the driver has WGL_NV_DX_interop2: the decoder
+keeps its frames on the GPU, a small D3D11 pass copies each picture's Y and UV
+planes into textures OpenGL shares, and the compositor's own YUV shader converts
+them (the same colours as before). On a 4K HEVC clip the copy down and the upload
+back cost about 8 ms a frame. Interlaced frames (deinterlaced on the CPU), other
+formats and drivers without the extension are copied as before.
+
+Proxies are made by the GPU's H.264 encoder (NVENC, Quick Sync or AMF) when there
+is one, x264 otherwise. Stabilize, Motion Track, Split at Scene Changes and Auto
+Reframe read the video with the GPU's decoder, and Stabilize's block matching (the
+differences of every block at every shift) runs in a shader, with the same results
+as the CPU.
 
 MCP `render` prefers a usable hardware encoder by default. Set
 `hardware_encoding: false` to preserve the template's encoder. GUI rendering
@@ -59,7 +77,10 @@ also accepts its own `device`. Both auto and gpu prefer GPU with CPU fallback.
 For diagnostics, `MVP_CPU_GENERATORS=1` retains the previous CPU generator
 path, `MVP_CPU_LOOKAHEAD=1` keeps the preview's CPU look-ahead for scenes,
 `MVP_CPU_COLOR=1` retains swscale conversion, and `MVP_CPU_FLOW=1` works out
-the motion for Optical Flow and Reduce Noise on the CPU again. These switches
+the motion for Optical Flow and Reduce Noise on the CPU again, and `MVP_CPU_3D=1`
+draws the PS1/N64 3D on the CPU again (MVP_CPU_FLOW also measures Stabilize's
+motion on the CPU), and `MVP_CPU_INTEROP=1` copies hardware-decoded frames through
+system memory again. These switches
 do not disable the rest of GPU compositing.
 
 On the GPU too: the animated backgrounds and overlays (Plasma and Aurora as
@@ -70,6 +91,12 @@ preview (the Composite Signal nodes too: the signal stays on the card as a float
 texture; only the TV's sync tracking, a pass over the samples in order, and the
 Enhancer's circuit run on the CPU), and the Live tab's whole frame (the layer with its effects, the Live FX,
 a pad switch's transition and the pads) with one upload and one read back.
+The PS1/N64 3D (3D layers in animations, the 3D video effects, 3D PiPs and 3D
+transitions) draws its triangles on the GPU too, by the CPU's rules (wobbling or
+perspective-correct textures, 15-bit colour dithered, the N64's depth buffer);
+working out where the triangles go stays on the CPU. A 3D layer is drawn straight
+into the animation; the effects, PiPs and transitions read back only the small
+low-resolution picture.
 
 ## Packaging
 

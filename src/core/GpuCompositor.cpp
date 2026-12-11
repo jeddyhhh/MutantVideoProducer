@@ -1,5 +1,10 @@
 #include "core/GpuCompositor.h"
 #include "core/OpticalFlow.h"
+#include "core/D3D11Share.h"
+
+extern "C" {
+#include <libavutil/hwcontext.h>
+}
 #include "core/Dither.h"
 #include "core/CubeLut.h"
 
@@ -21,6 +26,7 @@
 #include <QMatrix4x4>
 #include "core/PanCrop.h"
 #include "core/PipEffects.h"
+#include "core/Retro3D.h"
 #include "core/EffectMask.h"
 #include "core/Proxy.h"
 #include "core/Segmentation.h"
@@ -125,28 +131,36 @@ uniform float uOpacity;
 void main() { fragColor = texture(uTex, vUv) * uOpacity; }
 )";
 
+// The picture as Y rows, then chroma rows of U (left half) and V (right half): 4:2:0 (half as many chroma rows) or
+// 4:2:2 (uFullChroma: as many). In code values up to uMax (255, or 1023 for 10 bits), stored as code * uStore (an 8-bit
+// target: 1/255; a 16-bit one: 1/65535, or 64/65535 for P010's high bits).
 const char* kFragEncodeYuv = R"(
 uniform sampler2D uTex;
 uniform vec2 uSize;
 uniform vec2 uLuma; // Kr, Kb
 uniform bool uFullRange;
+uniform float uMax;
+uniform float uStore;
+uniform bool uFullChroma;
 void main() {
     vec2 p = floor(vPix);
-    float value;
+    float k = (uMax + 1.0) / 256.0; // (10 bits: the 8-bit limited range codes times 4)
+    float code;
     if (p.y < uSize.y) {
         vec3 rgb = texelFetch(uTex, ivec2(p), 0).rgb;
-        value = dot(rgb, vec3(uLuma.x, 1.0-uLuma.x-uLuma.y, uLuma.y));
-        if (!uFullRange) value = (16.0 + 219.0*value)/255.0;
+        float value = dot(rgb, vec3(uLuma.x, 1.0-uLuma.x-uLuma.y, uLuma.y));
+        code = uFullRange ? value*uMax : (16.0 + 219.0*value)*k;
     } else {
         bool blue = p.x < uSize.x*0.5;
         p.x = mod(p.x, uSize.x*0.5);
-        // Chroma averages the corresponding 2x2 RGB block on the GPU.
-        vec3 rgb = texture(uTex, (vec2(2.0*p.x+1.0, 2.0*(p.y-uSize.y)+1.0))/uSize).rgb;
+        // Chroma averages the RGB pixels it covers on the GPU (2x2, or 2x1 for 4:2:2).
+        vec2 at = uFullChroma ? vec2(2.0*p.x+1.0, p.y-uSize.y+0.5) : vec2(2.0*p.x+1.0, 2.0*(p.y-uSize.y)+1.0);
+        vec3 rgb = texture(uTex, at/uSize).rgb;
         float y = dot(rgb, vec3(uLuma.x, 1.0-uLuma.x-uLuma.y, uLuma.y));
-        value = blue ? (rgb.b-y)/(2.0*(1.0-uLuma.y)) : (rgb.r-y)/(2.0*(1.0-uLuma.x));
-        value = (128.0 + (uFullRange ? 255.0 : 224.0)*value)/255.0;
+        float value = blue ? (rgb.b-y)/(2.0*(1.0-uLuma.y)) : (rgb.r-y)/(2.0*(1.0-uLuma.x));
+        code = uFullRange ? (uMax+1.0)*0.5 + uMax*value : (128.0 + 224.0*value)*k;
     }
-    fragColor = vec4(clamp(value, 0.0, 1.0), 0.0, 0.0, 1.0);
+    fragColor = vec4(clamp(code, 0.0, uMax)*uStore, 0.0, 0.0, 1.0);
 }
 )";
 
@@ -572,6 +586,27 @@ void main() {
     } else {
         fragColor = vec4(texelFetch(uA, p, 0).rg * uScale, 0.0, 1.0);
     }
+}
+)";
+
+// Stabilize's motion (Stabilizer.cpp): for block uBlock[row] of grey picture uA (uSize pixels square), the sum of the
+// differences from uB at every shift within +-uRadius (column (dy + r) * (2r + 1) + (dx + r)), in 0..255 steps as the
+// CPU adds them (whole numbers, exact in a float).
+const char* kFragBlockSad = R"(
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform ivec2 uBlock[64];
+uniform int uSize;
+uniform int uRadius;
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    int n = 2 * uRadius + 1;
+    ivec2 b = uBlock[p.y], v = ivec2(p.x % n - uRadius, p.x / n - uRadius);
+    float sad = 0.0;
+    for (int j = 0; j < uSize; ++j)
+        for (int i = 0; i < uSize; ++i)
+            sad += abs(floor(texelFetch(uA, b + ivec2(i, j), 0).r * 255.0 + 0.5) - floor(texelFetch(uB, b + v + ivec2(i, j), 0).r * 255.0 + 0.5));
+    fragColor = vec4(sad, 0.0, 0.0, 1.0);
 }
 )";
 
@@ -1073,6 +1108,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         QString path; // the file decoded (the media's, or its proxy)
         std::unique_ptr<VideoDecoder> decoder;
         FrameConverter fallback; // unusual pixel formats are converted on the CPU
+        ff::FramePtr gpuCopy;    // a GPU frame copied to system memory (when it couldn't be shared)
         bool failed = false;
         int lastClipId = 0;
         uint64_t lastUsed = 0;
@@ -1128,10 +1164,16 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     bool useProxies = false;
     QString rendererName;
     GLuint vao = 0, vbo = 0, lutTex = 0, emptyTex = 0, uploadTex = 0;
+    // Decoded GPU frames shared with OpenGL (D3D11Share.h): whether the decoders keep them, the sharer (made with the
+    // first one), and how many frames were shared (tests).
+    bool keepGpuFrames = false;
+    std::unique_ptr<d3dshare::Sharer> sharer;
+    bool sharerTried = false;
+    int sharedFrames = 0;
     QSize uploadSize;
     std::unique_ptr<QOpenGLShaderProgram> progTex, progSolid, progPip, progYuv, progLut, progMatrix, progBlur, progSharpen,
         progBright, progScreen, progVignette, progKey, progNoise, progPixelate, progTransition, progTransitionFx, progRackBlend, progWarp,
-        progChroma, progRadialPass, progCrt, progPsy, progFx, progDiffuse, progConsole, progVgMesh, progLut3D, progEncodeYuv, progMaxAlpha, progFlowMix, progMatte, progDenoise, progNode, progFlow, progGen, progSignal;
+        progChroma, progRadialPass, progCrt, progPsy, progFx, progDiffuse, progConsole, progVgMesh, progLut3D, progEncodeYuv, progMaxAlpha, progFlowMix, progMatte, progDenoise, progNode, progFlow, progGen, progSignal, progBlockSad;
     // .cube LUTs as 3D textures, by the loaded table (kept while it is in the file cache).
     std::map<const CubeLut*, std::pair<std::shared_ptr<const CubeLut>, GLuint>> lut3dTextures;
     GLuint meshVao = 0, meshVbo = 0;
@@ -1162,6 +1204,14 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         if (!glReady || !context || !context->makeCurrent(surface))
             return;
         for (auto& [id, cache] : sequenceResources) deleteSequenceResources(*cache);
+        for (auto& e : entries)
+            if (sharer)
+                sharer->forget(e.get());
+        sharer.reset();
+        for (const YuvRead& r : yuvFree)
+            glDeleteBuffers(1, &r.pbo);
+        for (const YuvRead& r : yuvQueued)
+            glDeleteBuffers(1, &r.pbo);
         effectStates.clear(); // GPU effect states own textures
         builderState.reset();
         for (auto& e : entries)
@@ -1255,6 +1305,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         glReady = true;
         rendererName = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        keepGpuFrames = d3dshare::usable(context.get()); // (decoded frames shared, not copied: D3D11Share.h)
 
         struct {
             std::unique_ptr<QOpenGLShaderProgram>* prog;
@@ -1269,11 +1320,11 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                         {&progRadialPass, kFragRadialPass}, {&progCrt, kFragCrt}, {&progPsy, kFragPsy},
                         {&progFx, gpufx::kFragFx}, {&progLut3D, kFragLut3D}, {&progMaxAlpha, kFragMaxAlpha}, {&progFlowMix, kFragFlowMix},
                         {&progMatte, kFragMatte}, {&progDenoise, kFragDenoise}, {&progNode, kFragNode}, {&progFlow, kFragFlow}, {&progGen, kFragGen},
-                        {&progSignal, gpusig::kFragSignal}};
+                        {&progSignal, gpusig::kFragSignal}, {&progBlockSad, kFragBlockSad}};
         for (auto& p : programs) {
             auto prog = std::make_unique<QOpenGLShaderProgram>();
-            if (!prog->addShaderFromSourceCode(QOpenGLShader::Vertex, kVertex)
-                || !prog->addShaderFromSourceCode(QOpenGLShader::Fragment, QByteArray(kFragHeader) + p.frag) || !prog->link()) {
+            if (!prog->addCacheableShaderFromSourceCode(QOpenGLShader::Vertex, kVertex)
+                || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Fragment, QByteArray(kFragHeader) + p.frag) || !prog->link()) {
                 if (error)
                     *error = QStringLiteral("shader compile failed: %1").arg(prog->log());
                 return false;
@@ -1283,8 +1334,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
 
         {
             auto prog = std::make_unique<QOpenGLShaderProgram>();
-            if (!prog->addShaderFromSourceCode(QOpenGLShader::Vertex, gpufx::kVertDiffuse)
-                || !prog->addShaderFromSourceCode(QOpenGLShader::Fragment, gpufx::kFragDiffuse) || !prog->link()) {
+            if (!prog->addCacheableShaderFromSourceCode(QOpenGLShader::Vertex, gpufx::kVertDiffuse)
+                || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Fragment, gpufx::kFragDiffuse) || !prog->link()) {
                 if (error)
                     *error = QStringLiteral("shader compile failed: %1").arg(prog->log());
                 return false;
@@ -1293,8 +1344,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         {
             auto prog = std::make_unique<QOpenGLShaderProgram>();
-            if (!prog->addShaderFromSourceCode(QOpenGLShader::Vertex, kVertex)
-                || !prog->addShaderFromSourceCode(QOpenGLShader::Fragment, QByteArray(kFragHeader) + vg::shaderDefines() + gpuvg::kFragConsole)
+            if (!prog->addCacheableShaderFromSourceCode(QOpenGLShader::Vertex, kVertex)
+                || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Fragment, QByteArray(kFragHeader) + vg::shaderDefines() + gpuvg::kFragConsole)
                 || !prog->link()) {
                 if (error)
                     *error = QStringLiteral("shader compile failed: %1").arg(prog->log());
@@ -1304,8 +1355,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         {
             auto prog = std::make_unique<QOpenGLShaderProgram>();
-            if (!prog->addShaderFromSourceCode(QOpenGLShader::Vertex, gpuvg::kVertMesh)
-                || !prog->addShaderFromSourceCode(QOpenGLShader::Fragment, gpuvg::kFragMesh) || !prog->link()) {
+            if (!prog->addCacheableShaderFromSourceCode(QOpenGLShader::Vertex, gpuvg::kVertMesh)
+                || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Fragment, gpuvg::kFragMesh) || !prog->link()) {
                 if (error)
                     *error = QStringLiteral("shader compile failed: %1").arg(prog->log());
                 return false;
@@ -1528,6 +1579,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
 
     void deleteEntryGl(Entry& e)
     {
+        if (sharer)
+            sharer->forget(&e);
         for (GLuint& p : e.planes)
             if (p) {
                 glDeleteTextures(1, &p);
@@ -1725,7 +1778,28 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         outPts = pts;
 
-        const auto fmt = AVPixelFormat(f->format);
+        // A frame still on the GPU: its planes shared with OpenGL as they are, or else copied down.
+        GLuint shared[2] = {0, 0};
+        AVPixelFormat fmt = AVPixelFormat(f->format);
+        if (f->hw_frames_ctx) {
+            if (!sharerTried) {
+                sharerTried = true;
+                sharer = d3dshare::Sharer::create(context.get(), f);
+            }
+            if (sharer && sharer->share(&e, f, shared)) {
+                fmt = reinterpret_cast<const AVHWFramesContext*>(f->hw_frames_ctx->data)->sw_format;
+                ++sharedFrames;
+            } else {
+                if (!e.gpuCopy)
+                    e.gpuCopy = ff::makeFrame();
+                av_frame_unref(e.gpuCopy.get());
+                if (av_hwframe_transfer_data(e.gpuCopy.get(), f, 0) < 0)
+                    return false;
+                av_frame_copy_props(e.gpuCopy.get(), f);
+                f = e.gpuCopy.get();
+                fmt = AVPixelFormat(f->format);
+            }
+        }
         const AVPixFmtDescriptor* desc = av_pix_fmt_desc_get(fmt);
         const int planes = av_pix_fmt_count_planes(fmt);
         bool yuv = desc && desc->nb_components >= 3
@@ -1746,6 +1820,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             }
         }
 
+        if (!yuv && shared[0])
+            sharer->release(&e); // (not expected: NV12 and P010 are)
         if (!yuv) {
             // RGB, paletted, packed or exotic formats: convert on the CPU.
             const QImage img = e.fallback.convert(f, QSize(f->width, f->height), highQuality);
@@ -1759,16 +1835,19 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         const int ch = AV_CEIL_RSHIFT(f->height, desc->log2_chroma_h);
         const GLenum one = bytes == 2 ? GL_R16 : GL_R8;
         const GLenum two = bytes == 2 ? GL_RG16 : GL_RG8;
-        uploadPlane(e, 0, f->data[0], f->linesize[0], f->width, f->height, one);
-        if (semi) {
-            uploadPlane(e, 1, f->data[1], f->linesize[1], cw, ch, two);
-        } else {
-            uploadPlane(e, 1, f->data[1], f->linesize[1], cw, ch, one);
-            uploadPlane(e, 2, f->data[2], f->linesize[2], cw, ch, one);
-        }
         const bool hasAlpha = planes == 4 && desc->nb_components == 4;
-        if (hasAlpha)
-            uploadPlane(e, 3, f->data[3], f->linesize[3], f->width, f->height, one);
+        if (!shared[0]) {
+            uploadPlane(e, 0, f->data[0], f->linesize[0], f->width, f->height, one);
+            if (semi) {
+                uploadPlane(e, 1, f->data[1], f->linesize[1], cw, ch, two);
+            } else {
+                uploadPlane(e, 1, f->data[1], f->linesize[1], cw, ch, one);
+                uploadPlane(e, 2, f->data[2], f->linesize[2], cw, ch, one);
+            }
+            if (hasAlpha)
+                uploadPlane(e, 3, f->data[3], f->linesize[3], f->width, f->height, one);
+        }
+        const GLuint py = shared[0] ? shared[0] : e.planes[0], pu = shared[0] ? shared[1] : e.planes[1];
 
         // Colour matrix and range, matching the CPU converter's choices.
         int cs = f->colorspace;
@@ -1799,10 +1878,10 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                             1.0f, float(2 * (1 - kb)), 0.0f};
 
         progYuv->bind();
-        bindTexture(0, e.planes[0]);
-        bindTexture(1, e.planes[1]);
-        bindTexture(2, semi ? e.planes[1] : e.planes[2]);
-        bindTexture(3, hasAlpha ? e.planes[3] : e.planes[0]);
+        bindTexture(0, py);
+        bindTexture(1, pu);
+        bindTexture(2, semi ? pu : e.planes[2]);
+        bindTexture(3, hasAlpha ? e.planes[3] : py);
         progYuv->setUniformValue("uY", 0);
         progYuv->setUniformValue("uU", 1);
         progYuv->setUniformValue("uV", 2);
@@ -1816,6 +1895,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         progYuv->setUniformValue("uMatrix", rowsToMat3(m));
         progYuv->setUniformValue("uTransfer", GLint(hdr::transferOf(f->color_trc)));
         fullscreen(*progYuv, out);
+        if (shared[0])
+            sharer->release(&e);
         return true;
     }
 
@@ -1848,6 +1929,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             e->streamIndex = streamIndex;
             e->path = path;
             e->decoder = std::make_unique<VideoDecoder>();
+            e->decoder->setKeepHardwareFrames(keepGpuFrames);
             // A proxy holds the video alone, as stream 0.
             e->failed = !e->decoder->open(path, path == media.path ? streamIndex : 0);
             best = e.get();
@@ -2493,6 +2575,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     {
         if (source.isNull() || !context->makeCurrent(surface))
             return source;
+        const retro3d::GpuScope gpu3d;
         ++tick;
         auto* s = dynamic_cast<NodeGraphState*>(builderState.get());
         if (!s) {
@@ -2543,8 +2626,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             prog->bindAttributeLocation("VertexCoord", 0);
             prog->bindAttributeLocation("TexCoord", 1);
             prog->bindAttributeLocation("COLOR", 2);
-            if (src.isEmpty() || !prog->addShaderFromSourceCode(QOpenGLShader::Vertex, retro::passSource(src, true))
-                || !prog->addShaderFromSourceCode(QOpenGLShader::Fragment, retro::passSource(src, false)) || !prog->link()) {
+            if (src.isEmpty() || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Vertex, retro::passSource(src, true))
+                || !prog->addCacheableShaderFromSourceCode(QOpenGLShader::Fragment, retro::passSource(src, false)) || !prog->link()) {
                 qWarning("screen shader %s: %s", qPrintable(pass.path), qPrintable(prog->log().left(600)));
                 rp.passes.clear();
                 rp.failed = true;
@@ -2637,7 +2720,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         // The picture fed in: flattened onto black, at an old console's lines (or as it is).
         static const int kLines[] = {0, 1080, 720, 480, 360, 288, 240, 224, 160, 144};
         const int lines = kLines[std::clamp(p.choice(QString::fromLatin1(retro::kSourceLines)), 0, int(std::size(kLines)) - 1)];
-        const QSize in = lines && lines < out.height() ? QSize(std::max(1, int(std::lround(double(out.width()) * lines / out.height()))), lines) : out;
+        // A small preview runs the passes bigger, only until the lines fed in fit twice (shaders scaling by whole steps,
+        // floor(output lines / lines fed in): the LCD and dot-matrix ones drew nothing at 240 lines on a 270-line
+        // preview); never past the project's size (the project's size every time made a preview of crt-royale 9x the work)
+        const double up = lines ? std::clamp(2.0 * lines / std::max(1, out.height()), 1.0, std::max(1.0, 1.0 / std::max(0.05, ctx.scale))) : 1.0;
+        const QSize view(int(std::lround(out.width() * up)), int(std::lround(out.height() * up)));
+        const QSize in = lines && lines < view.height() ? QSize(std::max(1, int(std::lround(double(view.width()) * lines / view.height()))), lines) : view;
         Layer orig = acquire(in, false);
         clear(*orig, 0, 0, 0, 1);
         drawTexture(*orig, layer->tex, QSizeF(out), QTransform::fromScale(double(in.width()) / out.width(), double(in.height()) / out.height()), 1.0);
@@ -2653,7 +2741,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 const double v = type == retro::Scale::Absolute ? scale : (type == retro::Scale::Viewport ? viewport : source) * scale;
                 return std::clamp(int(std::lround(v)), 1, 8192);
             };
-            const QSize size(axis(ps.scaleX, ps.sx, src.w, out.width()), axis(ps.scaleY, ps.sy, src.h, out.height()));
+            const QSize size(axis(ps.scaleX, ps.sx, src.w, view.width()), axis(ps.scaleY, ps.sy, src.h, view.height()));
             const GLenum fmt = ps.floatBuffer ? GL_RGBA16F : (ps.srgbBuffer ? GL_SRGB8_ALPHA8 : GL_RGBA8);
             Layer dst = acquire(size, true, fmt);
             QOpenGLShaderProgram& prog = *rp.passes[i];
@@ -2743,6 +2831,15 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         Layer result = acquire(out, false);
         drawTexture(*result, outputs.back()->tex, QSizeF(outputs.back()->size()),
                     QTransform::fromScale(double(out.width()) / outputs.back()->w, double(out.height()) / outputs.back()->h), 1.0, QRectF(0, 0, 1, 1), false);
+        // (RetroArch ignores what a shader writes as alpha, and some write 0 (psp-color's colour matrix): kept, the picture
+        // was see-through, and on an adjustment layer everything below went black)
+        glBindFramebuffer(GL_FRAMEBUFFER, result->fbo);
+        glViewport(0, 0, result->w, result->h);
+        glDisable(GL_SCISSOR_TEST);
+        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         layer = std::move(result);
         // This picture fed in, kept for the next frames.
         if (pre->history > 0) {
@@ -3506,7 +3603,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             glActiveTexture(GL_TEXTURE0);
         } else if (id == QLatin1String("remove_bg")) {
             removeBackground(layer, p, ctx, state);
-        } else if (id.startsWith(QLatin1String("pip_"))) {
+        } else if (id.startsWith(QLatin1String("pip_")) && !id.startsWith(QLatin1String("pip_3d_"))) { // (the 3D ones: on the CPU)
             pipEffect(id, layer, p, ctx);
         } else if (id == QLatin1String("transform")) {
             transformEffect(layer, p, ctx);
@@ -4733,6 +4830,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         } else if (id == QLatin1String("pixel_dissolve")) {
             const float block = float(std::max(1, int(std::lround(prm.num(QStringLiteral("size")) * ctx.scale))));
             transitionShader(*out, from, to, 7, p, QVector4D(block, 0, 0, 0), {}, {});
+        } else if (id.startsWith(QLatin1String("3d_"))) { // (the 3D ones: drawn by the CPU's Retro3D renderer)
+            ++cpuFallbacks;
+            const QImage a = from ? download(*from) : QImage(), b = to ? download(*to) : QImage();
+            QImage img(size, QImage::Format_ARGB32_Premultiplied);
+            def->apply(img, from ? &a : nullptr, to ? &b : nullptr, p, prm, ctx);
+            upload(*out, img.size() == size ? img : img.scaled(size));
         } else {
             transitionShader(*out, from, to, 0, p, {}, {}, {});
         }
@@ -4892,6 +4995,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     {
         if (!context->makeCurrent(surface))
             return {};
+        const retro3d::GpuScope gpu3d; // (3D layers, effects and transitions draw their triangles here)
         ++tick;
         Layer canvas = compose(snap, t, outSize, false);
         QImage img = download(*canvas);
@@ -4954,17 +5058,36 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         return canvas;
     }
 
-    bool renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame)
+    // The edit at `inner` (framing >= 0: Exporter's Framing, fitted into the frame) as the frame's pixel format, the
+    // colour conversion on the GPU and one packed read back.
+    // Pictures converted to YUV and being read back into pixel buffers (queueYuv), oldest first: the GPU draws and
+    // copies one while the CPU decodes the next, and takeYuv maps it when it's done.
+    struct YuvRead {
+        GLuint pbo = 0;
+        GLsizeiptr size = 0;
+        int w = 0, h = 0, ch = 0, bytes = 1;
+        bool semi = false;
+    };
+    std::deque<YuvRead> yuvQueued;
+    std::vector<YuvRead> yuvFree;
+
+    bool queueYuv(const ProjectSnapshot& snap, TimeUs t, const AVFrame* frame, int framing, QSize inner, QSize fill)
     {
-        if (!frame || qEnvironmentVariableIsSet("MVP_CPU_COLOR")
-            || (frame->format != AV_PIX_FMT_YUV420P && frame->format != AV_PIX_FMT_NV12)
-            || (frame->width & 1) || (frame->height & 1)
+        if (!frame || qEnvironmentVariableIsSet("MVP_CPU_COLOR"))
+            return false;
+        const AVPixelFormat fmt = AVPixelFormat(frame->format);
+        const bool nv12 = fmt == AV_PIX_FMT_NV12, p010 = fmt == AV_PIX_FMT_P010LE;
+        const bool tenBit = p010 || fmt == AV_PIX_FMT_YUV420P10LE || fmt == AV_PIX_FMT_YUV422P10LE;
+        const bool full = fmt == AV_PIX_FMT_YUV422P || fmt == AV_PIX_FMT_YUV422P10LE; // (4:2:2)
+        if ((fmt != AV_PIX_FMT_YUV420P && !nv12 && !tenBit && !full) || (frame->width & 1) || (frame->height & 1)
             || (frame->colorspace != AVCOL_SPC_BT709 && frame->colorspace != AVCOL_SPC_SMPTE170M)
+            || (framing >= 0 && (inner.isEmpty() || (framing == 3 && fill.isEmpty())))
             || !context->makeCurrent(surface)) return false;
+        const retro3d::GpuScope gpu3d;
         ++tick;
-        const int w = frame->width, h = frame->height;
-        Layer canvas = compose(snap, t, {w,h}, false);
-        Layer packed = acquire({w,h+h/2}, false, GL_R8);
+        const int w = frame->width, h = frame->height, ch = full ? h : h/2;
+        Layer canvas = framing < 0 ? compose(snap, t, {w,h}, false) : reframed(snap, t, {w,h}, framing, inner, fill);
+        Layer packed = acquire({w,h+ch}, false, tenBit ? GL_R16 : GL_R8);
         progEncodeYuv->bind();
         bindTexture(0, canvas->tex);
         progEncodeYuv->setUniformValue("uTex", 0);
@@ -4972,28 +5095,157 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         const bool hd = frame->colorspace == AVCOL_SPC_BT709;
         progEncodeYuv->setUniformValue("uLuma", QVector2D(hd ? .2126f : .299f, hd ? .0722f : .114f));
         progEncodeYuv->setUniformValue("uFullRange", frame->color_range == AVCOL_RANGE_JPEG);
+        progEncodeYuv->setUniformValue("uMax", tenBit ? 1023.0f : 255.0f);
+        progEncodeYuv->setUniformValue("uStore", !tenBit ? 1.0f/255.0f : p010 ? 64.0f/65535.0f : 1.0f/65535.0f);
+        progEncodeYuv->setUniformValue("uFullChroma", full);
         fullscreen(*progEncodeYuv, *packed);
-        // One readback of 1.5 bytes/pixel replaces RGBA readback (4 bytes/pixel)
-        // and CPU RGB-to-YUV conversion. Encoder row padding stays untouched.
-        std::vector<uint8_t> pixels(size_t(w)*(h+h/2));
+        // One readback (1.5 or 2 samples a pixel, 1 or 2 bytes each) replaces RGBA's 4 bytes a pixel and the CPU's
+        // RGB-to-YUV conversion; into a pixel buffer, so it doesn't wait for the GPU.
+        YuvRead r;
+        if (!yuvFree.empty()) {
+            r = yuvFree.back();
+            yuvFree.pop_back();
+        }
+        r.w = w; r.h = h; r.ch = ch; r.bytes = tenBit ? 2 : 1; r.semi = nv12 || p010;
+        const GLsizeiptr size = GLsizeiptr(w) * (h + ch) * r.bytes;
+        if (!r.pbo)
+            glGenBuffers(1, &r.pbo);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, r.pbo);
+        if (r.size != size) {
+            glBufferData(GL_PIXEL_PACK_BUFFER, size, nullptr, GL_STREAM_READ);
+            r.size = size;
+        }
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glPixelStorei(GL_PACK_ROW_LENGTH, 0);
-        glReadPixels(0, 0, w, h+h/2, GL_RED, GL_UNSIGNED_BYTE, pixels.data());
+        glReadPixels(0, 0, w, h+ch, GL_RED, tenBit ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE, nullptr);
         glPixelStorei(GL_PACK_ALIGNMENT, 4);
-        for (int y = 0; y < h; ++y)
-            memcpy(frame->data[0]+size_t(y)*frame->linesize[0], pixels.data()+size_t(y)*w, w);
-        for (int y = 0; y < h/2; ++y) {
-            const uint8_t* row = pixels.data()+size_t(h+y)*w;
-            if (frame->format == AV_PIX_FMT_NV12) {
-                uint8_t* uv = frame->data[1]+size_t(y)*frame->linesize[1];
-                for (int x = 0; x < w/2; ++x) { uv[x*2]=row[x]; uv[x*2+1]=row[w/2+x]; }
-            } else {
-                memcpy(frame->data[1]+size_t(y)*frame->linesize[1], row, w/2);
-                memcpy(frame->data[2]+size_t(y)*frame->linesize[2], row+w/2, w/2);
-            }
-        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        glFlush(); // (starts now, not at the next wait)
+        yuvQueued.push_back(r);
         packed.reset(); canvas.reset(); evict();
         return true;
+    }
+
+    // The oldest queued picture into `frame` (of the format it was queued for). Encoder row padding stays untouched.
+    bool takeYuv(AVFrame* frame)
+    {
+        if (yuvQueued.empty() || !frame || !context->makeCurrent(surface))
+            return false;
+        const YuvRead r = yuvQueued.front();
+        yuvQueued.pop_front();
+        yuvFree.push_back(r);
+        if (frame->width != r.w || frame->height != r.h)
+            return false;
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, r.pbo);
+        const auto* pixels = static_cast<const uint8_t*>(glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, r.size, GL_MAP_READ_BIT));
+        if (!pixels) {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+            return false;
+        }
+        const int w = r.w, h = r.h, ch = r.ch, bytes = r.bytes;
+        const size_t row = size_t(w)*bytes, half = row/2;
+        for (int y = 0; y < h; ++y)
+            memcpy(frame->data[0]+size_t(y)*frame->linesize[0], pixels+size_t(y)*row, row);
+        for (int y = 0; y < ch; ++y) {
+            const uint8_t* src = pixels+size_t(h+y)*row;
+            if (r.semi) { // (U and V side by side in one plane)
+                uint8_t* uv = frame->data[1]+size_t(y)*frame->linesize[1];
+                for (int x = 0; x < w/2; ++x) {
+                    memcpy(uv+size_t(x)*2*bytes, src+size_t(x)*bytes, bytes);
+                    memcpy(uv+size_t(x)*2*bytes+bytes, src+half+size_t(x)*bytes, bytes);
+                }
+            } else {
+                memcpy(frame->data[1]+size_t(y)*frame->linesize[1], src, half);
+                memcpy(frame->data[2]+size_t(y)*frame->linesize[2], src+half, half);
+            }
+        }
+        glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        return true;
+    }
+
+    bool renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame, int framing, QSize inner, QSize fill)
+    {
+        // (alone: drops any queued, so the one taken is this one)
+        while (!yuvQueued.empty()) {
+            yuvFree.push_back(yuvQueued.front());
+            yuvQueued.pop_front();
+        }
+        return queueYuv(snap, t, frame, framing, inner, fill) && takeYuv(frame);
+    }
+
+    // The edit fitted into a frame of another shape, as Exporter does it on the CPU: 0 Fit (black bars), 1 Fill
+    // (cropped), 2 Stretch, 3 Blurred fit (the picture over a blurred, dimmed copy filling the frame).
+    Layer reframed(const ProjectSnapshot& snap, TimeUs t, QSize size, int framing, QSize inner, QSize fill)
+    {
+        Layer img = compose(snap, t, inner, false);
+        Layer out = acquire(size, false);
+        clear(*out, 0, 0, 0, 1);
+        const QSizeF in(inner);
+        const QTransform centred = QTransform::fromTranslate((size.width() - inner.width()) / 2, (size.height() - inner.height()) / 2);
+        if (framing == 2) {
+            drawTexture(*out, img->tex, in, QTransform::fromScale(double(size.width()) / inner.width(), double(size.height()) / inner.height()), 1.0);
+            return out;
+        }
+        if (framing == 3) {
+            // (as the CPU: a copy 1/24 the size, smoothly, then stretched to fill the frame)
+            const QSize tiny(std::max(4, inner.width() / 24), std::max(4, inner.height() / 24));
+            ensureMipmaps(*img);
+            Layer small = acquire(tiny, false);
+            drawTexture(*small, img->tex, in, QTransform::fromScale(double(tiny.width()) / inner.width(), double(tiny.height()) / inner.height()),
+                        1.0, QRectF(0, 0, 1, 1), false);
+            const QSize quarter = (fill / 4).expandedTo(QSize(1, 1)); // (then a quarter of the fill, then the fill: as the CPU)
+            Layer mid = acquire(quarter, false);
+            drawTexture(*mid, small->tex, QSizeF(tiny), QTransform::fromScale(double(quarter.width()) / tiny.width(), double(quarter.height()) / tiny.height()),
+                        1.0, QRectF(0, 0, 1, 1), false);
+            drawTexture(*out, mid->tex, QSizeF(quarter),
+                        QTransform::fromScale(double(fill.width()) / quarter.width(), double(fill.height()) / quarter.height())
+                            * QTransform::fromTranslate((size.width() - fill.width()) / 2, (size.height() - fill.height()) / 2),
+                        1.0, QRectF(0, 0, 1, 1), false);
+            solid(*out, QTransform(), QSizeF(size), QColor(0, 0, 0, 90), 1.0);
+        }
+        drawTexture(*out, img->tex, in, centred, 1.0);
+        return out;
+    }
+
+    bool blockDifferences(const QImage& a, const QImage& b, const std::vector<QPoint>& blocks, int size, int radius,
+                          std::vector<float>* out)
+    {
+        if (a.format() != QImage::Format_Grayscale8 || b.format() != QImage::Format_Grayscale8 || a.size() != b.size() || blocks.empty()
+            || blocks.size() > 64 || !context->makeCurrent(surface))
+            return false;
+        auto upload = [&](const QImage& img) {
+            const GLuint tex = makeTexture(img.width(), img.height(), GL_R8, GL_NEAREST);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, int(img.bytesPerLine()));
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, img.width(), img.height(), GL_RED, GL_UNSIGNED_BYTE, img.constBits());
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            return tex;
+        };
+        const GLuint ta = upload(a), tb = upload(b);
+        const int n = 2 * radius + 1;
+        Target dst = createTarget(QSize(n * n, int(blocks.size())), GL_R32F);
+        std::vector<GLint> xy;
+        for (const QPoint& q : blocks)
+            xy.insert(xy.end(), {q.x(), q.y()});
+        QOpenGLShaderProgram& prog = *progBlockSad;
+        prog.bind();
+        bindTexture(0, ta);
+        bindTexture(1, tb);
+        prog.setUniformValue("uA", 0);
+        prog.setUniformValue("uB", 1);
+        prog.setUniformValue("uSize", size);
+        prog.setUniformValue("uRadius", radius);
+        glUniform2iv(prog.uniformLocation("uBlock"), GLsizei(blocks.size()), xy.data());
+        fullscreen(prog, dst);
+        out->resize(size_t(dst.w) * size_t(dst.h));
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, dst.fbo);
+        glReadPixels(0, 0, dst.w, dst.h, GL_RED, GL_FLOAT, out->data());
+        const bool ok = glGetError() == GL_NO_ERROR;
+        deleteTarget(dst);
+        glDeleteTextures(1, &ta);
+        glDeleteTextures(1, &tb);
+        return ok;
     }
 
     // The chains one after the other, each flattened onto black (unless keepAlpha), with one upload and one read back.
@@ -5086,6 +5338,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         if (!context->makeCurrent(surface))
             return {};
+        const retro3d::GpuScope gpu3d;
         ++tick;
         const QSize size = job.frame.size();
         const RenderContext ctx = liveContext(size, job.time, job.fps);
@@ -5164,16 +5417,37 @@ QImage GpuCompositor::render(const ProjectSnapshot& snap, TimeUs t, QSize outSiz
     d->useProxies = m_useProxies;
     return d->render(snap, t, outSize);
 }
-bool GpuCompositor::renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame)
+bool GpuCompositor::queueYuv(const ProjectSnapshot& snap, TimeUs t, const AVFrame* frame, int framing, QSize inner, QSize fill)
+{
+    return d->queueYuv(snap, t, frame, framing, inner, fill);
+}
+
+bool GpuCompositor::takeYuv(AVFrame* frame)
+{
+    return d->takeYuv(frame);
+}
+
+bool GpuCompositor::renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame, int framing, QSize inner, QSize fill)
 {
     d->useProxies = m_useProxies;
-    return d->renderYuv(snap, t, frame);
+    return d->renderYuv(snap, t, frame, framing, inner, fill);
 }
 
 QImage GpuCompositor::renderGraph(const nodes::Graph& graph, const QImage& source, const RenderContext& ctx, std::map<int, QImage>* thumbs,
                                   QSize thumb, std::map<int, bool>* onGpu)
 {
     return d->renderGraph(graph, source, ctx, thumbs, thumb, onGpu);
+}
+
+bool GpuCompositor::blockDifferences(const QImage& a, const QImage& b, const std::vector<QPoint>& blocks, int size, int radius,
+                                     std::vector<float>* out)
+{
+    return d->blockDifferences(a, b, blocks, size, radius, out);
+}
+
+int GpuCompositor::sharedFrames() const
+{
+    return d->sharedFrames;
 }
 
 int GpuCompositor::cpuFallbacks() const

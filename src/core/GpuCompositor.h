@@ -2,8 +2,10 @@
 
 #include "core/FrameRenderer.h"
 
+#include <QPoint>
 #include <map>
 #include <memory>
+#include <vector>
 
 class QOffscreenSurface;
 namespace nodes {
@@ -25,7 +27,15 @@ public:
     QImage renderLiveFrame(const LiveFrameJob& job, QImage* clean = nullptr) override;
     QString name() const override;
     bool isGpu() const override { return true; }
-    bool renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame) override;
+    bool renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame, int framing = -1, QSize inner = {}, QSize fill = {}) override;
+    bool queueYuv(const ProjectSnapshot& snap, TimeUs t, const AVFrame* frame, int framing = -1, QSize inner = {}, QSize fill = {}) override;
+    bool takeYuv(AVFrame* frame) override;
+    // Stabilize's block matching (Stabilizer.cpp): for each block (top-left corner, `size` pixels square, at most 64) of
+    // grey picture `a`, the sum of the differences from `b` at every shift within +-radius, row by row of blocks
+    // ((2 radius + 1) squared a block, dy then dx from -radius). Both Grayscale8 and the same size; false on failure.
+    bool blockDifferences(const QImage& a, const QImage& b, const std::vector<QPoint>& blocks, int size, int radius, std::vector<float>* out);
+    // Decoded frames taken straight from the GPU's video decoder (D3D11Share.h), not copied through system memory.
+    int sharedFrames() const;
     // Effects run through their CPU code so far (download/upload round trips).
     int cpuFallbacks() const;
     // The Effect Builder's preview: `graph` on `source` (each node's state kept from one call to the next), with each

@@ -46,6 +46,7 @@ public:
     // The Live output as it was last drawn (null before the first frame).
     QImage outputImage() const;
     LiveEngine* engine() const { return m_engine; }
+    LivePadPanel* pads() const { return m_pads; }
     // Capturing with the Editor timeline as the source, a layer or a switcher input.
     bool usesEditor() const;
     DeviceChainView* devices() const { return m_devices; }

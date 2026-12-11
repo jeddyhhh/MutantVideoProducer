@@ -35,6 +35,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -46,7 +47,6 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QShowEvent>
-#include <QStandardItemModel>
 #include <QSplitter>
 #include <QStorageInfo>
 #include <QTimer>
@@ -381,6 +381,7 @@ struct DeliverView::OutputRow {
     QCheckBox* tick = nullptr;
     QLabel *details = nullptr, *file = nullptr, *state = nullptr;
     QProgressBar* bar = nullptr;
+    QWidget* done = nullptr; // Play and Show in Folder, once the file is there
 };
 
 DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidget(parent), m_project(project), m_hooks(std::move(hooks))
@@ -391,7 +392,7 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     // so on a short screen it scrolls instead of making the window taller than the screen.
     auto* page = new QVBoxLayout(this);
     page->setContentsMargins(0, 0, 0, 0);
-    auto* pageScroll = new QScrollArea;
+    auto* pageScroll = m_page = new QScrollArea;
     pageScroll->setObjectName(QStringLiteral("deliverScroll"));
     pageScroll->setWidgetResizable(true);
     pageScroll->setFrameShape(QFrame::NoFrame);
@@ -402,7 +403,7 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     outer->setContentsMargins(10, 10, 10, 10);
     outer->setSpacing(10);
 
-    // ---- Header: the project, how ready it is, Render ----
+    // ---- Header: the project, how ready it is (Render is under the outputs it renders) ----
     auto* header = new QFrame;
     header->setObjectName(QStringLiteral("deliverHeader"));
     theme::style(header, QStringLiteral("QFrame#deliverHeader { background: @panel; border: 1px solid @line; border-radius: 8px; }"));
@@ -416,41 +417,53 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     names->addWidget(m_projectInfo);
     headerRow->addLayout(names);
     headerRow->addStretch();
-    auto* status = new QVBoxLayout;
-    m_readiness = new QLabel;
+    m_readiness = new QPushButton;
     m_readiness->setObjectName(QStringLiteral("deliverReadiness"));
-    m_readiness->setAlignment(Qt::AlignCenter);
+    m_readiness->setCursor(Qt::PointingHandCursor);
+    m_readiness->setToolTip(tr("Shows the first check to look at"));
+    connect(m_readiness, &QPushButton::clicked, this, &DeliverView::showFirstCheck);
+    headerRow->addWidget(m_readiness, 0, Qt::AlignVCenter);
+    outer->addWidget(header);
     m_renderStatus = dimLabel();
     m_renderStatus->setObjectName(QStringLiteral("deliverRenderStatus"));
-    m_renderStatus->setAlignment(Qt::AlignRight);
+    m_renderStatus->setWordWrap(true);
     m_overall = new QProgressBar;
     m_overall->setObjectName(QStringLiteral("deliverOverall"));
     m_overall->setTextVisible(false);
     m_overall->setFixedHeight(6);
-    m_overall->setMinimumWidth(220);
     m_overall->setVisible(false);
-    status->addWidget(m_readiness, 0, Qt::AlignRight);
-    status->addWidget(m_renderStatus);
-    status->addWidget(m_overall);
-    headerRow->addLayout(status);
-    m_openWhenDone = new QPushButton(tr("Open Folder"));
-    m_openWhenDone->setVisible(false);
+    m_openFolder = new QPushButton(tr("Open Folder"));
+    m_openFolder->setObjectName(QStringLiteral("deliverOpenFolder"));
+    m_openFolder->setToolTip(tr("Shows the output folder"));
+    m_openFolder->setMinimumHeight(38);
     m_render = new QPushButton(tr("Render"));
     m_render->setObjectName(QStringLiteral("deliverRender"));
     m_render->setMinimumHeight(38);
     m_render->setMinimumWidth(130);
     theme::style(m_render, QStringLiteral("QPushButton { background: @accent; color: @onAccent; font-weight: bold; font-size: 11pt; border: none; "
                                           "border-radius: 6px; padding: 6px 18px; } QPushButton:hover { background: @checked; }"));
-    headerRow->addSpacing(12);
-    headerRow->addWidget(m_openWhenDone);
-    headerRow->addWidget(m_render);
-    outer->addWidget(header);
     connect(m_render, &QPushButton::clicked, this, [this] {
+        if (m_poll->isActive()) { // (rendering: the button stops it)
+            if (RenderQueue* queue = m_hooks.queue ? m_hooks.queue() : nullptr)
+                queue->stop();
+            return;
+        }
+        if (m_problems > 0 && m_renderAnyway != m_project->filePath()) {
+            QMessageBox ask(QMessageBox::Question, tr("Render"), tr("%n check(s) to look at first.", nullptr, m_problems), QMessageBox::NoButton, this);
+            auto* anyway = ask.addButton(tr("Render Anyway"), QMessageBox::AcceptRole);
+            ask.addButton(tr("Look at the Checks"), QMessageBox::RejectRole);
+            ask.exec();
+            if (ask.clickedButton() != anyway) {
+                showFirstCheck();
+                return;
+            }
+            m_renderAnyway = m_project->filePath();
+        }
         QString error;
         if (renderOutputs(&error) == 0)
             m_renderStatus->setText(error.isEmpty() ? tr("Tick an output to render.") : error);
     });
-    connect(m_openWhenDone, &QPushButton::clicked, this,
+    connect(m_openFolder, &QPushButton::clicked, this,
             [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(QDir::fromNativeSeparators(m_folder->text()))); });
 
     // ---- The strip ----
@@ -522,19 +535,37 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     });
 
     // ---- Outputs ----
-    auto* packs = new QToolButton;
-    packs->setText(tr("Add a Pack"));
-    packs->setPopupMode(QToolButton::InstantPopup);
-    packs->setAutoRaise(true);
-    auto* packMenu = new QMenu(packs);
-    for (const Pack& pk : DeliverView::packs())
-        packMenu->addAction(pk.label, this, [this, id = pk.id] { addPack(id); });
-    packs->setMenu(packMenu);
+    // One menu adds them: packs first, then every template by its group (the ones listed already greyed).
+    auto* addOutput = new QToolButton;
+    addOutput->setObjectName(QStringLiteral("deliverAddOutput"));
+    addOutput->setText(tr("Add Output"));
+    addOutput->setPopupMode(QToolButton::InstantPopup);
+    addOutput->setAutoRaise(true);
+    auto* addMenu = new QMenu(addOutput);
+    connect(addMenu, &QMenu::aboutToShow, this, [this, addMenu] {
+        addMenu->clear();
+        addMenu->addSection(tr("Packs"));
+        for (const Pack& pk : DeliverView::packs())
+            addMenu->addAction(pk.label, this, [this, id = pk.id] { addPack(id); });
+        addMenu->addSection(tr("Templates"));
+        const QStringList listed = outputs();
+        QMenu* group = nullptr;
+        for (const ExportPreset& p : exportPresets())
+            if (presetAvailable(p)) {
+                QString title = p.category; // ("&" is a menu's shortcut mark: "&&" shows it)
+                title.replace(QLatin1Char('&'), QStringLiteral("&&"));
+                if (!group || group->title() != title)
+                    group = addMenu->addMenu(title);
+                QAction* a = group->addAction(QString(p.name).replace(QLatin1Char('&'), QStringLiteral("&&")), this, [this, name = p.name] { setOutputs(outputs() << name); });
+                a->setToolTip(p.notes);
+                a->setEnabled(!listed.contains(p.name));
+            }
+    });
+    addOutput->setMenu(addMenu);
     QVBoxLayout* outputs = nullptr;
-    left->addWidget(card(tr("Outputs"), &outputs, packs), 1);
-    auto* scroll = new QScrollArea;
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
+    left->addWidget(card(tr("Outputs"), &outputs, addOutput));
+    left->addStretch(1); // (the card as tall as its outputs, Render right under them)
+    // (no scroll of its own: the card grows with its outputs, and the page scrolls)
     auto* listHost = new QWidget;
     listHost->setObjectName(QStringLiteral("deliverOutputs"));
     theme::style(listHost, QStringLiteral("QWidget#deliverOutputs { background: transparent; }"));
@@ -542,29 +573,7 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     m_outputList->setContentsMargins(0, 0, 0, 0);
     m_outputList->setSpacing(6);
     m_outputList->addStretch();
-    scroll->setWidget(listHost);
-    theme::style(scroll, QStringLiteral("QScrollArea { background: transparent; } QScrollArea > QWidget > QWidget { background: transparent; }"));
-    outputs->addWidget(scroll, 1);
-    auto* addRow = new QHBoxLayout;
-    m_addTemplate = new QComboBox;
-    m_addTemplate->setObjectName(QStringLiteral("deliverTemplate"));
-    m_addTemplate->setMaxVisibleItems(24);
-    QString category;
-    for (const ExportPreset& p : exportPresets())
-        if (presetAvailable(p)) {
-            if (p.category != category) {
-                category = p.category;
-                m_addTemplate->addItem(QStringLiteral("— %1 —").arg(category));
-                if (auto* model = qobject_cast<QStandardItemModel*>(m_addTemplate->model()))
-                    model->item(m_addTemplate->count() - 1)->setEnabled(false);
-            }
-            m_addTemplate->addItem(p.name, p.name);
-        }
-    m_addTemplate->setCurrentIndex(1);
-    auto* add = new QPushButton(tr("Add"));
-    addRow->addWidget(m_addTemplate, 1);
-    addRow->addWidget(add);
-    outputs->addLayout(addRow);
+    outputs->addWidget(listHost);
     auto* folderRow = new QHBoxLayout;
     m_folder = new QLineEdit;
     m_folder->setObjectName(QStringLiteral("deliverFolder"));
@@ -577,13 +586,13 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     outputs->addLayout(folderRow);
     m_totals = dimLabel();
     m_totals->setObjectName(QStringLiteral("deliverTotals"));
-    outputs->addWidget(m_totals);
-    connect(add, &QPushButton::clicked, this, [this] {
-        const QString name = m_addTemplate->currentData().toString();
-        QStringList list = DeliverView::outputs();
-        if (!name.isEmpty() && !list.contains(name))
-            setOutputs(list << name);
-    });
+    auto* renderRow = new QHBoxLayout;
+    renderRow->addWidget(m_totals, 1);
+    renderRow->addWidget(m_openFolder);
+    renderRow->addWidget(m_render);
+    outputs->addLayout(renderRow);
+    outputs->addWidget(m_renderStatus);
+    outputs->addWidget(m_overall);
     connect(browse, &QPushButton::clicked, this, [this] {
         const QString dir = QFileDialog::getExistingDirectory(this, tr("Render Into"), QDir::fromNativeSeparators(m_folder->text()));
         if (!dir.isEmpty()) {
@@ -701,7 +710,7 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
     });
 
     // ---- History ----
-    auto* historyButtons = new QWidget;
+    auto* historyButtons = m_historyButtons = new QWidget;
     auto* hb = new QHBoxLayout(historyButtons);
     hb->setContentsMargins(0, 0, 0, 0);
     auto* openFile = new QToolButton;
@@ -716,7 +725,11 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
         hb->addWidget(b);
     }
     QVBoxLayout* history = nullptr;
-    right->addWidget(card(tr("History"), &history, historyButtons), 2);
+    m_historyCard = card(tr("History"), &history, historyButtons);
+    right->addWidget(m_historyCard, 2);
+    m_historyEmpty = dimLabel(tr("No renders of this project yet: they're listed here, to play, show or render again."));
+    m_historyEmpty->setWordWrap(true);
+    history->addWidget(m_historyEmpty);
     m_history = new QTreeWidget;
     m_history->setObjectName(QStringLiteral("deliverHistory"));
     m_history->setHeaderLabels({tr("When"), tr("File"), tr("Template"), tr("Length"), tr("Size")});
@@ -745,15 +758,16 @@ DeliverView::DeliverView(Project* project, Hooks hooks, QWidget* parent) : QWidg
             return;
         }
         const auto snap = m_project->snapshot();
-        ExportSettings s = withGpuEncoder(settingsFromPreset(*p, snap->settings));
+        ExportSettings s = withGpuEncoder(settingsFromPreset(tuned(*p), snap->settings));
         s.path = item->data(1, Qt::UserRole).toString();
-        s.rangeEnd = limitFor(*p) > 0 ? std::min(snap->timeline.duration(), limitFor(*p)) : snap->timeline.duration();
+        std::tie(s.rangeStart, s.rangeEnd) = rangeFor(*p);
         s.captions = deliveryCaptions(snap->timeline);
         QString why;
         if (s.rangeEnd > 0 && queue->add(baseName(), snap, s, m_project->filePath(), &why)) {
-            m_pending[QDir::cleanPath(s.path)] = {p->name, double(s.rangeEnd) / kUsPerSecond};
+            m_pending[QDir::cleanPath(s.path)] = {p->name, double(s.rangeEnd - s.rangeStart) / kUsPerSecond};
             queue->start();
             m_poll->start();
+            updateHeader();
             m_renderStatus->setText(tr("Rendering %1 again").arg(QFileInfo(s.path).fileName()));
         } else
             m_renderStatus->setText(why);
@@ -843,8 +857,11 @@ void DeliverView::measureInBackground()
 
 void DeliverView::refresh()
 {
-    if (m_project->filePath() != m_shownPath) { // (another project: its own loudness, measured afresh)
+    if (m_project->filePath() != m_shownPath) { // (another project: its own loudness, measured afresh, and thumbnail)
         m_loudness.reset();
+        m_thumbTime = -1;
+        m_thumb = m_thumbFrame = QImage();
+        m_thumbLabel->setText(tr("Click a frame in the strip\nor use the cursor frame"));
         if (m_measuring) {
             m_measuring->store(true);
             m_measuring.reset();
@@ -901,6 +918,99 @@ void DeliverView::refresh()
     fillHistory();
     rebuildStrip();
     updateHeader();
+    QTimer::singleShot(0, this, &DeliverView::pickDefaultThumbnail);
+}
+
+// The middle of the first chapter (or of the edit), until a frame is picked.
+void DeliverView::pickDefaultThumbnail()
+{
+    const TimeUs duration = m_project->timeline().duration();
+    if (m_thumbTime >= 0 || duration <= 0 || !isVisible())
+        return;
+    const auto chapters = segments(m_project->timeline());
+    pickThumbnail(chapters.empty() ? duration / 2 : (chapters.front().start + chapters.front().end) / 2);
+}
+
+void DeliverView::showFirstCheck()
+{
+    for (int i = 0; i < m_checkList->count(); ++i) {
+        QWidget* w = m_checkList->itemAt(i)->widget();
+        if (!w || w->property("ok").toBool())
+            continue;
+        m_page->ensureWidgetVisible(w);
+        if (auto* fix = w->findChild<QPushButton*>())
+            fix->setFocus();
+        w->setStyleSheet(QStringLiteral("QWidget#deliverCheck { background: %1; border-radius: 4px; }").arg(theme::c().warn.name()));
+        QTimer::singleShot(1200, w, [w] { w->setStyleSheet(QString()); });
+        return;
+    }
+}
+
+ExportPreset DeliverView::tuned(const ExportPreset& p) const
+{
+    ExportPreset t = p;
+    const QJsonObject o = m_project->deliver().value(QStringLiteral("tuning")).toObject().value(p.name).toObject();
+    if (p.videoEncoder.isEmpty())
+        return t;
+    if (const int size = o.value(QStringLiteral("size")).toInt(); size > 0) { // the short side, the shape kept
+        const ExportSettings s = settingsFromPreset(p, m_project->settings());
+        const double k = double(size) / std::max(1, std::min(s.width, s.height));
+        t.width = std::max(2, int(std::lround(s.width * k / 2)) * 2);
+        t.height = std::max(2, int(std::lround(s.height * k / 2)) * 2);
+    }
+    if (const int q = o.value(QStringLiteral("quality")).toInt(); q != 0 && p.targetSizeMB <= 0) {
+        if (p.videoBitrate > 0) { // half as much again, or two thirds (its peak and buffer with it)
+            const double k = q > 0 ? 1.5 : 1 / 1.5;
+            t.videoBitrate = int64_t(double(p.videoBitrate) * k);
+            static const QRegularExpression rate(QStringLiteral("\\b(maxrate|minrate|bufsize)=(\\d+)k"));
+            QString options;
+            qsizetype at = 0;
+            for (auto it = rate.globalMatch(p.videoOptions); it.hasNext();) {
+                const auto m = it.next();
+                options += p.videoOptions.mid(at, m.capturedStart() - at) + m.captured(1) + QLatin1Char('=') + QString::number(qRound(m.captured(2).toDouble() * k)) + QLatin1Char('k');
+                at = m.capturedEnd();
+            }
+            t.videoOptions = options + p.videoOptions.mid(at);
+        } else if (p.quality >= 0)
+            t.quality = std::max(0, p.quality - 4 * q); // (CRF and qscale: lower is better)
+    }
+    return t;
+}
+
+std::pair<TimeUs, TimeUs> DeliverView::rangeFor(const ExportPreset& p, bool trimmed) const
+{
+    const TimeUs duration = m_project->timeline().duration();
+    TimeUs from = 0, to = duration;
+    const QJsonArray r = m_project->deliver().value(QStringLiteral("tuning")).toObject().value(p.name).toObject().value(QStringLiteral("range")).toArray();
+    if (r.size() == 2) {
+        const TimeUs a = std::clamp(TimeUs(r[0].toDouble() * kUsPerSecond), TimeUs(0), duration);
+        const TimeUs b = std::clamp(TimeUs(r[1].toDouble() * kUsPerSecond), a, duration);
+        if (b > a)
+            std::tie(from, to) = std::pair{a, b};
+    }
+    if (trimmed && limitFor(p) > 0)
+        to = std::min(to, from + limitFor(p));
+    return {from, to};
+}
+
+void DeliverView::setTuning(const QString& templateName, const QString& key, const QJsonValue& value)
+{
+    QJsonObject all = m_project->deliver().value(QStringLiteral("tuning")).toObject();
+    QJsonObject o = all.value(templateName).toObject();
+    if (key.isEmpty())
+        o = {};
+    else if (value.isNull() || value.isUndefined())
+        o.remove(key);
+    else
+        o[key] = value;
+    if (o.isEmpty())
+        all.remove(templateName);
+    else
+        all[templateName] = o;
+    setChoice(QStringLiteral("tuning"), all);
+    fillOutputs();
+    runChecks();
+    updateHeader();
 }
 
 void DeliverView::updateHeader()
@@ -915,12 +1025,14 @@ void DeliverView::updateHeader()
                                .arg(ps.fps.toDouble(), 0, 'g', 5));
     const bool ready = m_problems == 0 && duration > 0;
     m_readiness->setText(ready ? tr("Ready to deliver") : duration <= 0 ? tr("Nothing to deliver") : tr("%n to look at", nullptr, m_problems));
-    theme::style(m_readiness, ready ? QStringLiteral("background: @good; color: @window; border-radius: 9px; padding: 2px 12px; font-weight: bold;")
-                                    : QStringLiteral("background: @warn; color: @window; border-radius: 9px; padding: 2px 12px; font-weight: bold;"));
+    theme::style(m_readiness, ready ? QStringLiteral("background: @good; color: @window; border: none; border-radius: 9px; padding: 2px 12px; font-weight: bold;")
+                                    : QStringLiteral("background: @warn; color: @window; border: none; border-radius: 9px; padding: 2px 12px; font-weight: bold;"));
     int ticked = 0;
     for (const auto& row : m_rows)
         ticked += row->tick->isChecked();
-    m_render->setText(ticked > 1 ? tr("Render %1").arg(ticked) : tr("Render"));
+    const bool rendering = m_poll && m_poll->isActive();
+    m_render->setText(rendering ? tr("Stop") : ticked > 1 ? tr("Render %1").arg(ticked) : tr("Render"));
+    m_render->setToolTip(rendering ? tr("Stops the render (what's left waits in the Render Queue)") : tr("Renders every ticked output"));
 }
 
 QStringList DeliverView::outputs() const
@@ -1034,10 +1146,13 @@ void DeliverView::fillOutputs()
         auto* title = new QLabel(name);
         theme::style(title, QStringLiteral("font-weight: bold; color: @bright;"));
         title->setToolTip(p->notes);
-        const TimeUs length = limitFor(*p) > 0 ? std::min(duration, limitFor(*p)) : duration;
+        const QJsonObject tune = m_project->deliver().value(QStringLiteral("tuning")).toObject().value(name).toObject();
+        const ExportPreset t = tuned(*p);
+        const auto [from, to] = rangeFor(*p);
+        const TimeUs length = to - from;
         bool exact = true;
-        const double bytes = estimateBytes(*p, ps.width, ps.height, ps.fps.toDouble(), length, &exact);
-        const ExportSettings sized = settingsFromPreset(*p, ps); // (the size the render will be)
+        const double bytes = estimateBytes(t, ps.width, ps.height, ps.fps.toDouble(), length, &exact);
+        const ExportSettings sized = settingsFromPreset(t, ps); // (the size the render will be)
         const int w = sized.width, h = sized.height;
         QStringList detail;
         if (!p->videoEncoder.isEmpty())
@@ -1047,7 +1162,12 @@ void DeliverView::fillOutputs()
             detail << codecName(p->audioEncoder);
         if (duration > 0)
             detail << (exact ? QString() : QStringLiteral("~")) + sizeText(bytes);
-        if (limitFor(*p) > 0)
+        const int quality = tune.value(QStringLiteral("quality")).toInt();
+        if (quality && (t.videoBitrate != p->videoBitrate || t.quality != p->quality))
+            detail << (quality > 0 ? tr("higher quality") : tr("lower quality"));
+        if (tune.contains(QStringLiteral("range")))
+            detail << tr("%1–%2").arg(formatDuration(from), formatDuration(to));
+        else if (limitFor(*p) > 0)
             detail << tr("first %1").arg(formatDuration(length));
         row->details = dimLabel(detail.join(QStringLiteral("  ·  ")));
         row->file = dimLabel(QFileInfo(row->path).fileName());
@@ -1058,17 +1178,79 @@ void DeliverView::fillOutputs()
         row->bar->setFixedHeight(5);
         row->bar->setRange(0, 1000);
         row->bar->setVisible(false);
+        // Its own size, quality and range.
+        auto* gear = new QToolButton;
+        gear->setObjectName(QStringLiteral("deliverOutputSettings"));
+        gear->setText(QStringLiteral("⚙"));
+        gear->setAutoRaise(true);
+        gear->setPopupMode(QToolButton::InstantPopup);
+        gear->setToolTip(tune.isEmpty() ? tr("This output's size, quality and range") : tr("This output's size, quality and range (changed from the template)"));
+        theme::style(gear, tune.isEmpty() ? QStringLiteral("QToolButton::menu-indicator { image: none; }")
+                                          : QStringLiteral("QToolButton { color: @accent; font-weight: bold; } QToolButton::menu-indicator { image: none; }"));
+        auto* menu = new QMenu(gear);
+        // (later: the row, the menu with it, is made again)
+        auto choose = [this, name](const QString& key, const QJsonValue& value) {
+            return [this, name, key, value] { QTimer::singleShot(0, this, [this, name, key, value] { setTuning(name, key, value); }); };
+        };
+        auto option = [&](QMenu* m, const QString& text, bool checked, const QString& key, const QJsonValue& value, bool enabled = true) {
+            QAction* a = m->addAction(text, this, choose(key, value));
+            a->setCheckable(true);
+            a->setChecked(checked);
+            a->setEnabled(enabled);
+        };
+        if (!p->videoEncoder.isEmpty()) {
+            const ExportSettings base = settingsFromPreset(*p, ps);
+            const int size = tune.value(QStringLiteral("size")).toInt();
+            QMenu* sizes = menu->addMenu(tr("Size"));
+            option(sizes, tr("The template's (%1x%2)").arg(base.width).arg(base.height), size == 0, QStringLiteral("size"), QJsonValue());
+            for (int n : {2160, 1440, 1080, 720, 480})
+                option(sizes, tr("%1p").arg(n), size == n, QStringLiteral("size"), n);
+            QMenu* qualities = menu->addMenu(tr("Quality"));
+            qualities->setEnabled(p->targetSizeMB <= 0 && (p->videoBitrate > 0 || p->quality >= 0));
+            option(qualities, tr("Higher (a bigger file)"), quality > 0, QStringLiteral("quality"), 1);
+            option(qualities, tr("The template's"), quality == 0, QStringLiteral("quality"), QJsonValue());
+            option(qualities, tr("Lower (a smaller file)"), quality < 0, QStringLiteral("quality"), -1);
+        }
+        QMenu* ranges = menu->addMenu(tr("Range"));
+        option(ranges, tr("The whole edit"), !tune.contains(QStringLiteral("range")), QStringLiteral("range"), QJsonValue());
+        const auto region = m_hooks.region ? m_hooks.region() : std::pair<TimeUs, TimeUs>{0, 0};
+        const bool hasRegion = region.second > region.first;
+        option(ranges, hasRegion ? tr("The timeline region (%1–%2)").arg(formatDuration(region.first), formatDuration(region.second)) : tr("The timeline region (none set)"),
+               false, QStringLiteral("range"), QJsonArray{double(region.first) / kUsPerSecond, double(region.second) / kUsPerSecond}, hasRegion);
+        if (tune.contains(QStringLiteral("range")))
+            option(ranges, tr("%1–%2").arg(formatDuration(from), formatDuration(to)), true, QStringLiteral("range"), tune.value(QStringLiteral("range")), false);
+        menu->addSeparator();
+        menu->addAction(tr("Back to the Template"), this, choose(QString(), QJsonValue()))->setEnabled(!tune.isEmpty());
+        gear->setMenu(menu);
         auto* remove = new QToolButton;
         remove->setText(QStringLiteral("✕"));
         remove->setAutoRaise(true);
         remove->setToolTip(tr("Take this output out"));
         grid->addWidget(row->tick, 0, 0, 2, 1);
         grid->addWidget(title, 0, 1);
+        // Once rendered: play it, or show it.
+        row->done = new QWidget;
+        auto* doneRow = new QHBoxLayout(row->done);
+        doneRow->setContentsMargins(0, 0, 0, 0);
+        doneRow->setSpacing(2);
+        auto* play = new QToolButton;
+        play->setText(tr("Play"));
+        auto* show = new QToolButton;
+        show->setText(tr("Show in Folder"));
+        for (auto* b : {play, show}) {
+            b->setAutoRaise(true);
+            doneRow->addWidget(b);
+        }
+        connect(play, &QToolButton::clicked, this, [path = row->path] { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });
+        connect(show, &QToolButton::clicked, this, [path = row->path] { QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath())); });
+        row->done->setVisible(QFileInfo::exists(row->path));
         grid->addWidget(row->state, 0, 2, Qt::AlignRight);
-        grid->addWidget(remove, 0, 3);
-        grid->addWidget(row->details, 1, 1, 1, 3);
-        grid->addWidget(row->file, 2, 1, 1, 3);
-        grid->addWidget(row->bar, 3, 1, 1, 3);
+        grid->addWidget(gear, 0, 3);
+        grid->addWidget(remove, 0, 4);
+        grid->addWidget(row->details, 1, 1, 1, 4);
+        grid->addWidget(row->file, 2, 1);
+        grid->addWidget(row->done, 2, 2, 1, 3, Qt::AlignRight);
+        grid->addWidget(row->bar, 3, 1, 1, 4);
         grid->setColumnStretch(1, 1);
         connect(row->tick, &QCheckBox::toggled, this, [this] {
             QStringList offNow;
@@ -1104,7 +1286,8 @@ void DeliverView::updateTotals()
             continue;
         ++ticked;
         bool e = true;
-        total += estimateBytes(*p, ps.width, ps.height, ps.fps.toDouble(), limitFor(*p) > 0 ? std::min(duration, limitFor(*p)) : duration, &e);
+        const auto [from, to] = rangeFor(*p);
+        total += estimateBytes(tuned(*p), ps.width, ps.height, ps.fps.toDouble(), to - from, &e);
         exact = exact && e;
     }
     QStorageInfo disk(QDir::fromNativeSeparators(m_folder->text()));
@@ -1253,7 +1436,9 @@ void DeliverView::runChecks()
         if (!p || !r->tick->isChecked() || p->maxSeconds <= 0)
             continue;
         const TimeUs limit = TimeUs(p->maxSeconds) * kUsPerSecond;
-        if (duration <= limit)
+        const auto [from, to] = rangeFor(*p, false);
+        const TimeUs length = to - from;
+        if (length <= limit)
             continue;
         if (limitFor(*p) > 0)
             row(Good, tr("%1 renders the first %2.").arg(p->name, formatDuration(limitFor(*p))), tr("Whole Edit"), [this, name = p->name] {
@@ -1262,7 +1447,7 @@ void DeliverView::runChecks()
                 runChecks();
             });
         else
-            row(Bad, tr("%1 is %2 long; %3 accepts up to %4.").arg(p->name, formatDuration(duration), p->name.section(QLatin1Char(' '), 0, 0), formatDuration(limit)),
+            row(Bad, tr("%1 is %2 long; %3 accepts up to %4.").arg(p->name, formatDuration(length), p->name.section(QLatin1Char(' '), 0, 0), formatDuration(limit)),
                 tr("Trim"), [this, name = p->name, limit] {
                     m_trim[name] = limit;
                     fillOutputs();
@@ -1328,10 +1513,9 @@ int DeliverView::renderOutputs(QString* error)
         const ExportPreset* p = presetNamed(row->templateName);
         if (!p || !row->tick->isChecked())
             continue;
-        ExportSettings s = withGpuEncoder(settingsFromPreset(*p, snap->settings));
+        ExportSettings s = withGpuEncoder(settingsFromPreset(tuned(*p), snap->settings));
         s.path = row->path;
-        s.rangeStart = 0;
-        s.rangeEnd = limitFor(*p) > 0 ? std::min(duration, limitFor(*p)) : duration;
+        std::tie(s.rangeStart, s.rangeEnd) = rangeFor(*p);
         s.captions = captions;
         QString why;
         if (queue->add(baseName(), snap, s, m_project->filePath(), &why)) {
@@ -1340,6 +1524,7 @@ int DeliverView::renderOutputs(QString* error)
             row->state->setText(tr("Waiting"));
             row->bar->setValue(0);
             row->bar->setVisible(true);
+            row->done->setVisible(false);
         } else {
             row->state->setText(why);
             if (error)
@@ -1361,10 +1546,10 @@ int DeliverView::renderOutputs(QString* error)
         m_renderClock->start();
         m_overall->setValue(0);
         m_overall->setVisible(true);
-        m_openWhenDone->setVisible(false);
         m_renderStatus->setText(tr("Rendering %n output(s)...", nullptr, added));
         queue->start();
         m_poll->start();
+        updateHeader(); // (Render reads Stop)
     }
     return added;
 }
@@ -1399,6 +1584,7 @@ void DeliverView::pollQueue()
             } else if (state == QLatin1String("done")) {
                 row->state->setText(tr("Done ✓"));
                 row->bar->setValue(1000);
+                row->done->setVisible(true);
                 ++done;
             } else {
                 row->state->setText(job[QStringLiteral("error")].toString().isEmpty() ? state : job[QStringLiteral("error")].toString());
@@ -1421,11 +1607,11 @@ void DeliverView::pollQueue()
         return;
     }
     m_poll->stop();
+    updateHeader(); // (Render again)
     m_overall->setVisible(false);
     m_renderStatus->setText(stopped  ? tr("Stopped: %1 of %2 rendered").arg(done).arg(batch)
                             : failed ? tr("%1 rendered, %2 failed").arg(done).arg(failed)
                                    : tr("All %n rendered in %1", nullptr, done).arg(formatDuration(TimeUs(m_renderClock->elapsed()) * 1000)));
-    m_openWhenDone->setVisible(done > 0);
     fillHistory();
 }
 
@@ -1564,6 +1750,13 @@ void DeliverView::fillHistory()
             for (int c = 0; c < 5; ++c)
                 item->setForeground(c, theme::c().faint);
     }
+    // Nothing rendered yet: one line, and the Publish Pack gets the room.
+    const bool any = m_history->topLevelItemCount() > 0;
+    m_history->setVisible(any);
+    m_historyButtons->setVisible(any);
+    m_historyEmpty->setVisible(!any);
+    if (auto* column = qobject_cast<QBoxLayout*>(m_historyCard->parentWidget()->layout()))
+        column->setStretchFactor(m_historyCard, any ? 2 : 0);
 }
 
 const std::vector<DeliverView::Pack>& DeliverView::packs()
@@ -1650,15 +1843,18 @@ QJsonObject DeliverView::report() const
         const ExportPreset* p = presetNamed(row->templateName);
         if (!p)
             continue;
-        const TimeUs length = limitFor(*p) > 0 ? std::min(duration, limitFor(*p)) : duration;
+        const auto [from, to] = rangeFor(*p);
+        const TimeUs length = to - from;
         bool exact = true;
         QJsonObject o{{QStringLiteral("template"), row->templateName},
                       {QStringLiteral("ticked"), row->tick->isChecked()},
                       {QStringLiteral("file"), row->path},
-                      {QStringLiteral("estimated_bytes"), std::round(estimateBytes(*p, ps.width, ps.height, ps.fps.toDouble(), length, &exact))},
+                      {QStringLiteral("estimated_bytes"), std::round(estimateBytes(tuned(*p), ps.width, ps.height, ps.fps.toDouble(), length, &exact))},
                       {QStringLiteral("estimate_exact"), exact}};
         if (limitFor(*p) > 0)
             o[QStringLiteral("trimmed_to")] = double(limitFor(*p)) / kUsPerSecond;
+        if (const QJsonObject tune = m_project->deliver().value(QStringLiteral("tuning")).toObject().value(row->templateName).toObject(); !tune.isEmpty())
+            o[QStringLiteral("tuning")] = tune;
         if (p->maxSeconds > 0)
             o[QStringLiteral("platform_limit")] = p->maxSeconds;
         if (!row->state->text().isEmpty())

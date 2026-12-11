@@ -63,21 +63,21 @@ QString youtubeChapters(const Timeline& tl, QStringList* warnings)
     if (chapters.begin()->first > 0)
         chapters.emplace(0, QStringLiteral("Intro"));
     const qint64 end = std::max<qint64>(tl.duration() / kUsPerSecond, chapters.rbegin()->first);
+    // YouTube wants every chapter at least 10 s long: a shorter one is joined to the one before it
+    // (the last one too, when it starts less than 10 s from the end).
+    for (auto it = std::next(chapters.begin()); it != chapters.end();)
+        it = it->first - std::prev(it)->first < 10 ? chapters.erase(it) : std::next(it);
+    if (chapters.size() > 1 && end - chapters.rbegin()->first < 10)
+        chapters.erase(std::prev(chapters.end()));
     const bool hours = end >= 3600;
-    QStringList lines, shortOnes;
-    for (auto it = chapters.begin(); it != chapters.end(); ++it) {
-        const QString name = it->second.trimmed().isEmpty() ? QStringLiteral("Chapter") : it->second.trimmed();
-        lines << youtubeTime(it->first * kUsPerSecond, hours) + QLatin1Char(' ') + name;
-        const auto next = std::next(it);
-        if ((next == chapters.end() ? end : next->first) - it->first < 10)
-            shortOnes << name;
-    }
+    QStringList lines;
+    for (const auto& [sec, title] : chapters)
+        lines << youtubeTime(sec * kUsPerSecond, hours) + QLatin1Char(' ')
+                     + (title.trimmed().isEmpty() ? QStringLiteral("Chapter") : title.trimmed());
     if (warnings) {
         warnings->clear();
         if (lines.size() < 3)
             *warnings << QStringLiteral("YouTube shows chapters only when there are at least 3; this list has %1.").arg(lines.size());
-        if (!shortOnes.isEmpty())
-            *warnings << QStringLiteral("YouTube needs every chapter to be at least 10 seconds long: %1.").arg(shortOnes.join(QStringLiteral(", ")));
     }
     return lines.join(QLatin1Char('\n'));
 }

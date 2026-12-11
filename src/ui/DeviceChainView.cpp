@@ -2433,7 +2433,8 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
     auto* form = new QFormLayout(&dlg);
     auto* band = new QComboBox;
     band->addItems({tr("Level (everything)"), tr("Bass (kicks, bass lines)"), tr("Mids (snares, voices, guitars)"), tr("Highs (hi-hats, cymbals)"),
-                    tr("Kick hits (punch on each kick)"), tr("Snare hits (punch on each snare or clap)"), tr("Hi-hat hits (punch on each hi-hat)")});
+                    tr("Kick hits (punch on each kick)"), tr("Snare hits (punch on each snare or clap)"), tr("Hi-hat hits (punch on each hi-hat)"),
+                    tr("Crash hits (punch on each crash cymbal)"), tr("Drops (punch where the music comes back in big)")});
     constexpr int kFirstHits = 4; // (the bands from here are hits: MusicHits)
     auto spin = [&](double v) {
         auto* s = new QDoubleSpinBox;
@@ -2473,7 +2474,7 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
     connect(band, &QComboBox::currentIndexChanged, &dlg, onBand);
     onBand();
     auto* note = new QLabel(tr("Keyframes follow the sound of the timeline over %1, replacing any there now. Hits: the kicks, "
-                               "snares or hi-hats Tools > Find Hits finds (found now if not yet).")
+                               "snares, hi-hats, crashes or drops Tools > Find Hits finds (found now if not yet).")
                                 .arg(m_target.kind == FxTarget::Kind::Clip ? tr("the event") : tr("the whole project")));
     note->setWordWrap(true);
     form->addRow(note);

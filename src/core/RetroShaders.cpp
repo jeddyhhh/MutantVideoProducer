@@ -99,7 +99,9 @@ bool loadPreset(const QString& path, Preset* out, QString* error)
     Preset p;
     p.path = path;
     std::set<QString> seen;
-    static const QRegularExpression pragma(QStringLiteral(R"re(^\s*#pragma\s+parameter\s+(\w+)\s+"([^"]*)"\s+([-+.\deE]+)\s+([-+.\deE]+)\s+([-+.\deE]+)(?:\s+([-+.\deE]+))?)re"),
+    // (#pragma parameter id "Name" default min max [step]; RetroArch takes it with no space after the name: kaizer's y
+    // sampling rate, missed, was 0 and the picture black)
+    static const QRegularExpression pragma(QStringLiteral(R"re(^\s*#pragma\s+parameter\s+(\w+)\s+"([^"]*)"\s*([-+.\deE]+)\s+([-+.\deE]+)\s+([-+.\deE]+)(?:\s+([-+.\deE]+))?)re"),
                                            QRegularExpression::MultilineOption);
     static const QRegularExpression prev(QStringLiteral(R"(\bPrev(\d?)Texture\b)"));
     for (int i = 0; i < count; ++i) {

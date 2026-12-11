@@ -270,12 +270,18 @@ from one tempo to the next. It's saved with the project.
 - **Tempo From the Music...** listens to the music on the timeline (or the time selection) and makes the map from its
   beat: bar 1 on its first beat, and a new tempo point only where the music really speeds up or slows down, so the
   bars stay on the music's. The tempo is fitted to the music's hits (its drums), so a steady song gets one tempo that
-  stays on the beat to the end. Or right-click an audio event > **Audio > Tempo From This Music**: the same, from that event alone.
+  stays on the beat to the end. Bar 1 is the song's 1 (found from where the kicks, snares and changes fall), even when
+  the music starts on another beat. The status bar also shows the tempo counted the other way (half or double time);
+  **Double the Tempo** and **Halve the Tempo** switch to it without moving anything. Or right-click an audio event >
+  **Audio > Tempo From This Music**: the same, from that event alone.
+- **Options > Preferences > Music analysis > Tempo From the Music Follows a Live Drummer** puts a tempo point on every
+  bar, so the map follows music played without a click as it drifts; off (the default), as few points as the music
+  needs. [Analyse the Drums Alone](audio.md#analyse-the-drums-alone) is there too.
 - **The tempo lane** (shown while the map is on) sits above the tracks, lined up with them: the tempo as a line, each point a
   square. **Double-click** it to add a point (it keeps the tempo there; double-click a point to type its tempo),
   **drag** a point up or down to change its tempo (Shift: whole BPM) and along to move it, and **right-click** a point
   for **Ramp to the Next Point**, **Set Tempo...** and **Delete Point**. Each change is one Ctrl+Z.
-- **Options > Enable Tempo Map** (also on the transport bar, next to Enable Snapping) is the switch: on, the project has
+- **Options > Enable Tempo Map** (also the **Tempo Map** button on the transport bar, next to **Snapping**) is the switch: on, the project has
   a tempo map (120 BPM from the start if it had none yet) and its tempo lane shows; off, the map is kept for next time
   but not used: the ruler shows time, the Beats grid and snapping use the plain beat grid, the lane hides and events
   don't follow it. Saved with the project, and undoable. The **beat lamp** next to it flashes on each beat of the map

@@ -60,7 +60,7 @@ EffectsBrowser::EffectsBrowser(Kind kind, QWidget* parent) : QTreeWidget(parent)
     setDragEnabled(true);
     setDragDropMode(QAbstractItemView::DragOnly);
     setSelectionMode(QAbstractItemView::SingleSelection);
-    setRootIsDecorated(kind != Kind::Transitions);
+    setRootIsDecorated(true);
     populate();
     if (kind == Kind::Effects)
         connect(&nodes::Notifier::instance(), &nodes::Notifier::changed, this, &EffectsBrowser::populate);
@@ -80,12 +80,10 @@ EffectsBrowser::EffectsBrowser(Kind kind, QWidget* parent) : QTreeWidget(parent)
 
 void EffectsBrowser::populate()
 {
-    if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects || m_kind == Kind::Pip) {
-        m_open.clear();
-        for (QTreeWidgetItemIterator it(this); *it; ++it)
-            if ((*it)->isExpanded())
-                m_open.insert(pathOf(*it));
-    }
+    m_open.clear(); // (every tab: what was open stays open when the list is made again)
+    for (QTreeWidgetItemIterator it(this); *it; ++it)
+        if ((*it)->isExpanded())
+            m_open.insert(pathOf(*it));
     clear();
     auto groupItem = [this](std::map<QString, QTreeWidgetItem*>& groups, const QString& name, QTreeWidgetItem* parent = nullptr) {
         QTreeWidgetItem*& group = groups[name];
@@ -97,6 +95,31 @@ void EffectsBrowser::populate()
             group->setFont(0, f);
         }
         return group;
+    };
+    auto section = [this](const QString& title, const QColor& colour, const QString& tip) {
+        auto* item = new QTreeWidgetItem(this);
+        item->setFlags(Qt::NoItemFlags);
+        item->setToolTip(0, tip);
+        auto* w = new QWidget;
+        auto* l = new QHBoxLayout(w);
+        l->setContentsMargins(0, 6, 6, 2);
+        l->setSpacing(6);
+        auto* label = new QLabel(title);
+        label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; letter-spacing: 1px;").arg(colour.name()));
+        auto* line = new QFrame;
+        line->setFixedHeight(2);
+        line->setStyleSheet(QStringLiteral("background: %1;").arg(colour.name()));
+        l->addWidget(label);
+        l->addWidget(line, 1, Qt::AlignVCenter);
+        w->setToolTip(tip);
+        item->setSizeHint(0, w->sizeHint());
+        setItemWidget(item, 0, w);
+    };
+    // Every tab looks like Video FX: a heading with a line, then bold folders, all folded at first.
+    auto reopen = [this] {
+        for (QTreeWidgetItemIterator it(this); *it; ++it)
+            if (m_open.contains(pathOf(*it)))
+                (*it)->setExpanded(true);
     };
     if (m_kind == Kind::AudioEffects || m_kind == Kind::Effects || m_kind == Kind::Pip) {
         const bool audio = m_kind == Kind::AudioEffects, pip = m_kind == Kind::Pip;
@@ -185,42 +208,18 @@ void EffectsBrowser::populate()
             (chain ? chained : singles).push_back(group);
         }
         std::stable_partition(chained.begin(), chained.end(), [this](QTreeWidgetItem* g) { return g->text(0) == tr("Preset Chains"); });
-        auto section = [this](const QString& title, const QColor& colour, const QString& tip) {
-            auto* item = new QTreeWidgetItem(this);
-            item->setFlags(Qt::NoItemFlags);
-            item->setToolTip(0, tip);
-            auto* w = new QWidget;
-            auto* l = new QHBoxLayout(w);
-            l->setContentsMargins(0, 6, 6, 2);
-            l->setSpacing(6);
-            auto* label = new QLabel(title);
-            label->setStyleSheet(QStringLiteral("color: %1; font-weight: bold; letter-spacing: 1px;").arg(colour.name()));
-            auto* line = new QFrame;
-            line->setFixedHeight(2);
-            line->setStyleSheet(QStringLiteral("background: %1;").arg(colour.name()));
-            l->addWidget(label);
-            l->addWidget(line, 1, Qt::AlignVCenter);
-            w->setToolTip(tip);
-            item->setSizeHint(0, w->sizeHint());
-            setItemWidget(item, 0, w);
-        };
         const QColor single = theme::c().text;
-        if (!singles.empty() && !pip)
-            section(tr("EFFECTS"), single, tr("Single effects"));
+        if (!singles.empty())
+            section(pip ? tr("PIP MOVES") : tr("EFFECTS"), single, pip ? tr("Picture-in-picture moves, timed in beats") : tr("Single effects"));
         for (QTreeWidgetItem* g : singles)
             addTopLevelItem(g);
         if (!chained.empty())
             section(tr("CHAINS"), chainColour(), tr("Chains of effects: Preset Chains, and the Effect Builder's effects (graphs of effects)"));
         for (QTreeWidgetItem* g : chained)
             addTopLevelItem(g);
-        // Everything folded at first; what was open stays open when the list is made again (a preset or effect saved).
-        for (QTreeWidgetItemIterator it(this); *it; ++it)
-            if (m_open.contains(pathOf(*it)))
-                (*it)->setExpanded(true);
-        if (pip && m_open.isEmpty()) // (a short list: its five groups open)
-            for (int i = 0; i < topLevelItemCount(); ++i)
-                topLevelItem(i)->setExpanded(true);
+        reopen(); // (everything folded at first; what was open stays open when the list is made again)
     } else if (m_kind == Kind::Generators) {
+        section(tr("GENERATORS"), theme::c().text, tr("Media made by MVP: text, titles, credits, solid colours"));
         std::map<QString, QTreeWidgetItem*> groups;
         for (const GeneratorPreset& p : generatorPresets()) {
             auto* item = new QTreeWidgetItem(groupItem(groups, p.category), {p.name});
@@ -228,13 +227,16 @@ void EffectsBrowser::populate()
             if (const GeneratorDef* def = findGenerator(p.generator))
                 item->setToolTip(0, def->description);
         }
-        expandAll();
+        reopen();
     } else {
+        section(tr("TRANSITIONS"), theme::c().text, tr("Transitions between events: drag onto a cut"));
+        std::map<QString, QTreeWidgetItem*> groups;
         for (const TransitionDef& t : transitions()) {
-            auto* item = new QTreeWidgetItem(this, {t.name});
+            auto* item = new QTreeWidgetItem(groupItem(groups, t.category.isEmpty() ? tr("Other") : t.category), {t.name});
             item->setData(0, kIdRole, t.id);
             item->setToolTip(0, t.description);
         }
+        reopen();
     }
 }
 

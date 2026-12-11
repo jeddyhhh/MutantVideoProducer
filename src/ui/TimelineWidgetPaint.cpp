@@ -80,6 +80,23 @@ void TimelineWidget::paintMarkers(QPainter& p)
             p.drawText(QRectF(tx, r.top(), std::max(0.0, x1 - tx - 4), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
                    fm.elidedText(markerLabel(m), Qt::ElideRight, int(std::max(0.0, x1 - tx - 4))));
     }
+    // The tempo map's downbeats (where bar 1 starts, and each set later): a "1" flag in the beat lamp's colour, just
+    // before it (after it at the left edge), so a marker dropped on it still shows; drawn before the
+    // markers, so a marker's name is never covered by it.
+    const TempoMap& tempo = m_project->timeline().tempo;
+    for (size_t i = 0; tempo.active() && i < tempo.points.size(); ++i) {
+        if (i > 0 && !tempo.points[i].bar)
+            continue;
+        const double x = timeToX(tempo.points[i].time);
+        const double w = fm.horizontalAdvance(QStringLiteral("1")) + 8, left = x - w >= kHeaderWidth ? x - w : x;
+        if (x >= kHeaderWidth && left <= W) {
+            const QColor c = theme::c().key;
+            p.fillRect(QRectF(left, bar.top() + 1, w, bar.height() - 3), c);
+            p.fillRect(QRectF(x - (left < x ? 1.5 : 0), bar.top(), 1.5, bar.height()), c.lighter(130));
+            p.setPen(QColor(0x18, 0x18, 0x18));
+            p.drawText(QRectF(left, bar.top() + 1, w, bar.height() - 3), Qt::AlignCenter, QStringLiteral("1"));
+        }
+    }
     for (const Marker& m : markers) {
         if (m.isRegion())
             continue;
@@ -94,22 +111,6 @@ void TimelineWidget::paintMarkers(QPainter& p)
         p.setPen(QColor(0x18, 0x18, 0x18));
         p.drawText(QRectF(x + 4, bar.top() + 1, w - 6, bar.height() - 3), Qt::AlignVCenter | Qt::AlignLeft,
                    fm.elidedText(label, Qt::ElideRight, w - 6));
-    }
-    // The tempo map's downbeats (where bar 1 starts, and each set later): a "1" flag in the beat lamp's colour, just
-    // before it (after it at the left edge), so a marker dropped on it still shows.
-    const TempoMap& tempo = m_project->timeline().tempo;
-    for (size_t i = 0; tempo.active() && i < tempo.points.size(); ++i) {
-        if (i > 0 && !tempo.points[i].bar)
-            continue;
-        const double x = timeToX(tempo.points[i].time);
-        const double w = fm.horizontalAdvance(QStringLiteral("1")) + 8, left = x - w >= kHeaderWidth ? x - w : x;
-        if (x >= kHeaderWidth && left <= W) {
-            const QColor c = theme::c().key;
-            p.fillRect(QRectF(left, bar.top() + 1, w, bar.height() - 3), c);
-            p.fillRect(QRectF(x - (left < x ? 1.5 : 0), bar.top(), 1.5, bar.height()), c.lighter(130));
-            p.setPen(QColor(0x18, 0x18, 0x18));
-            p.drawText(QRectF(left, bar.top() + 1, w, bar.height() - 3), Qt::AlignCenter, QStringLiteral("1"));
-        }
     }
 }
 
@@ -985,9 +986,10 @@ void TimelineWidget::paintRuler(QPainter& p)
     }
 
     // The music's hits (Tools > Find Hits), rising from the bottom of the ruler, taller the harder: hi-hats dim, snares
-    // cyan, kicks orange.
-    const MusicHits hits = hitsInUse(m_project->timeline().hits, m_project->timeline().tempo);
-    const QColor hitColour[MusicHits::kBands] = {QColor(255, 140, 40), QColor(60, 200, 235), theme::c().dim};
+    // cyan, kicks orange, crashes yellow; drops red, the ruler's height.
+    const MusicHits hits = hitsInUse(hitsShown(), m_project->timeline().tempo);
+    const QColor hitColour[MusicHits::kBands] = {QColor(255, 140, 40), QColor(60, 200, 235), theme::c().dim, QColor(240, 220, 60),
+                                                 QColor(235, 60, 60)};
     const TimeUs h0 = xToTime(kHeaderWidth), h1 = xToTime(W);
     for (int b = MusicHits::kBands - 1; b >= 0; --b) {
         const std::vector<::Hit>& list = hits.bands[size_t(b)];
@@ -995,7 +997,8 @@ void TimelineWidget::paintRuler(QPainter& p)
         for (auto it = std::lower_bound(list.begin(), list.end(), h0, [](const ::Hit& h, TimeUs t) { return h.time < t; });
              it != list.end() && it->time <= h1; ++it) {
             const double x = std::round(timeToX(it->time)) + 0.5;
-            p.drawLine(QPointF(x, kTopH - 1), QPointF(x, kTopH - 1 - (b == MusicHits::Hats ? 3 : 4 + 8 * it->strength)));
+            const double tall = b == MusicHits::Drop ? kRulerH - 2 : b == MusicHits::Hats ? 3 : 4 + 8 * it->strength;
+            p.drawLine(QPointF(x, kTopH - 1), QPointF(x, kTopH - 1 - tall));
         }
     }
 

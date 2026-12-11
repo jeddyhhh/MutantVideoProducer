@@ -36,6 +36,7 @@
 #include "ui/LiveClipsBrowser.h"
 #include "ui/DirectorView.h"
 #include "ui/CleanUpDialog.h"
+#include "ui/LivePadPanel.h"
 #include "ui/LiveView.h"
 #include "engine/LiveEngine.h"
 #include "ui/MediaBin.h"
@@ -102,6 +103,7 @@
 #include <QGuiApplication>
 #include <QSpinBox>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QUndoView>
 #include <QDoubleSpinBox>
 #include <QWheelEvent>
@@ -186,6 +188,7 @@ void MainWindow::createLayout()
     m_bin = new MediaBin(m_project, m_cache);
     auto* tabs = new QTabWidget;
     tabs->setObjectName(QStringLiteral("dockTabs"));
+    tabs->tabBar()->setStyleSheet(QStringLiteral("QTabBar::tab { padding-left: 6px; padding-right: 6px; }")); // (more tabs fit)
     {
         auto* media = new QWidget; // the filter bar over the files
         auto* v = new QVBoxLayout(media);
@@ -449,6 +452,7 @@ void MainWindow::createLayout()
 
     // Editor (everything above) and Live (capture + effects) modes.
     m_live = new LiveView(m_project);
+    m_live->pads()->editorPlayhead = [this] { return std::make_pair(m_engine->position(), m_engine->isPlaying()); };
     connect(m_live->engine(), &LiveEngine::started, this, [this] { feedLive(); });
     connect(m_live->engine(), &LiveEngine::stopped, this, [this] {
         if (std::exchange(m_playingForLive, false) && m_engine->isPlaying())
@@ -471,7 +475,8 @@ void MainWindow::createLayout()
     m_modes->setTabToolTip(1, tr("Capture a camera, capture card, screen or window and play with effects in real time"));
     m_deliver = new DeliverView(m_project, {[this] { return renderQueue(); }, [this] { return m_timeline->cursorTime(); },
                                             [this](TimeUs t) { m_modes->setCurrentIndex(0); seekTo(t); }, [this] { return save(); },
-                                            [this] { showAudioFinishing(this, m_project); }});
+                                            [this] { showAudioFinishing(this, m_project); },
+                                            [this] { return std::make_pair(m_timeline->regionStart(), m_timeline->regionEnd()); }});
     m_modes->addTab(m_deliver, tr("Deliver"));
     m_modes->setTabToolTip(2, tr("Check the edit, render every output at once, and make the title, description, thumbnail and captions"));
     connect(m_modes, &QTabWidget::currentChanged, this, [this](int index) {
@@ -1375,6 +1380,18 @@ void MainWindow::createActions()
     });
     barHere->setObjectName(QStringLiteral("barStartsAtCursor"));
     barHere->setToolTip(tr("The tempo map's bars counted from the cursor: the beat nearest it is a 1. The beats and the tempo don't move"));
+    // Half or double time: the same beats counted the other way (the music doesn't change, so nothing moves).
+    for (const auto& [name, factor] : {std::pair{tr("Double the Tempo (Count in Double Time)"), 2.0}, std::pair{tr("Halve the Tempo (Count in Half Time)"), 0.5}})
+        tempoMenu->addAction(name, this, [this, factor] {
+            Timeline tl = m_project->timeline();
+            if (tl.tempo.empty())
+                return;
+            for (TempoPoint& p : tl.tempo.points)
+                p.bpm = std::clamp(p.bpm * factor, 20.0, 400.0);
+            tl.tempo.tidy();
+            m_project->applyEdit(tl, factor > 1 ? tr("Double the Tempo") : tr("Halve the Tempo"));
+            statusBar()->showMessage(tr("Tempo map: %1 BPM to start").arg(tl.tempo.points.front().bpm, 0, 'f', 1), 4000);
+        });
     tempoMenu->addAction(tr("Clear Tempo Changes (Keep the First)"), this, [this] {
         Timeline tl = m_project->timeline();
         if (tl.tempo.points.size() > 1 || (!tl.tempo.empty() && tl.tempo.points.front().ramp)) {
@@ -1526,6 +1543,20 @@ void MainWindow::createActions()
     updates->setCheckable(true);
     updates->setChecked(QSettings().value(QStringLiteral("updates/check"), true).toBool());
     updates->setToolTip(tr("Once a day, ask GitHub whether a newer Mutant Video Producer is out (the request carries only the version number)"));
+    // Music analysis (Detect Beats, Tempo From the Music, Find Hits): settings only read when they run.
+    QAction* drumStem = act(tr("Analyse the Drums Alone (Stem Separation)"), QKeySequence(),
+                            [](bool on) { QSettings().setValue(QStringLiteral("analysis/drumStem"), on); });
+    drumStem->setCheckable(true);
+    drumStem->setChecked(QSettings().value(QStringLiteral("analysis/drumStem"), false).toBool());
+    drumStem->setToolTip(tr("Before finding the beat, the tempo or the hits, separate the song's drums (the Stem Separation engine, "
+                            "Tools > AI Components) and listen to those alone: steadier in busy mixes. Each song is separated "
+                            "once and kept"));
+    QAction* perBar = act(tr("Tempo From the Music Follows a Live Drummer (a Point Every Bar)"), QKeySequence(),
+                          [](bool on) { QSettings().setValue(QStringLiteral("analysis/perBar"), on); });
+    perBar->setCheckable(true);
+    perBar->setChecked(QSettings().value(QStringLiteral("analysis/perBar"), false).toBool());
+    perBar->setToolTip(tr("A tempo point on every bar, so the map follows music played without a click as it speeds up and "
+                          "slows down; off, as few points as the music needs"));
     QAction* gpuAct = act(tr("&GPU Acceleration (use the graphics card)"), QKeySequence(), [this](bool on) {
         hw::settings().gpuCompositing = on;
         QSettings().setValue(QStringLiteral("gpu/compositing"), on);
@@ -1550,6 +1581,7 @@ void MainWindow::createActions()
     // ones used while editing. They stay the window's actions, so shortcuts and Find a Command still reach them.
     const std::pair<QString, std::vector<QAction*>> preferenceSections[] = {
         {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct}},
+        {tr("Music analysis"), {drumStem, perBar}},
         {tr("Projects"), {autosaveMenu->menuAction(), reopen}},
         {tr("Program"), {liveLayout->menuAction(), updates}}};
     QAction* preferences = options->addAction(tr("&Preferences..."), this, [this, preferenceSections] {
@@ -1603,7 +1635,7 @@ void MainWindow::createActions()
     });
     preferences->setObjectName(QStringLiteral("preferences"));
     preferences->setShortcut(QKeySequence(QStringLiteral("Ctrl+,")));
-    preferences->setToolTip(tr("Speed (pre-rendering, the graphics card), autosave, reopening the last project, the Live tab's layout and updates"));
+    preferences->setToolTip(tr("Speed (pre-rendering, the graphics card), music analysis, autosave, reopening the last project, the Live tab's layout and updates"));
     for (const auto& [title, actions] : preferenceSections)
         for (QAction* a : actions)
             addAction(a); // (still the window's: shortcuts and Find a Command)
@@ -1680,6 +1712,9 @@ void MainWindow::createActions()
     transport->addAction(next);
     transport->addAction(end);
     transport->addSeparator();
+    // (Shorter on the bar, where the button lights up when on; the Options menu keeps "Enable ...".)
+    m_snapAction->setIconText(tr("Snapping"));
+    m_tempoAction->setIconText(tr("Tempo Map"));
     transport->addAction(m_snapAction);
     transport->addAction(m_tempoAction);
     // The tempo map's beat, flashing while the timeline plays (orange on the 1 of each bar), like the Live tab's.

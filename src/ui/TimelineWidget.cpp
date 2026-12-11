@@ -830,6 +830,12 @@ void TimelineWidget::setHitsOnBeat(bool on)
     m_project->applyEdit(tl, on ? tr("Hits on the Beat") : tr("Hits as Heard"));
 }
 
+void TimelineWidget::setHitsPreview(std::optional<MusicHits> hits)
+{
+    m_hitsPreview = std::move(hits);
+    viewport()->update();
+}
+
 void TimelineWidget::jumpToHit(int direction)
 {
     std::vector<TimeUs> points;

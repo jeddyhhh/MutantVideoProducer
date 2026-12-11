@@ -6,8 +6,8 @@ every output you need at once, and makes what goes beside the video when you pub
 ## The header and the strip
 
 The header shows the title, the length, the frame size and rate, and how ready the edit is: **Ready
-to deliver**, or how many checks are worth a look. **Render** renders every ticked output; while it
-works, the header shows which one, a progress bar and about how long is left, then **Open Folder**.
+to deliver**, or how many checks are worth a look; click it to go to the first one. **Render** and
+**Open Folder** are under the outputs (below).
 
 The strip under it is the whole edit at a glance: frames along it, the chapters (or the stretches
 between markers) under them, markers as small ticks, and stretches with nothing on screen in red.
@@ -41,14 +41,23 @@ Each output shows its frame size, rate, codecs and an estimated file size (`~` w
 the picture, for quality-based templates), and the file it writes in **Folder**: the project's name
 and the template's short name, such as `Trip - YouTube 1080p.mp4` or `Trip - MP3.mp3`.
 
-- A new project starts with no outputs. Pick a template in the list and press **Add**, or **Add a Pack**: YouTube (1080p and Shorts),
+- A new project starts with no outputs. **Add Output** adds a pack: YouTube (1080p and Shorts),
   Social (Reels, TikTok, square), Audio (MP3 and WAV), Masters (ProRes HQ and lossless FFV1) or
-  Share (a small preview and Discord). **✕** takes an output out.
+  Share (a small preview and Discord), or any template, by its group (the ones listed already are greyed).
+  **✕** takes an output out.
+- **⚙** changes one output without changing its template: **Size** (2160p down to 480p, on the short side, the
+  shape kept), **Quality** (higher for a bigger file, lower for a smaller one: a half more or a third less bitrate,
+  or 4 steps of CRF) and **Range** (the whole edit or the timeline's region). **Back to the Template** undoes them.
+  A changed output's ⚙ is coloured and its details say what changed. These are saved in the project.
 - The ticked outputs are rendered one after another through the [Render Queue](rendering.md), with
   the GPU encoder when there is one. Each shows its progress. Stopping the Render Queue part-way leaves the
   rest waiting, and the tab says so (*Stopped: 3 of 5 rendered*); outputs rendered before don't count again.
 - Under the list: how many outputs, about how big they'll be together, and the free space where they
-  go (in red when they might not fit).
+  go (in red when they might not fit), then **Open Folder** (the folder they go in) and **Render**, which renders
+  every ticked output. While it works, under them: which one, a progress bar and about how long is left, and
+  **Render** reads **Stop**. With checks to look at, Render asks once first (**Render Anyway**, or **Look at the
+  Checks**).
+- A rendered output (this time or before) shows **Play** and **Show in Folder** on its row.
 
 The outputs, the ticks, the folder, the loudness target and the publish pack's title, description and tags are saved in
 the project file, so they go with the project to another computer (a folder that isn't there falls back to the
@@ -59,8 +68,8 @@ The folder starts as the project's own folder.
 ## Publish pack
 
 - **Title.** Starts as the project's name. It is drawn on the thumbnail.
-- **Thumbnail.** Click a frame in the strip, or **Use Cursor Frame**: 1280x720 with the title in
-  large outlined type.
+- **Thumbnail.** Starts on the middle of the first chapter (or of the edit). Click a frame in the strip, or
+  **Use Cursor Frame**: 1280x720 with the title in large outlined type.
 - **Tags.** Comma-separated, with YouTube's 500-character count.
 - **Description.** With YouTube's 5000-character count. **Insert** puts in placeholders filled in
   when it is copied or saved: `{chapters}` (the YouTube chapter lines), `{tracklist}` (the chosen
@@ -80,4 +89,5 @@ from the story chapters and the script, then save the pack. What it writes appea
 Every render of the project is listed, newest first: from this tab, **Render As**, the Render Queue
 and AI control, with each file's length as read from the file (amber when it can't be read or isn't
 as long as rendered) and size. **Play** (or a double-click) opens it, **Show in Folder** shows it, and
-**Render Again** renders it again with the same template, over the same file.
+**Render Again** renders it again with the same template (and the output's ⚙ changes), over the same file.
+Until the project has a render, History is one line and the Publish Pack takes the room.

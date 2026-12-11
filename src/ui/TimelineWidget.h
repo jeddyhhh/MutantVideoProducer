@@ -92,6 +92,9 @@ public:
     void jumpToMarker(int direction);
     void jumpToHit(int direction);
     void setHitsOnBeat(bool on); // the hits on the tempo map's grid (MusicHits::onBeat), one undo step // the next/previous kick or snare (Tools > Find Hits)
+    // Hits shown on the ruler in place of the project's while Find Hits' sensitivities are set (nullopt: the project's).
+    void setHitsPreview(std::optional<MusicHits> hits);
+    const MusicHits& hitsShown() const { return m_hitsPreview ? *m_hitsPreview : m_project->timeline().hits; }
     // I / O: start and end of the loop region (time selection).
     void setInPoint(TimeUs t);
     void setOutPoint(TimeUs t);
@@ -448,6 +451,7 @@ private:
     EnvHit m_envDrag;
     TimeUs m_envPressTime = 0;
     std::vector<TimeUs> m_snapPoints;
+    std::optional<MusicHits> m_hitsPreview;
 
     std::optional<int> m_dropX;
     int m_hoverX = -1; // the mouse over the tracks: a faint line down them, to aim a click (-1: away)

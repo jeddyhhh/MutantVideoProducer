@@ -35,7 +35,10 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QStandardItemModel>
+
 #include <algorithm>
+#include <cmath>
 #include <functional>
 
 namespace {
@@ -102,6 +105,15 @@ QString padSummary(const LivePad& pad)
 const QString kLock = QStringLiteral("\U0001F512");
 
 } // namespace
+
+// The beat count to step on from so the next beat is `barBeat` into its bar (Link, a MIDI clock, the tempo map): on
+// from `index`, a 1 starting the next bar, so "every 8 / 16 beats" keeps counting bars (it went back to bar 1).
+static int beforeBarBeat(int index, int barBeat)
+{
+    int next = index + 1;
+    next += (std::clamp(barBeat, 0, 3) - next % 4 + 4) % 4;
+    return (next + 15) % 16;
+}
 
 LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     : QWidget(parent), m_project(project), m_link(std::make_unique<AbletonLink>())
@@ -233,11 +245,13 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     tempo->setHorizontalSpacing(6);
     tempo->addWidget(new QLabel(tr("Auto")), 0, 0);
     m_auto = new QComboBox;
-    m_auto->addItems({tr("Off"), tr("Tempo"), tr("Follow music"), tr("MIDI clock")});
+    m_auto->addItems({tr("Off"), tr("Tempo"), tr("Follow music"), tr("MIDI clock"), tr("Timeline tempo map")});
     m_auto->setToolTip(tr("Switch pads by themselves while capturing.\n"
                           "Tempo: on the BPM typed, tapped or found (Find Tempo Again); kept in time with the music on the\n"
                           "Audio input while it plays.\n"
                           "Follow music: on the beats heard on the Audio input, its tempo changes and all.\n"
+                          "Timeline tempo map: on the beats of the Editor timeline's tempo map while the Editor plays\n"
+                          "(offered when the timeline has a tempo map).\n"
                           "Uses the transition above; empty pads are skipped."));
     tempo->addWidget(m_auto, 0, 1);
     m_every = new QComboBox;
@@ -407,7 +421,7 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     launchFollows();
     connect(m_auto, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, launchFollows] {
         m_beatIndex = 15;
-        m_bpm->setReadOnly((m_auto->currentIndex() == AutoAudio || m_auto->currentIndex() == AutoMidi) && !m_lockBpm->isChecked());
+        m_bpm->setReadOnly((m_auto->currentIndex() >= AutoAudio) && !m_lockBpm->isChecked());
         updateAutoTimer();
         launchFollows();
     });
@@ -422,6 +436,29 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     connect(next, &QToolButton::clicked, this, [this] { stepSet(1); });
     connect(m_setMenu, &QToolButton::clicked, this, &LivePadPanel::showSetMenu);
     connect(m_project, &Project::changed, this, &LivePadPanel::refresh);
+    // Timeline tempo map: a beat each time the Editor's playhead crosses one of the map's (playing forward; a jump
+    // just finds its place). The tempo shown is the map's there.
+    m_mapTimer.setTimerType(Qt::PreciseTimer);
+    m_mapTimer.setInterval(5);
+    connect(&m_mapTimer, &QTimer::timeout, this, [this] {
+        const TempoMap& map = m_project->timeline().tempo;
+        if (!editorPlayhead || !map.active())
+            return;
+        const auto [t, playing] = editorPlayhead();
+        if (const double bpm = map.bpmAt(t); bpm > 0 && std::abs(bpm - m_bpm->value()) > 0.005) {
+            QSignalBlocker block(m_bpm);
+            m_bpm->setValue(bpm);
+            emit tempoChanged(bpm);
+        }
+        const long long n = (long long)std::floor(map.beatAt(t) + 1e-6);
+        const long long last = std::exchange(m_mapBeat, n);
+        if (!playing || last == LLONG_MIN || n <= last || n - last > 2)
+            return;
+        const int perBar = std::max(1, map.beatsPerBar);
+        const int barBeat = int(((n % perBar) + perBar) % perBar);
+        m_beatIndex = beforeBarBeat(m_beatIndex, barBeat);
+        beat();
+    });
     m_beatTimer.setTimerType(Qt::PreciseTimer);
     m_beatTimer.setSingleShot(true);
     connect(&m_beatTimer, &QTimer::timeout, this, [this] {
@@ -561,7 +598,7 @@ void LivePadPanel::pollLink()
     m_linkBeat = b;
     // The session knows where the bar is: beat 0, 4, 8... is a 1.
     const int barBeat = int(((qint64(b) % 4) + 4) % 4);
-    m_beatIndex = ((m_beatIndex / 4) * 4 + barBeat + 15) % 16;
+    m_beatIndex = beforeBarBeat(m_beatIndex, barBeat);
     beat();
 }
 
@@ -624,6 +661,11 @@ void LivePadPanel::setLocked(int pad, bool locked)
 void LivePadPanel::refresh()
 {
     const Timeline& tl = m_project->timeline();
+    // Timeline tempo map: offered while the Editor timeline has one.
+    if (auto* model = qobject_cast<QStandardItemModel*>(m_auto->model()))
+        model->item(AutoTimeline)->setEnabled(tl.tempo.active());
+    if (m_auto->currentIndex() == AutoTimeline && !tl.tempo.active())
+        m_auto->setCurrentIndex(AutoTempo);
     for (int i = 0; i < kLivePads; ++i) {
         const LivePad& pad = tl.livePads[size_t(i)];
         auto* b = static_cast<PadButton*>(m_buttons[size_t(i)]);
@@ -943,7 +985,9 @@ int LivePadPanel::makeAllMomentary(bool momentary)
 
 void LivePadPanel::setAutoMode(int mode)
 {
-    m_auto->setCurrentIndex(std::clamp(mode, 0, int(AutoMidi)));
+    if (mode == AutoTimeline && !m_project->timeline().tempo.active())
+        mode = AutoTempo;
+    m_auto->setCurrentIndex(std::clamp(mode, 0, int(AutoTimeline)));
 }
 
 void LivePadPanel::setRunning(bool running)
@@ -965,8 +1009,13 @@ void LivePadPanel::updateAutoTimer()
 {
     // The clock runs on the tempo unless it follows the audio beats (Auto off
     // only while they come).
-    if (linkOn())
-        m_beatTimer.stop(); // (Link's beats instead)
+    m_mapBeat = LLONG_MIN;
+    if (m_auto->currentIndex() == AutoTimeline && !linkOn())
+        m_mapTimer.start();
+    else
+        m_mapTimer.stop();
+    if (linkOn() || m_auto->currentIndex() == AutoTimeline)
+        m_beatTimer.stop(); // (Link's beats, or the tempo map's, instead)
     else if (m_auto->currentIndex() == AutoOff || m_auto->currentIndex() == AutoTempo)
         restartBeatGrid();
     else
@@ -1018,7 +1067,7 @@ void LivePadPanel::clockBeat(double bpm, int barBeat)
         m_bpm->setValue(bpm);
     }
     // The clock knows where the bar is (Start, song position): the next beat is barBeat.
-    m_beatIndex = ((m_beatIndex / 4) * 4 + barBeat + 15) % 16;
+    m_beatIndex = beforeBarBeat(m_beatIndex, barBeat);
     beat();
 }
 
@@ -1061,8 +1110,8 @@ void LivePadPanel::audioBeat(double bpm, double confidence)
             }
         }
     }
-    if (m_auto->currentIndex() == AutoTempo || m_auto->currentIndex() == AutoMidi || linkOn())
-        return; // the typed / tapped tempo, the MIDI clock or Ableton Link drives the clock
+    if ((m_auto->currentIndex() != AutoOff && m_auto->currentIndex() != AutoAudio) || linkOn())
+        return; // the typed / tapped tempo, the MIDI clock, the tempo map or Ableton Link drives the clock
     m_lastAudioBeatMs = m_clock.elapsed();
     if (bpm > 0 && m_auto->currentIndex() == AutoAudio) {
         QSignalBlocker block(m_bpm);
@@ -1100,7 +1149,7 @@ void LivePadPanel::setTempoLocked(bool locked)
             m_bpm->setValue(heard);
         }
     }
-    m_bpm->setReadOnly((m_auto->currentIndex() == AutoAudio || m_auto->currentIndex() == AutoMidi) && !locked);
+    m_bpm->setReadOnly((m_auto->currentIndex() >= AutoAudio) && !locked);
     emit message(locked ? tr("Tempo locked at %1 BPM").arg(bpm, 0, 'f', 2) : tr("Tempo unlocked: listening for it again"));
 }
 
@@ -1142,7 +1191,7 @@ void LivePadPanel::setSongTempo(double bpm, bool lock)
     if (m_tracker && lock)
         m_tracker->setTempoLocked(true, bpm);
     pushTempo();
-    m_bpm->setReadOnly((m_auto->currentIndex() == AutoAudio || m_auto->currentIndex() == AutoMidi) && !lock);
+    m_bpm->setReadOnly((m_auto->currentIndex() >= AutoAudio) && !lock);
     m_beatIndex = 15;
     updateAutoTimer();
     emit message(lock ? tr("Tempo locked at %1 BPM").arg(bpm, 0, 'f', 2) : tr("Tempo %1 BPM, listening from there").arg(bpm, 0, 'f', 2));

@@ -106,7 +106,8 @@ Make a video track named `Animation` (`add_track`, `edit_track` `name`) above an
    `batch` (one round trip, one undo step).
 7. **More**: a clip on a TV is a `video` layer (`path`, `source_in`, `fit`), `flash` layers for lightning or camera
    flashes, `noise` layers for snow, fog, film grain or TV static, a scene `time` key for slow motion or a freeze, and
-   `add_effect` with `target: event` for a look on the whole shot (vignette, grain, colour).
+   `add_effect` with `target: event` for a look on the whole shot (vignette, grain, colour). A `scene3d` layer is a small PS1 / N64-style
+   3D world (shapes, .obj / .gltf / .glb models with their animations, a camera, a light, fog; see [Animation Scenes](animation-scenes.md)).
 8. Text that must stay on screen through close-ups (subtitles, lyrics, a score, a logo) needs `"fixed": true`, or the
    camera moves it with the scene.
 

@@ -15,12 +15,15 @@
 #include <QTransform>
 #include <functional>
 
+class QOffscreenSurface;
 struct VideoStreamInfo;
 
 namespace stabilize {
 
-// Runs the analysis (unless it is cached). `progress` gets 0..1 and can stop it.
-bool analyze(const QString& path, int stream, const std::function<bool(double)>& progress, QString* error = nullptr);
+// Runs the analysis (unless it is cached). `progress` gets 0..1 and can stop it. With `gpuSurface` (made on the GUI
+// thread: createGpuSurface), the block matching runs on the GPU, with the same results.
+bool analyze(const QString& path, int stream, const std::function<bool(double)>& progress, QString* error = nullptr,
+             QOffscreenSurface* gpuSurface = nullptr);
 bool isAnalyzed(const QString& path, int stream);
 
 // The correction for the frame shown at source time `srcT`, in source display

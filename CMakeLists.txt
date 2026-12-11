@@ -112,6 +112,7 @@ add_library(mvp_core STATIC
     src/core/TransitionKernels.h src/core/TransitionKernels.cpp
     src/core/EffectHelpers.h     src/core/GlitchEffects.cpp
     src/core/PipEffects.cpp
+    src/core/Retro3D.h    src/core/Retro3D.cpp src/core/Model3D.h src/core/Model3D.cpp src/core/Retro3DTransitions.cpp src/core/Retro3DEffects.cpp
     src/core/Dither.h            src/core/Dither.cpp
     src/core/GpuGlitchShaders.h
     src/core/ConsoleEngine.h     src/core/ConsoleEngine.cpp
@@ -153,6 +154,7 @@ add_library(mvp_core STATIC
     src/core/Compositor.h        src/core/Compositor.cpp
     src/core/FrameRenderer.h
     src/core/GpuCompositor.h     src/core/GpuCompositor.cpp
+    src/core/D3D11Share.h        src/core/D3D11Share.cpp
     src/core/AudioMixer.h        src/core/AudioMixer.cpp
     src/core/AudioFinishing.h     src/core/AudioFinishing.cpp
     src/core/YouTubeUpload.h      src/core/YouTubeUpload.cpp
@@ -176,7 +178,7 @@ target_link_libraries(mvp_core PUBLIC Qt6::Core Qt6::Gui Qt6::OpenGL mvp_ffmpeg)
 # (the OpenGL paint engine draws a scene's GPU pictures as textures: MotionGraphics.cpp)
 target_link_libraries(mvp_core PRIVATE Qt6::OpenGLPrivate)
 if(WIN32)
-    target_link_libraries(mvp_core PUBLIC dwmapi ole32 winmm xinput d3d11 dxgi) # live capture: window list, desktop audio (WASAPI), MIDI; Spout
+    target_link_libraries(mvp_core PUBLIC dwmapi ole32 winmm xinput d3d11 dxgi d3dcompiler) # live capture: window list, desktop audio (WASAPI), MIDI; Spout; decoded frames shared with OpenGL
 endif()
 
 # Speech to text for auto captions: whisper.cpp source in deps/whisper (optional).
@@ -321,6 +323,7 @@ add_executable(mvp WIN32
     src/ui/EffectEditor.h        src/ui/EffectEditor.cpp
     src/ui/GraphicsEditor.h      src/ui/GraphicsEditor.cpp
     src/ui/DirectorView.h        src/ui/DirectorView.cpp
+    src/ui/Scene3DEditor.h       src/ui/Scene3DEditor.cpp
     src/ui/CleanUpDialog.h       src/ui/CleanUpDialog.cpp
     src/ui/TempoLane.h           src/ui/TempoLane.cpp
     src/ui/FxTarget.h
@@ -414,9 +417,9 @@ endif()
 add_executable(mvp_story_test tests/story.cpp)
 target_link_libraries(mvp_story_test PRIVATE mvp_core)
 if(MVP_BUILD_GUI)
-    add_executable(mvp_graphics_test tests/graphics.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Theme.cpp)
+    add_executable(mvp_graphics_test tests/graphics.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Scene3DEditor.cpp src/ui/Theme.cpp)
     target_link_libraries(mvp_graphics_test PRIVATE mvp_core Qt6::Widgets)
-    add_executable(mvp_motion_test tests/motion.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Theme.cpp)
+    add_executable(mvp_motion_test tests/motion.cpp src/ui/GraphicsEditor.cpp src/ui/GraphicsEditor.h src/ui/DirectorView.cpp src/ui/Scene3DEditor.cpp src/ui/Theme.cpp)
     target_link_libraries(mvp_motion_test PRIVATE mvp_core Qt6::Widgets)
 endif()
 add_executable(mvp_adversarial_test tests/adversarial.cpp)
@@ -484,6 +487,7 @@ foreach(_suite editing audiofx envelopes ramps presets decoding)
 endforeach()
 mvp_test(random ci ${_self} random)
 mvp_test(beats ci ${_self} beats)
+mvp_test(beatbench ci ${_self} beatbench "${MVP_TEST_OUT}/beatbench")
 mvp_test(docs ci ${_self} docs docs data/examples src)
 mvp_test(sfx "ci;smoke" ${_self} sfx data/sfx)
 mvp_test(harden ci ${_self} harden "${MVP_TEST_MEDIA}" data/examples "${MVP_TEST_OUT}/harden" 500)
@@ -545,6 +549,7 @@ add_custom_target(mvp_docs ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/props" "$<TARGET_FILE_DIR:mvp_selftest>/props"
     COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:mvp_selftest>/plugins"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/plugins" "$<TARGET_FILE_DIR:mvp_selftest>/plugins"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data/models/3d" "$<TARGET_FILE_DIR:mvp_selftest>/models/3d" # (Kenney's, CC0)
     COMMENT "Copying the user guide and example projects")
 
 # ---------------------------------------------------------------------------

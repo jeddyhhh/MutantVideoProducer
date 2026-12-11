@@ -14,6 +14,8 @@
 #include "core/FormatRegistry.h"
 #include "core/Project.h"
 #include "core/SceneDetect.h"
+#include "core/StemSeparation.h"
+#include <QSlider>
 #include "core/ColorMatch.h"
 #include "core/Spectrogram.h"
 #include "ui/MakingOf.h"
@@ -149,6 +151,26 @@
 #include <atomic>
 #include <thread>
 
+std::shared_ptr<const ProjectSnapshot> MainWindow::analysisSnapshot(TimeUs from, TimeUs to, const std::set<int>& only, QString* note)
+{
+    if (!stems::analyseDrumsAlone())
+        return m_project->snapshot();
+    QProgressDialog progress(tr("Separating the drums..."), tr("Cancel"), 0, 1000, this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(300);
+    QStringList skipped;
+    auto heard = stems::analysisSnapshot(m_project->snapshot(), from, to, only, [&](double p) {
+        if (p >= 0)
+            progress.setValue(int(p * 1000));
+        QCoreApplication::processEvents();
+        return !progress.wasCanceled();
+    }, &skipped);
+    progress.close();
+    if (note && !skipped.isEmpty())
+        *note = tr("Heard with everything (not the drums alone): %1").arg(skipped.join(QStringLiteral("; ")));
+    return heard;
+}
+
 void MainWindow::detectBeats()
 {
     stopPlayback(false);
@@ -215,6 +237,10 @@ void MainWindow::detectBeats()
         return;
     settings.setValue(QStringLiteral("beats/every"), every->currentIndex());
     settings.setValue(QStringLiteral("beats/listen"), listen->currentIndex());
+    QString stemNote;
+    const auto heard = analysisSnapshot(from, to, audio, &stemNote);
+    if (!heard)
+        return;
     QProgressDialog progress(tr("Listening for the beat..."), tr("Cancel"), 0, 1000, this);
     progress.setWindowModality(Qt::WindowModal);
     progress.setMinimumDuration(300);
@@ -222,7 +248,7 @@ void MainWindow::detectBeats()
     bs.band = listen->currentIndex() == 1 ? BeatSettings::Bass : BeatSettings::Full;
     bs.minBpm = 70;
     bs.maxBpm = 180;
-    const BeatScan scan = scanBeats(*m_project->snapshot(), from, to, audio, bs, [&](double p) {
+    const BeatScan scan = scanBeats(*heard, from, to, audio, bs, [&](double p) {
         progress.setValue(int(p * 1000));
         QCoreApplication::processEvents();
         return !progress.wasCanceled();
@@ -239,7 +265,9 @@ void MainWindow::detectBeats()
     m_timeline->setGridTempo(scan.bpm, scan.beats.front());
     QSettings().setValue(QStringLiteral("edit/gridBpm"), m_timeline->gridBpm());
     QSettings().setValue(QStringLiteral("edit/gridOffset"), double(m_timeline->gridOffset()));
-    statusBar()->showMessage(tr("%1 beat markers at %2 BPM (%3 beats found)").arg(n).arg(scan.bpm, 0, 'f', 2).arg(scan.beats.size()), 8000);
+    statusBar()->showMessage(tr("%1 beat markers at %2 BPM (%3 beats found)").arg(n).arg(scan.bpm, 0, 'f', 2).arg(scan.beats.size())
+                                 + (stemNote.isEmpty() ? QString() : QStringLiteral(". ") + stemNote),
+                             stemNote.isEmpty() ? 8000 : 20000);
 }
 
 void MainWindow::findHits()
@@ -250,10 +278,14 @@ void MainWindow::findHits()
         QMessageBox::information(this, tr("Find Hits"), tr("There is no music on the timeline to listen to."));
         return;
     }
-    QProgressDialog progress(tr("Listening for kicks, snares and hi-hats..."), tr("Cancel"), 0, 1000, this);
+    QString stemNote;
+    const auto heard = analysisSnapshot(0, to, {}, &stemNote);
+    if (!heard)
+        return;
+    QProgressDialog progress(tr("Listening for kicks, snares, hi-hats, crashes and drops..."), tr("Cancel"), 0, 1000, this);
     progress.setWindowModality(Qt::WindowModal);
     progress.setMinimumDuration(300);
-    const MusicHits hits = scanHits(*m_project->snapshot(), 0, to, [&](double p) {
+    const HitScan scan = listenForHits(*heard, 0, to, [&](double p) {
         progress.setValue(int(p * 1000));
         QCoreApplication::processEvents();
         return !progress.wasCanceled();
@@ -261,16 +293,83 @@ void MainWindow::findHits()
     if (progress.wasCanceled()) // (asked before close(): closing a QProgressDialog marks it cancelled)
         return;
     progress.close();
+    // How readily each band is found, a slider each; the ruler shows the hits as they'd be while they move.
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Find Hits"));
+    dlg.setObjectName(QStringLiteral("findHitsDialog"));
+    auto* form = new QFormLayout(&dlg);
+    auto* intro = new QLabel(tr("The hits found are on the ruler. Move a slider right to find quieter ones too (and more false "
+                                "ones), left for only the clearest."));
+    intro->setWordWrap(true);
+    form->addRow(intro);
+    QSettings settings;
+    HitSensitivity sensitivity = kDefaultHitSensitivity;
+    std::array<QSlider*, MusicHits::kBands> sliders{};
+    std::array<QLabel*, MusicHits::kBands> counts{};
+    const TempoMap tempo = m_project->timeline().tempo;
+    MusicHits hits;
+    auto pick = [&] {
+        for (int b = 0; b < MusicHits::kBands; ++b)
+            sensitivity[size_t(b)] = sliders[size_t(b)]->value() / 100.0;
+        hits = pickHits(scan, sensitivity);
+        hits.onBeat = m_project->timeline().hits.onBeat;
+        hits.swing = swingOf(hits, tempo);
+        for (int b = 0; b < MusicHits::kBands; ++b)
+            counts[size_t(b)]->setText(QString::number(hits.bands[size_t(b)].size()));
+        m_timeline->setHitsPreview(hits);
+    };
+    for (int b = 0; b < MusicHits::kBands; ++b) {
+        auto* row = new QHBoxLayout;
+        auto* slider = new QSlider(Qt::Horizontal);
+        slider->setRange(0, 100);
+        slider->setValue(int(std::lround(std::clamp(settings.value(QStringLiteral("hits/sensitivity/") + hitBandId(b), 0.5).toDouble(), 0.0, 1.0) * 100)));
+        slider->setObjectName(QStringLiteral("sensitivity_") + hitBandId(b));
+        auto* count = new QLabel;
+        count->setMinimumWidth(40);
+        row->addWidget(slider, 1);
+        row->addWidget(count);
+        form->addRow(b == MusicHits::Drop ? tr("Drops") : tr("%1s").arg(hitBandName(b)), row);
+        sliders[size_t(b)] = slider;
+        counts[size_t(b)] = count;
+    }
+    for (QSlider* slider : sliders)
+        connect(slider, &QSlider::valueChanged, &dlg, pick);
+    if (!stemNote.isEmpty()) {
+        auto* note = new QLabel(stemNote);
+        note->setWordWrap(true);
+        theme::style(note, QStringLiteral("color: @warn;"));
+        form->addRow(note);
+    }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::RestoreDefaults);
+    help::addButton(buttons, QStringLiteral("audio.md#find-hits"));
+    connect(buttons->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, &dlg, [&] {
+        for (QSlider* slider : sliders)
+            slider->setValue(50);
+    });
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    pick();
+    const bool ok = dlg.exec() == QDialog::Accepted;
+    m_timeline->setHitsPreview(std::nullopt);
+    if (!ok)
+        return;
+    for (int b = 0; b < MusicHits::kBands; ++b)
+        settings.setValue(QStringLiteral("hits/sensitivity/") + hitBandId(b), sensitivity[size_t(b)]);
     Timeline tl = m_project->timeline();
-    const bool onBeat = tl.hits.onBeat;
     tl.hits = hits;
-    tl.hits.onBeat = onBeat;
     m_project->applyEdit(tl, tr("Find Hits"));
-    statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats: on the ruler; events snap to the kicks and snares, Shift+[ and "
-                                "Shift+] jump between them, Follow Audio can punch a setting on them")
+    QString swing;
+    if (hits.swing > 0.5f)
+        swing = tr(", swung %1%").arg(std::lround(hits.swing * 100));
+    statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats, %4 crashes, %5 drops%6: on the ruler; events snap to the kicks "
+                                "and snares, Shift+[ and Shift+] jump between them, Follow Audio can punch a setting on them")
                                  .arg(hits.bands[MusicHits::Kick].size())
                                  .arg(hits.bands[MusicHits::Snare].size())
-                                 .arg(hits.bands[MusicHits::Hats].size()),
+                                 .arg(hits.bands[MusicHits::Hats].size())
+                                 .arg(hits.bands[MusicHits::Crash].size())
+                                 .arg(hits.bands[MusicHits::Drop].size())
+                                 .arg(swing),
                              10000);
 }
 
@@ -902,11 +1001,12 @@ void MainWindow::stabilizeClip(int clipId)
         std::atomic<double> done{0};
         std::atomic<bool> stop{false}, finished{false}, ok{false};
         QString error;
+        const auto gpuSurface = createGpuSurface(); // (the block matching on the GPU)
         std::thread worker([&] {
             ok = stabilize::analyze(path, stream, [&](double p) {
                 done = p;
                 return !stop.load();
-            }, &error);
+            }, &error, gpuSurface.get());
             finished = true;
         });
         while (!finished) {
@@ -1119,19 +1219,23 @@ bool MainWindow::tempoFromMusic(int clipId)
         QMessageBox::information(this, tr("Tempo From the Music"), tr("There needs to be at least a few seconds of music to find its tempo."));
         return false;
     }
+    QString stemNote;
+    const auto heard = analysisSnapshot(from, to, only, &stemNote);
+    if (!heard)
+        return false;
     QProgressDialog progress(tr("Listening for the tempo..."), tr("Cancel"), 0, 1000, this);
     progress.setWindowModality(Qt::WindowModal);
     progress.setMinimumDuration(300);
     BeatSettings bs;
     bs.minBpm = 60;
     bs.maxBpm = 200;
-    const BeatScan scan = scanBeats(*m_project->snapshot(), from, to, only, bs, [&](double p) {
+    const BeatScan scan = scanBeats(*heard, from, to, only, bs, [&](double p) {
         progress.setValue(int(p * 1000));
         QCoreApplication::processEvents();
         return !progress.wasCanceled();
     });
     progress.close();
-    TempoMap found = tempoFromScan(scan, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar);
+    TempoMap found = tempoFromScan(scan, tl.tempo.empty() ? 4 : tl.tempo.beatsPerBar, QSettings().value(QStringLiteral("analysis/perBar"), false).toBool());
     if (found.empty()) {
         statusBar()->showMessage(tr("No steady beat found"), 5000);
         return false;
@@ -1140,7 +1244,13 @@ bool MainWindow::tempoFromMusic(int clipId)
     found.follow = edited.tempo.follow; // (the music's tempo describes the edit: nothing moves for it)
     edited.tempo = found;
     m_project->applyEdit(edited, tr("Tempo From the Music"));
-    statusBar()->showMessage(tr("Tempo map: %1 BPM to start, %2 tempo point(s), from %3 beats").arg(found.points.front().bpm, 0, 'f', 1)
-                                 .arg(found.points.size()).arg(scan.beats.size()), 8000);
+    // (the other octave too: half or double time is a matter of taste)
+    statusBar()->showMessage(tr("Tempo map: %1 BPM to start (or %4, counted the other way), %2 tempo point(s), from %3 beats")
+                                     .arg(found.points.front().bpm, 0, 'f', 1)
+                                     .arg(found.points.size())
+                                     .arg(scan.beats.size())
+                                     .arg(scan.otherBpm, 0, 'f', 1)
+                                 + (stemNote.isEmpty() ? QString() : QStringLiteral(". ") + stemNote),
+                             stemNote.isEmpty() ? 10000 : 20000);
     return true;
 }

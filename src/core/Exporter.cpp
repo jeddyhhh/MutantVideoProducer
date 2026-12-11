@@ -258,8 +258,10 @@ bool Exporter::run(const ProjectSnapshot& snap, const ExportSettings& s, const P
     ExportStatus info;
     QElapsedTimer clock, publishClock;
     clock.start(); publishClock.start();
+    std::mutex muxMutex; // (the muxer and the packet counts: the video is encoded on a thread of its own)
     auto publish = [&](bool force = false) {
         if (!status || (!force && publishClock.elapsed() < 200)) return;
+        std::lock_guard muxLock(muxMutex);
         info.activeClips.clear();
         if (info.stage == QLatin1String("Rendering")) {
             const TimeUs at = TimeUs(info.position * kUsPerSecond);
@@ -593,26 +595,30 @@ bool Exporter::run(const ProjectSnapshot& snap, const ExportSettings& s, const P
             if ((ret = av_interleaved_write_frame(oc, pkt.get())) < 0)
                 return fail(QStringLiteral("Could not write the subtitles"), ret);
         }
+    ff::PacketPtr videoPkt = ff::makePacket();
     auto encode = [&](AVCodecContext* ctx, AVStream* st, AVFrame* f) -> int {
+        AVPacket* packet = st == vst ? videoPkt.get() : pkt.get(); // (the two encoders run on two threads)
         QElapsedTimer encodingTimer; encodingTimer.start();
         int r = avcodec_send_frame(ctx, f);
         if (r < 0 && r != AVERROR_EOF)
             return r;
         for (;;) {
-            r = avcodec_receive_packet(ctx, pkt.get());
+            r = avcodec_receive_packet(ctx, packet);
             if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) {
+                std::lock_guard muxLock(muxMutex);
                 info.encodingSeconds += encodingTimer.nsecsElapsed() / 1e9;
                 return 0;
             }
             if (r < 0)
                 return r;
-            av_packet_rescale_ts(pkt.get(), ctx->time_base, st->time_base);
-            pkt->stream_index = st->index;
+            av_packet_rescale_ts(packet, ctx->time_base, st->time_base);
+            packet->stream_index = st->index;
+            std::lock_guard muxLock(muxMutex);
             if (st == vst) ++info.videoPackets; else ++info.audioPackets;
-            info.packetBytes += pkt->size;
+            info.packetBytes += packet->size;
             info.encodingSeconds += encodingTimer.nsecsElapsed() / 1e9;
             QElapsedTimer muxTimer; muxTimer.start();
-            r = av_interleaved_write_frame(oc, pkt.get());
+            r = av_interleaved_write_frame(oc, packet);
             info.muxingSeconds += muxTimer.nsecsElapsed() / 1e9;
             encodingTimer.restart();
             if (r < 0)
@@ -620,7 +626,32 @@ bool Exporter::run(const ProjectSnapshot& snap, const ExportSettings& s, const P
         }
     };
 
+    // The pictures are encoded on a thread of its own, up to kEncodeAhead frames behind the drawing (x264, x265,
+    // ProRes and DNxHR take about as long as drawing): frames go round between `freeFrames` and `toEncode`.
+    constexpr int kEncodeAhead = 3;
+    std::vector<ff::FramePtr> framePool;
+    std::mutex encMutex;
+    std::condition_variable encCv;
+    std::deque<AVFrame*> toEncode;
+    std::vector<AVFrame*> freeFrames;
+    bool encEnded = false;
+    int encError = 0; // (AVERROR_EXIT: abandoned, the rest are dropped)
+    std::thread encThread;
+    auto stopEncoding = [&](bool abandon) {
+        {
+            std::lock_guard lock(encMutex);
+            encEnded = true;
+            if (abandon && !encError)
+                encError = AVERROR_EXIT;
+        }
+        encCv.notify_all();
+        if (encThread.joinable())
+            encThread.join();
+    };
+    const auto stopEncodingAtEnd = qScopeGuard([&] { stopEncoding(true); });
+
     auto failAndRemove = [&](const QString& msg, int err = 0) {
+        stopEncoding(true);
         if (out.ioOpen) {
             avio_closep(&oc->pb);
             out.ioOpen = false;
@@ -781,29 +812,87 @@ bool Exporter::run(const ProjectSnapshot& snap, const ExportSettings& s, const P
             p.end();
             return canvas;
         };
+        for (int i = 0; i < kEncodeAhead; ++i) {
+            ff::FramePtr f = ff::makeFrame();
+            f->format = vframe->format;
+            f->width = vframe->width;
+            f->height = vframe->height;
+            av_frame_copy_props(f.get(), vframe.get());
+            if ((ret = av_frame_get_buffer(f.get(), 0)) < 0)
+                return failAndRemove(QStringLiteral("Out of memory"), ret);
+            freeFrames.push_back(f.get());
+            framePool.push_back(std::move(f));
+        }
+        encThread = std::thread([&] {
+            for (;;) {
+                AVFrame* f;
+                bool skip;
+                {
+                    std::unique_lock lock(encMutex);
+                    encCv.wait(lock, [&] { return !toEncode.empty() || encEnded; });
+                    if (toEncode.empty())
+                        return;
+                    f = toEncode.front();
+                    toEncode.pop_front();
+                    skip = encError != 0;
+                }
+                const int r = skip ? 0 : encode(venc.get(), vst, f);
+                std::lock_guard lock(encMutex);
+                if (r < 0 && !encError)
+                    encError = r;
+                freeFrames.push_back(f);
+                encCv.notify_all();
+            }
+        });
+        // On the GPU, frames are drawn one ahead: the GPU draws and reads back one while the next is decoded.
+        const QSize inner = s.framing == Framing::Fill ? fillSize : fitSize;
+        const int framingArg = reframe ? int(s.framing) : -1;
+        bool gpuQueued = totalFrames > 0 && renderer->queueYuv(snap, s.rangeStart, vframe.get(), framingArg, inner, fillSize);
         for (int64_t n = 0; n < totalFrames; ++n) {
             const TimeUs tv = s.fps.timeOf(n);
             if (aenc && (ret = pumpAudio(std::min(totalSamples, usToSamples(tv + frameDur, rate)))) < 0)
                 return failAndRemove(QStringLiteral("Audio encoding failed"), ret);
 
+            AVFrame* frame;
+            {
+                std::unique_lock lock(encMutex);
+                encCv.wait(lock, [&] { return !freeFrames.empty(); });
+                if (encError) {
+                    ret = encError;
+                    lock.unlock();
+                    return failAndRemove(QStringLiteral("Video encoding failed"), ret);
+                }
+                frame = freeFrames.back();
+                freeFrames.pop_back();
+            }
             QElapsedTimer frameTimer; frameTimer.start();
-            if ((ret = av_frame_make_writable(vframe.get())) < 0)
+            if ((ret = av_frame_make_writable(frame)) < 0)
                 return failAndRemove(QStringLiteral("Out of memory"), ret);
-            if (!reframe && renderer->renderYuv(snap, s.rangeStart + tv, vframe.get())) {
-                info.colorConversion = QStringLiteral("GPU shader (includes composition; packed YUV readback)");
+            const bool taken = gpuQueued && [&] {
+                gpuQueued = n + 1 < totalFrames
+                    && renderer->queueYuv(snap, s.rangeStart + s.fps.timeOf(n + 1), vframe.get(), framingArg, inner, fillSize);
+                return renderer->takeYuv(frame);
+            }();
+            if (taken) {
+                info.colorConversion = reframe ? QStringLiteral("GPU shader (includes composition and reframing; packed YUV readback)")
+                                               : QStringLiteral("GPU shader (includes composition; packed YUV readback)");
                 info.renderingSeconds += frameTimer.nsecsElapsed() / 1e9;
             } else {
+                gpuQueued = false; // (the rest on the CPU)
                 const QImage img = renderFrame(s.rangeStart + tv);
                 info.renderingSeconds += frameTimer.nsecsElapsed() / 1e9;
                 frameTimer.restart();
                 const uint8_t* src[4] = {img.constBits(), nullptr, nullptr, nullptr};
                 const int srcStride[4] = {int(img.bytesPerLine()), 0, 0, 0};
-                sws_scale(sws.get(), src, srcStride, 0, height, vframe->data, vframe->linesize);
+                sws_scale(sws.get(), src, srcStride, 0, height, frame->data, frame->linesize);
                 info.conversionSeconds += frameTimer.nsecsElapsed() / 1e9;
             }
-            vframe->pts = n;
-            if ((ret = encode(venc.get(), vst, vframe.get())) < 0)
-                return failAndRemove(QStringLiteral("Video encoding failed"), ret);
+            frame->pts = n;
+            {
+                std::lock_guard lock(encMutex);
+                toEncode.push_back(frame);
+            }
+            encCv.notify_all();
 
             info.frames = n + 1; info.position = double(s.rangeStart + tv) / kUsPerSecond;
             info.progress = double(n + 1) / double(totalFrames); publish();
@@ -866,6 +955,9 @@ bool Exporter::run(const ProjectSnapshot& snap, const ExportSettings& s, const P
         if ((ret = encode(aenc.get(), ast, nullptr)) < 0)
             return failAndRemove(QStringLiteral("Audio encoder flush failed"), ret);
     }
+    stopEncoding(false); // (the frames still queued, then the thread ends)
+    if (encError)
+        return failAndRemove(QStringLiteral("Video encoding failed"), encError);
     stage(QStringLiteral("Flushing video"), QStringLiteral("Writing delayed video frames and encoder packets"));
     if (venc && (ret = encode(venc.get(), vst, nullptr)) < 0)
         return failAndRemove(QStringLiteral("Video encoder flush failed"), ret);

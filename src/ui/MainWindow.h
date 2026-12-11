@@ -11,6 +11,7 @@
 #include <QTimer>
 #include <memory>
 #include <optional>
+#include <set>
 #include "core/Exporter.h"
 #include <vector>
 
@@ -305,6 +306,10 @@ private:
     void updateLiveWatched();                        // Live renders while a canvas (in a tab or a window) shows it
     class TempoLane* m_tempoLane = nullptr;          // above the tracks (Options > Grid > Tempo Map)
     bool setTempoDialog();                           // Options > Grid > Tempo Map > Set Tempo... (false: cancelled)
+    // The project as the music analysis hears it (Detect Beats, Tempo From the Music, Find Hits): with Options >
+    // Preferences > Analyse the Drums Alone on, each sound event playing between from and to (of `only`, if any) heard as
+    // its drums (stems::drumStem, cached). nullptr: cancelled. `note`: why some events are heard as they are, if any.
+    std::shared_ptr<const ProjectSnapshot> analysisSnapshot(TimeUs from, TimeUs to, const std::set<int>& only, QString* note);
     bool tempoFromMusic(int clipId = 0);             // ... > Tempo From the Music, or one audio event's (false: none found / cancelled)
     QHash<QString, QWidget*> m_pluginWindows;        // popped-out plugin tabs' windows, by plugin id
     void showPluginManager();                        // Tools > Plugins > Manage Plugins: each plugin on or off

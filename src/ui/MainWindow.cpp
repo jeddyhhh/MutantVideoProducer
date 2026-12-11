@@ -567,7 +567,8 @@ void MainWindow::about()
                           "with no warranty. <a href=\"https://github.com/jeddyhhh/MutantVideoProducer\">Source code</a><br><br>"
                           "<a href=\"https://jeddyh.fyi\">jeddyh.fyi</a><br>"
                           "<a href=\"https://www.youtube.com/forgottenuploads\">youtube.com/forgottenuploads</a><br><br>"
-                          "Media I/O by FFmpeg %2 (libavcodec %3)<br>UI by Qt %4")
+                          "Media I/O by FFmpeg %2 (libavcodec %3)<br>UI by Qt %4<br>"
+                          "3D models (animals, cars and environments) by <a href=\"https://www.kenney.nl\">Kenney</a>, CC0")
                            .arg(QApplication::applicationVersion(), QString::fromUtf8(av_version_info()))
                            .arg(QStringLiteral("%1.%2.%3")
                                     .arg(LIBAVCODEC_VERSION_MAJOR)

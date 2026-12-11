@@ -27,7 +27,7 @@ on every beat, a picture shattering and flying back together.
   bars or blurred sides first).
 - **Shape**, **Border**, **Size** and **Position** where they make sense; sizes are shares of the frame (1: as big as fits).
 
-They run on the GPU and the CPU alike.
+They run on the GPU and the CPU alike (the 3D ones are drawn in software by the [3D renderer](animation-scenes.md#3d-ps1-and-n64-style)).
 
 ## Arrive
 
@@ -39,6 +39,11 @@ They run on the GPU and the CPU alike.
 | Spin In | Spins in from nothing, then keeps turning if you like. |
 | Zoom Through | Grows out of the middle until it fills the frame and beyond: into the next section. |
 | Rain | Drops in on the beat, sits, then falls away; each slot in its own column. |
+| Slide In | Slides in from a side and lands on the beat with a little overshoot. |
+| Drop & Bounce | Falls in from above, hits its place on the beat and bounces to rest. |
+| Door Swing | Swings shut onto the frame on a hinge, in perspective, flat on the beat. |
+| Unfold | Opens out of a line: first across, then up and down, open on the beat. |
+| Spiral In | Spirals in from outside the frame to its place, growing as it comes. |
 
 ## Move
 
@@ -48,6 +53,12 @@ They run on the GPU and the CPU alike.
 | Bounce | Hops on every beat, squashing as it lands, drifting from side to side. |
 | Snake | Slots chase one another round a figure of eight. |
 | Shape Glide | A shaped window glides to a new place every bar. |
+| Metronome | Rocks from side to side about its bottom edge, ticking over on every beat. |
+| Heartbeat | Thumps on every beat: a big beat and a small one just after, like a heart. |
+| Zigzag | Jumps from side to side on every beat, working its way down the frame. |
+| Ping-Pong | Bounces round the frame off its edges, hitting an edge on the beat. |
+| Jelly | Wobbles like jelly on every beat: squashed on the hit, springing back. |
+| Conveyor | Slots march round the edge of the frame, a step on every beat. |
 
 ## Layout
 
@@ -61,6 +72,11 @@ They run on the GPU and the CPU alike.
 | Cascade | A stack builds down the screen, each slot sliding in on the half beat. |
 | Swap | A 2x2 wall whose tiles change places round the square on every beat. |
 | Mirror | The picture and its mirror image side by side (or one above the other), punching in. |
+| Diagonal Split | Two pictures share the frame, split by a slanted line that swings over every bar: slot 1 on the left, slot 2 on the right. |
+| Spotlight Grid | A grid of tiles, one per slot; on every beat the light moves on and that tile pops forward. |
+| Carousel | Slots ride a turning ring, the front one biggest, a step round on every beat. |
+| Cover Flow | Slots in a row in perspective, the middle one facing you; the row steps along on every beat. |
+| Deck Shuffle | A pile of copies: on every beat the top one slides out and tucks in at the back. |
 
 ## Copies
 
@@ -70,6 +86,10 @@ They run on the GPU and the CPU alike.
 | Star Iris | The picture seen through a star that opens or closes, turning. |
 | Tunnel | The picture inside itself, ring after ring, each turning the other way, pulsing on the beat. |
 | Kaleido | The picture four ways (as it is, mirrored, upside down, both), punching in on every bar. |
+| Beat Echo | On every beat a copy bursts out from behind it and fades, like a ring of sound. |
+| Mirror Wall | The frame tiled with mirrored copies that slide along a tile every bar. |
+| Fan | Copies fan out like a hand of cards, opening on the beat and fluttering on every one after. |
+| Clone Row | Copies pop into a row one beat after another, then all hop on every beat. |
 
 ## Wild
 
@@ -85,3 +105,54 @@ They run on the GPU and the CPU alike.
 | Wrecking Ball | Hangs on a rope from the top and swings in, kicked again every bar. |
 | Accordion | Folds up into upright pleats and opens out again in time. |
 | Echo Trail | Loops through the frame with a trail of fading echoes, each a little behind. |
+| Page Turn | The right half turns over like a book's page every few beats, in perspective. |
+| Pinwheel | Cut into four triangles from the middle that spin out on the beat and fly back together. |
+| Sliding Puzzle | Cut into tiles with one missing; on every beat a tile slides into the gap. |
+| Tornado | Copies whirl up round a funnel in perspective, widening as they rise. |
+| Slice Shift | Level slices jump sideways on the beat and slide back into line. |
+
+## 3D
+
+These put the picture in a small 3D scene drawn like a PS1 or N64 game: low resolution (**Lines**), a small texture,
+15-bit colour, the PS1's wobbling textures or the N64's smooth ones (**Console**). They have no Shape or Border.
+
+| PiP | What it does |
+|---|---|
+| 3D Cube | The picture on every side of a box that turns a quarter on the beat (sideways, over, or both in turn). |
+| 3D Flip Card | A card with the picture on both sides that flips over on the beat. |
+| 3D Carousel | Copies of the picture round a turning carousel that moves on one place each beat. |
+| 3D Globe | The picture wrapped round a turning ball. |
+| 3D TV | The picture on the screen of an old TV set that hops on the beat and sways. |
+| 3D Stand Up | The picture lies flat, then stands up on its bottom edge, landing on the beat. |
+| 3D Corridor | The picture on the walls, floor and ceiling of a corridor rushing towards you. |
+| 3D Showroom | The picture standing on a turning checked floor, as if on show. |
+| 3D Tumble | A box with the picture on it rolls in over the ground a quarter turn a beat and stops upright. |
+| 3D Blinds | The picture cut into upright strips that each spin round, one after another, landing on the beat. |
+
+### 3D Games
+
+The same, made like bits of video games (**PiP > 3D Games**). Race Track, Dungeon Crawl, Sprite World and Note
+Highway fill the frame; Replay Cam and Sprite World move their own camera.
+
+| PiP | What it does |
+|---|---|
+| 3D Arcade Cabinet | The picture on the screen of an arcade cabinet that sways; its joystick and buttons go on the beat. |
+| 3D Loot Crate | A wooden crate with the picture on every side hops and turns a quarter on the beat, sparkling. |
+| 3D Medal Spin | The picture on a gold medal that spins round and bobs like a pickup, popping on the beat. |
+| 3D Level Select | Copies of the picture stand at the stops of a winding map path; a marker hops on to the next stop on the beat. |
+| 3D Race Track | Driving down a race track: copies of the picture on billboards rush past either side as the car sways. |
+| 3D Dungeon Crawl | A step a beat down a torch-lit stone corridor hung with paintings of the picture. |
+| 3D Platformer | A box with the picture on it jumps from block to block on the beat, past spinning coins. |
+| 3D Character Select | The picture turning on a lit pedestal, with arrows either side that nudge out on the beat. |
+| 3D Power-Up | The picture turning gently with gems circling round it, pulsing on the beat. |
+| 3D Slam Down | The picture drops from above and slams down on the beat, squashing, throwing up dust and shaking. |
+| 3D Star Run | The picture flies through space past rushing stars, dodging to a new place on the beat and banking. |
+| 3D Block Build | The picture builds itself block by block, each dropping into place in time with the beat. |
+| 3D Voxel Wave | The picture made of blocks; on the beat a ripple runs out from the middle, pushing them out and back. |
+| 3D Portal | The picture in a round portal ringed by spinning blocks that flash and pulse on the beat. |
+| 3D Replay Cam | The picture standing on a checked floor while the camera circles round it, like an action replay. |
+| 3D Crystal | The picture on the faces of a floating crystal that turns and bobs over a glowing ring. |
+| 3D Bounce Pad | The picture bounces on a springy pad, landing on every beat with a squash. |
+| 3D Menu Grid | Nine copies of the picture on a tilted menu; the highlight moves on to the next on the beat and it pops forward. |
+| 3D Sprite World | Copies of the picture stand as flat sprites in a little low-poly field with trees; the camera circles round. |
+| 3D Note Highway | The picture on a big screen over a rhythm-game note highway: gems slide down the lanes and hit the line on the beat. |

@@ -1,0 +1,504 @@
+{
+ "version": 1,
+ "name": "Space station",
+ "layer": {
+  "type": "scene3d",
+  "style": "n64",
+  "resolution": 240,
+  "camera": {
+   "x": -5,
+   "y": 1.2,
+   "z": 7,
+   "look_x": 0,
+   "look_y": 1,
+   "look_z": 0,
+   "fov": 58
+  },
+  "objects": [
+   {
+    "id": "ground",
+    "shape": "plane",
+    "scale": 70,
+    "segments": 8,
+    "texture": "checker",
+    "color": "#6c6a7a",
+    "color2": "#5e5c6e",
+    "checks": 36,
+    "floor": true
+   },
+   {
+    "id": "cr0",
+    "shape": "model",
+    "model": "models/3d/kits/space/craterLarge.obj",
+    "fit": false,
+    "scale": 0.3,
+    "x": -4.5,
+    "z": -5.5,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "cr1",
+    "shape": "model",
+    "model": "models/3d/kits/space/crater.obj",
+    "fit": false,
+    "scale": 0.3,
+    "x": 6.5,
+    "z": -3.5,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "cr2",
+    "shape": "model",
+    "model": "models/3d/kits/space/craterLarge.obj",
+    "fit": false,
+    "scale": 0.3,
+    "x": 9.5,
+    "z": -15.5,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "cr3",
+    "shape": "model",
+    "model": "models/3d/kits/space/crater.obj",
+    "fit": false,
+    "scale": 0.3,
+    "x": -8.5,
+    "z": -17.5,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "cr4",
+    "shape": "model",
+    "model": "models/3d/kits/space/crater.obj",
+    "fit": false,
+    "scale": 0.3,
+    "x": -0.5,
+    "z": 2.5,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "rk0",
+    "shape": "model",
+    "model": "models/3d/kits/space/rocks.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": -11.758,
+    "z": -9.204,
+    "y": 0.0,
+    "ry": 0
+   },
+   {
+    "id": "rk1",
+    "shape": "model",
+    "model": "models/3d/kits/space/rocksTall.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": 11.255,
+    "z": -10.598,
+    "y": 0.0,
+    "ry": 70
+   },
+   {
+    "id": "rk2",
+    "shape": "model",
+    "model": "models/3d/kits/space/rocks.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": 12.275,
+    "z": -19.876,
+    "y": 0.0,
+    "ry": 140
+   },
+   {
+    "id": "rk3",
+    "shape": "model",
+    "model": "models/3d/kits/space/rocksTall.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": -15.456,
+    "z": -20.297,
+    "y": 0.0,
+    "ry": 210
+   },
+   {
+    "id": "st",
+    "shape": "model",
+    "model": "models/3d/kits/space/stationLarge.obj",
+    "fit": false,
+    "scale": 0.4,
+    "x": 1.1,
+    "z": -13.32,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "st2",
+    "shape": "model",
+    "model": "models/3d/kits/space/station.obj",
+    "fit": false,
+    "scale": 0.325,
+    "x": 8.06,
+    "z": -10.308,
+    "y": 0.0,
+    "ry": -30
+   },
+   {
+    "id": "dish",
+    "shape": "model",
+    "model": "models/3d/kits/space/satelliteDishLarge.obj",
+    "fit": false,
+    "scale": 0.275,
+    "x": -7.0,
+    "z": -9.613,
+    "y": 0.0,
+    "ry": 0
+   },
+   {
+    "id": "park",
+    "shape": "model",
+    "model": "models/3d/kits/space/spaceCraft6.obj",
+    "fit": false,
+    "scale": 0.1375,
+    "x": -11.77,
+    "z": -1.726,
+    "y": 0.083,
+    "ry": 40
+   },
+   {
+    "id": "fly",
+    "shape": "model",
+    "model": "models/3d/kits/space/spaceCraft1.obj",
+    "fit": false,
+    "scale": 0.1,
+    "x": -40,
+    "z": -20.0,
+    "y": 9.05,
+    "ry": 90
+   },
+   {
+    "id": "lander",
+    "shape": "model",
+    "model": "models/3d/kits/space/spaceCraft3.obj",
+    "fit": false,
+    "scale": 0.0875,
+    "x": 8.0,
+    "z": -1.944,
+    "y": 14,
+    "ry": 0
+   },
+   {
+    "id": "met0",
+    "shape": "model",
+    "model": "models/3d/kits/space/meteorFull.obj",
+    "fit": false,
+    "scale": 0.075,
+    "x": -30,
+    "z": -30.0,
+    "y": 22,
+    "ry": 0.0,
+    "rx": 0
+   },
+   {
+    "id": "met1",
+    "shape": "model",
+    "model": "models/3d/kits/space/meteorFull.obj",
+    "fit": false,
+    "scale": 0.075,
+    "x": 25,
+    "z": -38.0,
+    "y": 26,
+    "ry": 0.0,
+    "rx": 0
+   },
+   {
+    "id": "as0",
+    "shape": "model",
+    "model": "models/3d/kits/space/astronaut.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": -3.2,
+    "z": -1.0,
+    "y": 0.0,
+    "ry": 20
+   },
+   {
+    "id": "as1",
+    "shape": "model",
+    "model": "models/3d/kits/space/astronaut.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": -0.8,
+    "z": 0.6,
+    "y": 0.0,
+    "ry": -10
+   },
+   {
+    "id": "as2",
+    "shape": "model",
+    "model": "models/3d/kits/space/astronaut.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": 1.8,
+    "z": -0.4,
+    "y": 0.0,
+    "ry": -30
+   },
+   {
+    "id": "al0",
+    "shape": "model",
+    "model": "models/3d/kits/space/alien.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": 4.5,
+    "z": 1.5,
+    "y": 0.0,
+    "ry": -40
+   },
+   {
+    "id": "al1",
+    "shape": "model",
+    "model": "models/3d/kits/space/alien.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": 6.0,
+    "z": -0.5,
+    "y": 0.0,
+    "ry": -60
+   },
+   {
+    "id": "al2",
+    "shape": "model",
+    "model": "models/3d/kits/space/alien.obj",
+    "fit": false,
+    "scale": 0.25,
+    "x": -5.5,
+    "z": 0.5,
+    "y": 0.0,
+    "ry": 30
+   },
+   {
+    "id": "rb0",
+    "shape": "model",
+    "model": "models/3d/kits/space/robot.obj",
+    "fit": false,
+    "scale": 0.4,
+    "x": -7.0,
+    "z": 3.041,
+    "y": 0.0,
+    "ry": 0
+   },
+   {
+    "id": "rb1",
+    "shape": "model",
+    "model": "models/3d/kits/space/robot.obj",
+    "fit": false,
+    "scale": 0.4,
+    "x": 9.0,
+    "z": 4.041,
+    "y": 0.0,
+    "ry": 0
+   },
+   {
+    "id": "planet",
+    "shape": "sphere",
+    "segments": 14,
+    "scale": 22,
+    "x": 28,
+    "y": 16,
+    "z": -55,
+    "color": "#c25cd6",
+    "unlit": true
+   },
+   {
+    "id": "moon",
+    "shape": "sphere",
+    "segments": 10,
+    "scale": 7,
+    "x": -22,
+    "y": 20,
+    "z": -45,
+    "color": "#88e0ff",
+    "unlit": true
+   },
+   {
+    "id": "*0",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 18.33,
+    "y": 15.68,
+    "z": -48.05,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*1",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -25.94,
+    "y": 21.26,
+    "z": -49.44,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*2",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 37.13,
+    "y": 11.67,
+    "z": -35.14,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*3",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 3.82,
+    "y": 12.38,
+    "z": -47.69,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*4",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 11.14,
+    "y": 9.78,
+    "z": -36.6,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*5",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -8.41,
+    "y": 16.53,
+    "z": -30.67,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*6",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 13.83,
+    "y": 26.0,
+    "z": -31.97,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*7",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -18.15,
+    "y": 24.63,
+    "z": -39.28,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*8",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 0.93,
+    "y": 23.83,
+    "z": -38.16,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*9",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 21.4,
+    "y": 23.72,
+    "z": -47.41,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*10",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 36.56,
+    "y": 18.44,
+    "z": -44.01,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*11",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 7.68,
+    "y": 20.15,
+    "z": -44.59,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*12",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -17.54,
+    "y": 21.76,
+    "z": -33.53,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*13",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 5.79,
+    "y": 24.35,
+    "z": -43.07,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*14",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 28.04,
+    "y": 29.99,
+    "z": -37.88,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*15",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -9.22,
+    "y": 23.07,
+    "z": -38.06,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*16",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": 42.49,
+    "y": 29.53,
+    "z": -48.26,
+    "color": "#ffffff"
+   },
+   {
+    "id": "*17",
+    "shape": "sprite",
+    "scale": 0.35,
+    "x": -27.82,
+    "y": 10.63,
+    "z": -40.39,
+    "color": "#ffffff"
+   }
+  ],
+  "background": "#07051a",
+  "fog": {
+   "color": "#07051a",
+   "near": 18,
+   "far": 60
+  },
+  "light": {
+   "x": -0.4,
+   "y": -1,
+   "z": -0.6,
+   "ambient": 0.245
+  }
+ }
+}

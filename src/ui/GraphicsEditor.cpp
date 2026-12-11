@@ -2,6 +2,7 @@
 #include "core/Effects.h"
 #include "core/NodeGraph.h"
 #include "ui/GraphicsEditor.h"
+#include "ui/Scene3DEditor.h"
 #include "core/Graphics.h"
 #include "core/GraphicsWorkflow.h"
 #include "core/MotionGraphics.h"
@@ -191,6 +192,7 @@ public:
     bool editPath = false;
     int handle = -1;
     std::function<void(int, int, QPointF)> pathDrag;
+    std::function<bool()> open; // a double-click on the picked layer (a 3D layer opens the 3D editor)
     Canvas()
     {
         setMinimumSize(560, 340);
@@ -258,6 +260,11 @@ public:
                 }
             }
         }
+    }
+    void mouseDoubleClickEvent(QMouseEvent* e) override
+    {
+        if (!open || !open())
+            QWidget::mouseDoubleClickEvent(e);
     }
     void mousePressEvent(QMouseEvent* e) override
     {
@@ -471,7 +478,7 @@ public:
         auto* add = new QComboBox;
         add->addItems({"text", "rect", "ellipse", "line", "image"});
         if (animation)
-            add->addItems({"video", "noise", "flash", "path", "group", "chart", "particles", "repeater", "instance"});
+            add->addItems({"video", "noise", "flash", "path", "group", "chart", "particles", "repeater", "instance", "scene3d"});
         left->addWidget(add);
         auto* addButton = new QPushButton(tr("Add layer"));
         addButton->setObjectName("graphicsAddLayer");
@@ -504,6 +511,13 @@ public:
         effectButton->setObjectName("graphicsLayerEffect");
         left->addWidget(effectButton);
         connect(effectButton, &QPushButton::clicked, this, [this] { layerEffect(); });
+        if (animation) {
+            auto* edit3dButton = new QPushButton(tr("Edit 3D..."));
+            edit3dButton->setObjectName("graphicsEdit3d");
+            edit3dButton->setToolTip(tr("Move the selected 3D layer's objects by dragging them in a 3D view (or double-click the 3D layer)"));
+            left->addWidget(edit3dButton);
+            connect(edit3dButton, &QPushButton::clicked, this, [this] { edit3d(); });
+        }
         for (auto label : {tr("Duplicate"), tr("Delete"), tr("Raise"), tr("Lower")}) {
             auto* button = new QPushButton(label);
             left->addWidget(button);
@@ -760,6 +774,16 @@ public:
         connect(align, &QComboBox::currentTextChanged, this, [this](QString a) { change("align", a); });
         connect(list, &QListWidget::currentRowChanged, this, [this] { load(); });
         list->viewport()->installEventFilter(this);
+        if (animation) { // (a double-click on a 3D layer opens the 3D editor on it)
+            const auto open3d = [this] {
+                if (current()["type"].toString() != "scene3d")
+                    return false;
+                QTimer::singleShot(0, this, [this] { edit3d(); });
+                return true;
+            };
+            connect(list, &QListWidget::itemDoubleClicked, this, open3d);
+            canvas->open = open3d;
+        }
         canvas->select = [this](int i) {
             reveal(i);
             bool additive = QApplication::keyboardModifiers().testFlag(Qt::ShiftModifier);
@@ -859,6 +883,22 @@ public:
                 o.remove("fill");
                 o.remove("text");
                 o["loop"] = true;
+            }
+            if (type == "scene3d") { // (a turning box on a checked floor, PS1 style: change it in Layer data)
+                o["x"] = 0;
+                o["y"] = 0;
+                o["width"] = 1;
+                o["height"] = 1;
+                o.remove("text");
+                o.remove("fill");
+                o["style"] = "ps1";
+                o["resolution"] = 240;
+                o["camera"] = QJsonObject{{"x", 0}, {"y", 1.6}, {"z", 4.5}, {"look_x", 0}, {"look_y", 0.4}, {"look_z", 0}, {"fov", 60}};
+                o["fog"] = QJsonObject{{"color", "#101826"}, {"near", 6}, {"far", 18}};
+                o["objects"] = QJsonArray{
+                    QJsonObject{{"shape", "plane"}, {"id", "floor"}, {"scale", 20}, {"segments", 8}, {"texture", "checker"}, {"checks", 8}, {"color2", "#3b4a6b"}},
+                    QJsonObject{{"shape", "cube"}, {"id", "box"}, {"y", 0.6}, {"color", "#e8643c"},
+                                {"ry", QJsonObject{{"keyframes", QJsonArray{QJsonArray{0, 0}, QJsonArray{4, 360}}}, {"loop", 4}}}}};
             }
             if (type == "group") {
                 o["x"] = 0;
@@ -1533,6 +1573,26 @@ public:
             o["effects"] = effects;
         }
         a[i] = o;
+        data["layers"] = a;
+        load();
+        syncJson();
+    }
+    // The 3D editor on the selected 3D layer.
+    void edit3d()
+    {
+        const int i = layerRow();
+        if (i < 0 || current()["type"].toString() != "scene3d") {
+            QMessageBox::information(this, tr("Edit 3D"), tr("Pick a 3D layer (scene3d) in the layer list first, or add one."));
+            return;
+        }
+        if (graphics_workflow::locked(data, current()["id"].toString()))
+            return;
+        bool changed = false;
+        const QJsonObject edited = editScene3d(this, current(), data, duration, currentTime, &changed);
+        if (!changed)
+            return;
+        auto a = data["layers"].toArray();
+        a[i] = edited;
         data["layers"] = a;
         load();
         syncJson();

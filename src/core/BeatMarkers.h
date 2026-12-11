@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 // The beat tracker on the editor's timeline: finds the beats of the music in a
 // stretch of the timeline (the mix, or just some events), for markers that
 // cuts snap to, splitting events on them, and cutting a montage to the music.
@@ -21,6 +23,16 @@ struct BeatScan {
     static constexpr int kOnsetRate = 100;
     std::vector<float> onsets;
     TimeUs onsetsFrom = 0;
+    // The same moments: how much the kick's lows (35-150 Hz) and the snare's mids (1.2-5 kHz) rise (each against the
+    // second around it, averaging 1), and the sound's colour (log loudness in kTones bands, 100 Hz-5 kHz).
+    static constexpr int kTones = 12;
+    std::vector<float> low, mid;
+    std::vector<std::array<float, kTones>> tones;
+    // The kick's and the snare's parts' power every millisecond from drumMsFrom: where a beat's drum hit starts, finer
+    // than the onsets' frames (a soft kick's frame peaks tens of ms late).
+    std::vector<float> kickMs, snareMs;
+    TimeUs drumMsFrom = 0;
+    double otherBpm = 0; // the other octave it could be counted in (twice or half `bpm`)
 };
 
 // Mixes the timeline's sound from `from` to `to` (only the audio events in
@@ -32,7 +44,10 @@ BeatScan scanBeats(const ProjectSnapshot& snap, TimeUs from, TimeUs to, const st
 
 // The tempo map of scanned music: tempoFromBeats on its beats, then each stretch's tempo and first beat fitted to the
 // hits themselves (a beat tracker's beats wander, and a tempo from them alone drifts off the music over a song).
-TempoMap tempoFromScan(const BeatScan& scan, int beatsPerBar = 4);
+// Bar 1 is put on the beat where the kicks, the chord changes and the snares on the 2 and 4 say a bar starts (with
+// the kick and snare onsets, else the first beat), and each stretch's beats are fitted to the kicks and snares on them.
+// perBar: a tempo point at every bar instead (it follows a live drummer's drift), each bar's beats as played.
+TempoMap tempoFromScan(const BeatScan& scan, int beatsPerBar = 4, bool perBar = false);
 
 // Markers on every `every`-th beat (1 = each beat, 4 = each bar...), the first
 // beat counting as the 1; bars are named by number. With `replace`, markers

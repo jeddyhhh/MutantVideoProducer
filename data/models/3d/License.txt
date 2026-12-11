@@ -1,0 +1,14 @@
+3D models bundled with Mutant Video Producer
+
+animals/  Cube Pets, by Kenney (www.kenney.nl)
+cars/     Car Kit, by Kenney (www.kenney.nl)
+kits/     Castle, Graveyard, Pirate, City Suburban, Nature, Space and Car kits, by Kenney (www.kenney.nl), used by
+          the environments/ presets
+
+License: Creative Commons Zero (CC0 1.0), public domain
+http://creativecommons.org/publicdomain/zero/1.0/
+"You can use this content for personal, educational, and commercial purposes."
+Crediting Kenney is not required, but is appreciated: thank you, Kenney.
+
+These copies are made smaller (fewer triangles) for 3D layers, and their colours are kept as vertex colours instead
+of a texture. The originals are at www.kenney.nl.

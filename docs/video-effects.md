@@ -219,6 +219,90 @@ the steps with a pattern of dots.
 Animated effects are seeded from the frame number, so every render is identical. The effects that
 build on earlier frames (trails, feedback, datamosh, slit scan) start over after a jump in time.
 
+## 3D
+
+**Video FX > 3D**: 50 effects that put the picture into a small 3D scene drawn like a PS1 or N64 game by the
+[3D renderer](animation-scenes.md#3d-ps1-and-n64-style): on shapes, on cards that move, in little rooms and game
+worlds, or broken into tiles and strips. Each has **Console** (PS1: wobbling textures, no depth buffer; N64: steady and
+smooth), **Lines** (the 3D's resolution, 96-480) and **Behind it** (black, or what's on the tracks below). Their moves
+are timed in beats from the [tempo map](editing.md#tempo-map) (120 BPM without one), so they land on the beat. They
+are drawn on the CPU, also when the GPU renderer is on.
+
+### Shapes
+
+| Effect | What it does |
+|---|---|
+| 3D Spinning Cube | The picture on every side of a turning box. |
+| 3D Globe Wrap | The picture wrapped round a turning ball. |
+| 3D Drum | The picture wrapped round a turning drum. |
+| 3D Cone | The picture wrapped round a spinning cone. |
+| 3D Pyramid | The picture on the sides of a turning pyramid. |
+| 3D Prism | The picture on the three sides of a prism that turns a side on the beat. |
+| 3D Unfold | The picture on an open box whose sides fold up and flatten out again with the beat. |
+| 3D Tube Ride | Flying down a spinning tube lined with the picture. |
+| 3D Ring of Screens | Copies of the picture on screens all round you, turning past. |
+| 3D Planetarium | The picture on the inside of a dome over you; the view turns slowly round it. |
+
+### Moves
+
+| Effect | What it does |
+|---|---|
+| 3D Tilt Sway | The picture tilts and sways gently in 3D. |
+| 3D Flip on the Beat | The picture flips over on the beat. |
+| 3D Spin | The picture spins round and round. |
+| 3D Flag Wave | The picture ripples like a flag on a pole. |
+| 3D Page Curl | The picture curls up from the bottom like a page lifting, and lies flat again. |
+| 3D Float | The picture floats and drifts over the ground, its shadow under it. |
+| 3D Orbit | The camera circles round the picture. |
+| 3D Dolly Zoom | The picture stays the same size while the camera rushes in and the world behind it stretches. |
+| 3D Slow Tumble | The picture tumbles slowly round every way. |
+| 3D Beat Bounce | The picture jumps out towards you on the beat and settles back. |
+| 3D Lay Back | The picture leans back into the distance, as if lying on the floor ahead. |
+
+### Scenes
+
+| Effect | What it does |
+|---|---|
+| 3D TV Room | The picture on a TV in a little room, the camera drifting. |
+| 3D Cinema | The picture on a big screen seen from the back of a dark cinema, over rows of seats. |
+| 3D City Billboard | The picture on a big billboard over a low-poly city street; the camera glides by. |
+| 3D Gallery | Copies of the picture hang framed on a gallery wall; the camera walks past them. |
+| 3D Mirror Floor | The picture standing on a dark shiny floor, reflected in it. |
+| 3D Water Reflection | The picture over still water, its reflection rippling below. |
+| 3D Phone | The middle of the picture on an upright phone screen, turning gently. |
+| 3D Laptop | The picture on the screen of a laptop that turns slowly on the desk. |
+| 3D On the Table | The picture as a photo lying on a table, the camera circling over it. |
+| 3D Space Screen | The picture on a panel drifting in space, a planet and stars behind. |
+| 3D Stage | The picture on a screen at the back of a stage, coloured spotlights sweeping in time. |
+| 3D Snow Globe | The picture inside a snow globe, snow swirling round it and shaken up on the beat. |
+
+### Breakups
+
+| Effect | What it does |
+|---|---|
+| 3D Floating Tiles | The picture in tiles that drift gently back and forth in depth. |
+| 3D Burst on the Beat | The picture bursts into tiles on the beat that fly back together. |
+| 3D Turning Strips | The picture in upright strips that each turn right round in a wave, landing on the beat. |
+| 3D Turning Slats | The picture in level slats that roll right over one after another, landing on the beat. |
+| 3D Brightness Relief | The picture as a wall of blocks, the bright parts standing out further, pulsing on the beat. |
+| 3D Steps | The picture in level bands set back one behind another like steps, seen from the side. |
+| 3D Shuffle | The picture in tiles that hop to new places on the beat, then hop home. |
+| 3D Accordion | The picture folds up like a paper fan in upright pleats, then opens out again. |
+| 3D Spiral | The picture in upright strips wound round a turning spiral. |
+| 3D Spinning Blocks | The picture as blocks that each spin a quarter turn in a wave, landing on the beat. |
+
+### Games
+
+| Effect | What it does |
+|---|---|
+| 3D Arcade Screen | The picture on the screen of an arcade cabinet that sways; its joystick and buttons go on the beat. |
+| 3D Handheld | The picture on the screen of a chunky handheld games console, its buttons pressed on the beat. |
+| 3D Endless Corridor | The picture on the walls, floor and ceiling of a corridor rushing towards you. |
+| 3D Roadside | Driving down a race track past copies of the picture on billboards. |
+| 3D Tiny Planet | The picture wrapped round a little low-poly planet with a ring and a moon going round. |
+| 3D Dungeon | A step a beat down a torch-lit stone corridor hung with paintings of the picture. |
+| 3D Game Menu | The picture on a tilted panel beside a game menu whose highlight moves down a line on the beat. |
+
 ## Retro Shaders (screen shaders)
 
 The screen shaders RetroArch uses (libretro's GLSL collection): CRT screens with curvature, scanlines

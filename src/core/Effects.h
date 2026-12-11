@@ -268,6 +268,7 @@ struct TransitionDef {
     QString id;
     QString name;
     QString description;
+    QString category; // (its folder in the Transitions list: Fades, Wipes, 3D...)
     std::vector<ParamDef> params;
     // Writes the blend of `from` -> `to` at progress p (0..1) into `out`.
     // Either input may be null (transparent), e.g. a fade from nothing.

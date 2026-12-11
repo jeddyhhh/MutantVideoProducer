@@ -372,6 +372,18 @@ int cmdExport(const QString& mediaPath, const QString& outDir)
                     img = conv.convert(f, QSize(f->width, f->height), true);
             return img;
         };
+        auto meanDifference = [](const QImage& a, const QImage& b) {
+            if (a.isNull() || a.size() != b.size())
+                return 99.0;
+            double sum = 0;
+            int n = 0;
+            for (int y = 0; y < a.height(); y += 3)
+                for (int x = 0; x < a.width(); x += 3, ++n) {
+                    const QRgb p = a.pixel(x, y), q = b.pixel(x, y);
+                    sum += (std::abs(qRed(p) - qRed(q)) + std::abs(qGreen(p) - qGreen(q)) + std::abs(qBlue(p) - qBlue(q))) / 3.0;
+                }
+            return n ? sum / n : 99.0;
+        };
         auto brightness = [](const QImage& img, QRect r) {
             double sum = 0;
             int n = 0;
@@ -395,6 +407,45 @@ int cmdExport(const QString& mediaPath, const QString& outDir)
             const bool ok = f == Framing::Fit ? top < 3 && middle > 10 : top > 5 && middle > 10;
             check(ok && img.size() == QSize(1080, 1920),
                   QStringLiteral("framing %1 for 9:16 (top %2, middle %3)").arg(names[int(f)]).arg(top, 0, 'f', 1).arg(middle, 0, 'f', 1));
+            // Reframed on the GPU (with the colour conversion): as the CPU does it.
+            if (gpuSurface) {
+                st.path = QDir(outDir).filePath(QStringLiteral("framing%1_cpu.mp4").arg(int(f)));
+                st.rangeStart = 0;
+                st.rangeEnd = length;
+                Exporter cpu;
+                const QImage ref = cpu.run(snap, st, {}, nullptr) ? frameAt(st.path) : QImage();
+                const double d = meanDifference(img, ref);
+                // (Blurred fit's backdrop: mipmaps on the GPU blur a little wider than Qt's smooth scaling, about 5 levels
+                // apart in the bars; the picture itself matches as the others)
+                check(d < (f == Framing::BlurFit ? 6.0 : 2.0),
+                      QStringLiteral("framing %1 reframed on the GPU matches the CPU (mean difference %2)").arg(names[int(f)]).arg(d, 0, 'f', 2));
+            }
+        }
+        // 10-bit and 4:2:2 (ProRes, the 10-bit HEVC, DNxHR): converted on the GPU, as the CPU converts them.
+        for (const char* name : {"MOV - ProRes 422 LT", "MP4 - HEVC 10-bit + AAC (smooth gradients)", "MOV - DNxHR HQ"}) {
+            const ExportPreset* preset = nullptr;
+            for (const ExportPreset& e : exportPresets())
+                if (e.name == QLatin1String(name))
+                    preset = &e;
+            if (!gpuSurface || !preset || !presetAvailable(*preset)) {
+                check(!gpuSurface || !preset, QStringLiteral("%1 is there").arg(QString::fromLatin1(name)));
+                continue;
+            }
+            ExportSettings st = settingsFromPreset(*preset, snap.settings);
+            st.path = QDir(outDir).filePath(QStringLiteral("yuv_gpu.%1").arg(preset->extension));
+            st.rangeStart = 0;
+            st.rangeEnd = length;
+            Exporter gpu;
+            QString conversion;
+            const bool gpuOk = gpu.run(snap, st, {}, gpuSurface.get(), [&](const ExportStatus& x) { conversion = x.colorConversion; });
+            const QImage a = gpuOk ? frameAt(st.path) : QImage();
+            st.path = QDir(outDir).filePath(QStringLiteral("yuv_cpu.%1").arg(preset->extension));
+            Exporter cpu;
+            const QImage b = cpu.run(snap, st, {}, nullptr) ? frameAt(st.path) : QImage();
+            const double d = meanDifference(a, b);
+            check(conversion.startsWith(QLatin1String("GPU")) && d < 2.0,
+                  QStringLiteral("%1 (%2) converted on the GPU matches the CPU (mean difference %3; %4)")
+                      .arg(QString::fromLatin1(name), st.pixelFormat).arg(d, 0, 'f', 2).arg(conversion));
         }
     }
     // The same template on the GPU encoder.
@@ -740,8 +791,9 @@ int cmdEffects(const QString& mediaPath, const QString& outDir)
             }
         }
         contactSheet(pipSheet).save(QDir(outDir).filePath(QStringLiteral("pip.png")));
-        // (at 0.2 s most are still on their way in at 120 BPM and in at 240; a box at rest looks the same after any quarter turn)
-        check(pips == 32 && still <= 3, QStringLiteral("PiP effects: %1, timed by the tempo map (the same at 120 and 240 BPM: %2)")
+        // (at 0.2 s most are still on their way in at 120 BPM and in at 240; a box at rest looks the same after any quarter turn;
+        // the layouts, 3D flips and the level select that move once a bar or two are still at rest)
+        check(pips == 87 && still <= 9, QStringLiteral("PiP effects: %1, timed by the tempo map (the same at 120 and 240 BPM: %2)")
                                             .arg(pips).arg(stuck.isEmpty() ? QStringLiteral("none") : stuck.join(QStringLiteral(", "))));
     }
 
@@ -1805,10 +1857,15 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         const int fallbacks = gpu->cpuFallbacks();
         compare(QStringLiteral("effect_") + def.id, s, kUsPerSecond, it == effectTolerance.end() ? 2.0 : it->second);
         // Everything runs on the GPU except effects that are inherently sequential or external.
-        const bool cpuOnly = def.id == QLatin1String("ffmpeg_filter");
+        const bool cpuOnly = def.id == QLatin1String("ffmpeg_filter") || def.id.startsWith(QLatin1String("pip_3d_")) || def.id.startsWith(QLatin1String("fx3d_")); // (Retro3D draws in software)
         if (!cpuOnly && gpu->cpuFallbacks() != fallbacks)
             check(false, QStringLiteral("effect %1 fell back to the CPU on the GPU renderer").arg(def.id));
+        if ((def.id.startsWith(QLatin1String("pip_3d_")) || def.id.startsWith(QLatin1String("fx3d_"))) && gpu->cpuFallbacks() == fallbacks) // (not taken for a flat PiP and dropped)
+            check(false, QStringLiteral("3D effect %1 drawn on the GPU renderer (by the CPU)").arg(def.id));
     }
+    // (Every comparison above read the video through the GPU decoder's frames shared with OpenGL, where the driver can.)
+    print(QStringLiteral("INFO  %1 decoded frames shared from the GPU's video decoder with OpenGL (0: copied, as without "
+                         "WGL_NV_DX_interop2 or hardware decoding)").arg(gpu->sharedFrames()));
     { // A PiP with its own picture blurred filling the frame behind it (Behind it: Blurred copy)
         ProjectSnapshot s = withBackground(baseSnap(main));
         EffectInstance e = makeEffect(*findEffect(QStringLiteral("pip_shrink_away")), 500);
@@ -2179,6 +2236,12 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
                                         {"type": "group", "id": "m", "x": 0, "y": 0, "width": 1, "height": 1, "blend": "multiply"},
                                         {"type": "ellipse", "id": "c", "parent": "m", "x": 0.55, "y": 0.1, "width": 0.3, "height": 0.5,
                                          "fill": "#8ecae6"}]})"},
+            {"scene_3d", QByteArray(R"({"version": 2, "layers": [)") + bg
+                             + R"(, {"type": "scene3d", "id": "w", "x": 0, "y": 0, "width": 1, "height": 1, "style": "ps1",
+                                    "camera": {"x": 0, "y": 1.6, "z": 4.5, "look_y": 0.4}, "fog": {"color": "#101826", "near": 6, "far": 18},
+                                    "objects": [{"shape": "plane", "scale": 20, "segments": 8, "texture": "checker"},
+                                                {"shape": "cube", "y": 0.6, "color": "#e8643c", "ry": {"keyframes": [[0, 0], [2, 90]]}},
+                                                {"shape": "sphere", "x": -1.6, "y": 0.5, "color": "#53e3d0"}]}]})"},
         };
         for (const auto& sc : scenes) {
             QJsonParseError parsed;
@@ -4643,7 +4706,14 @@ std::vector<float> drumLoop(double bpm, double seconds, int rate, double jitterM
 // syncopated kicks, triplet fills, chopped vocals), at a constant tempo.
 enum class SongStyle { House, BoomBap, Trap, Dembow, Rock, DnB, Ballad };
 
-std::vector<float> songAudio(SongStyle style, double bpm, double seconds, int rate, uint32_t seed = 777)
+// What songAudio played, for scoring (seconds into the song): every beat, every bar's 1, the drums (time, how loud),
+// and the drops (the full groove back after anything else: a breakdown, a quiet part, a fill).
+struct SongTruth {
+    std::vector<double> beats, bars, drops;
+    std::vector<std::pair<double, double>> kicks, snares, hats;
+};
+
+std::vector<float> songAudio(SongStyle style, double bpm, double seconds, int rate, uint32_t seed = 777, SongTruth* truth = nullptr)
 {
     std::vector<float> out(size_t(seconds * rate) * 2, 0.0f);
     auto rnd = [&] { return float((seed = seed * 1664525u + 1013904223u) >> 8) / 16777216.0f; };
@@ -4657,17 +4727,23 @@ std::vector<float> songAudio(SongStyle style, double bpm, double seconds, int ra
         }
     };
     auto kick = [&](double t, double amp) {
+        if (truth)
+            truth->kicks.emplace_back(t, amp);
         add(t, 0.3, [=](double x) {
             const double f = 48 + 80 * std::exp(-x * 28);
             return float(amp * std::exp(-x * 11) * std::sin(2 * pi * f * x));
         });
     };
     auto snare = [&](double t, double amp) {
+        if (truth)
+            truth->snares.emplace_back(t, amp);
         add(t, 0.2, [&, amp](double x) {
             return float(amp * (0.6 * std::exp(-x * 22) * (rnd() * 2 - 1) + 0.4 * std::exp(-x * 30) * std::sin(2 * pi * 190 * x)));
         });
     };
     auto hat = [&](double t, double amp, double decay = 110) {
+        if (truth)
+            truth->hats.emplace_back(t, amp);
         float prev = 0;
         add(t, 0.06, [&, amp, decay](double x) {
             const float n = rnd() * 2 - 1, v = n - prev;
@@ -4716,7 +4792,15 @@ std::vector<float> songAudio(SongStyle style, double bpm, double seconds, int ra
     int bar = 0;
     for (size_t p = 0; t < seconds; p = (p + 1) % plan.size()) {
         const auto [sec, bars] = plan[p];
+        const Sec before = plan[(p + plan.size() - 1) % plan.size()].first;
+        if (truth && sec == Groove && bar > 0 && before != Groove)
+            truth->drops.push_back(t);
         for (int b = 0; b < bars && t < seconds; ++b, ++bar, t += 4 * P) {
+            if (truth) {
+                truth->bars.push_back(t);
+                for (int q = 0; q < 4; ++q)
+                    truth->beats.push_back(t + q * P);
+            }
             auto j = [&] { return (rnd() - 0.5) * 0.008; }; // +-4 ms human timing
             const double root = roots[bar % 4];
             tone(t, 4 * P, root * 2, 0.04, 0.3); // pad: a chord a bar
@@ -5364,6 +5448,304 @@ int cmdBeats()
     return failures;
 }
 
+// The timeline's beat and hit finding scored on songs whose every beat, bar and drum hit is known (songAudio), each
+// starting two beats into its first bar (a pickup: bar 1 isn't the first beat heard), with a crash cymbal on each drop.
+// Prints a score table (BENCH lines) and checks each score against what the analysis reaches.
+// A real song's tempo, beats and bar 1 as Tempo From the Music finds them (for checking against a song by hand):
+// selftest beatfile <audio file>.
+int cmdBeatFile(const QString& path)
+{
+    auto item = loadItem(path, 1);
+    if (!item || item->info.audio.empty()) {
+        print(QStringLiteral("can't read %1").arg(path));
+        return 1;
+    }
+    ProjectSnapshot snap;
+    snap.media[1] = item;
+    Track a;
+    a.id = 2;
+    a.type = TrackType::Audio;
+    Clip c;
+    c.id = 3;
+    c.mediaId = 1;
+    c.streamIndex = item->info.audio.front().index;
+    c.length = item->info.duration;
+    a.clips.push_back(c);
+    snap.timeline.tracks.push_back(a);
+    BeatSettings bs;
+    bs.minBpm = 60;
+    bs.maxBpm = 200;
+    const BeatScan scan = scanBeats(snap, 0, c.length, {}, bs);
+    print(QStringLiteral("scan: %1 BPM (or %2), %3 beats, first %4 s, last %5 s").arg(scan.bpm, 0, 'f', 3).arg(scan.otherBpm, 0, 'f', 1)
+              .arg(scan.beats.size()).arg(scan.beats.empty() ? 0 : double(scan.beats.front()) / 1e6, 0, 'f', 4)
+              .arg(scan.beats.empty() ? 0 : double(scan.beats.back()) / 1e6, 0, 'f', 4));
+    if (const QByteArray dump = qgetenv("MVP_BEAT_DUMP"); !dump.isEmpty()) { // (the beats, a time a line)
+        QFile f(QString::fromLocal8Bit(dump));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Text))
+            for (TimeUs b : scan.beats)
+                f.write(QByteArray::number(double(b) / 1e6, 'f', 4) + '\n');
+    }
+    {
+        QStringList pts; // (the tracker's beats as a map, before tempoFromScan fits it to the onsets)
+        for (const TempoPoint& p : tempoFromBeats(scan.beats, 4).points)
+            pts << QStringLiteral("%1 s %2 BPM").arg(double(p.time) / 1e6, 0, 'f', 4).arg(p.bpm, 0, 'f', 3);
+        print(QStringLiteral("beats: %1 point(s): %2").arg(pts.size()).arg(pts.mid(0, 8).join(QStringLiteral("; "))));
+    }
+    for (bool perBar : {false, true}) {
+        const TempoMap map = tempoFromScan(scan, 4, perBar);
+        QStringList pts;
+        for (const TempoPoint& p : map.points)
+            pts << QStringLiteral("%1 s %2 BPM%3").arg(double(p.time) / 1e6, 0, 'f', 4).arg(p.bpm, 0, 'f', 3).arg(p.bar ? QStringLiteral(" (bar)") : QString());
+        print(QStringLiteral("%1: %2 point(s): %3").arg(perBar ? QStringLiteral("per bar") : QStringLiteral("map")).arg(map.points.size())
+                  .arg(pts.mid(0, 6).join(QStringLiteral("; "))));
+    }
+    // The hits (Find Hits) with that map: how many in each band and the swing; MVP_HITS_DUMP: them all, as AI Control's
+    // hits get gives them (as heard).
+    MusicHits hits = scanHits(snap, 0, c.length);
+    hits.swing = swingOf(hits, tempoFromScan(scan, 4));
+    QStringList counts;
+    for (int band = 0; band < MusicHits::kBands; ++band)
+        counts << QStringLiteral("%1 %2").arg(hitBandId(band)).arg(hits.bands[size_t(band)].size());
+    print(QStringLiteral("hits: %1, swing %2").arg(counts.join(QStringLiteral(", "))).arg(hits.swing, 0, 'f', 2));
+    if (const QByteArray dump = qgetenv("MVP_HITS_DUMP"); !dump.isEmpty()) {
+        QJsonObject o;
+        for (int band = 0; band < MusicHits::kBands; ++band) {
+            QJsonArray list;
+            for (const Hit& h : hits.bands[size_t(band)])
+                list.append(QJsonArray{double(h.time) / 1e6, double(h.strength)});
+            o[hitBandId(band)] = list;
+        }
+        QFile f(QString::fromLocal8Bit(dump));
+        if (f.open(QIODevice::WriteOnly))
+            f.write(QJsonDocument(o).toJson(QJsonDocument::Compact));
+    }
+    return 0;
+}
+
+int cmdBeatBench(const QString& outDir)
+{
+    QDir().mkpath(outDir);
+    int failures = 0;
+    auto check = [&](bool ok, const QString& what) {
+        print(QStringLiteral("%1  %2").arg(ok ? QStringLiteral("PASS") : QStringLiteral("FAIL"), what));
+        if (!ok)
+            ++failures;
+    };
+    constexpr int rate = 48000;
+    constexpr double kSeconds = 75;
+    struct Song {
+        const char* name;
+        SongStyle style;
+        double bpm, alsoRight; // (the other octave that is as right: half-time trap is 140 or 70)
+    };
+    const Song songs[] = {{"house", SongStyle::House, 128, 0},  {"boom bap", SongStyle::BoomBap, 90, 0}, {"trap", SongStyle::Trap, 140, 70},
+                          {"dembow", SongStyle::Dembow, 100, 0}, {"rock", SongStyle::Rock, 120, 0},      {"drum & bass", SongStyle::DnB, 174, 0},
+                          {"ballad", SongStyle::Ballad, 70, 0}};
+    // Matches within `window` seconds, each found one used once: precision, recall and how far off the matched ones were.
+    struct Score {
+        double precision = 0, recall = 0, offMs = 0;
+        double f() const { return precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0; }
+    };
+    auto score = [](std::vector<double> found, const std::vector<double>& want, double window) {
+        Score sc;
+        std::sort(found.begin(), found.end());
+        std::vector<bool> used(found.size(), false);
+        int hit = 0;
+        std::vector<double> offs;
+        for (double w : want) {
+            auto it = std::lower_bound(found.begin(), found.end(), w - window);
+            int best = -1;
+            for (; it != found.end() && *it <= w + window; ++it) {
+                const int i = int(it - found.begin());
+                if (!used[size_t(i)] && (best < 0 || std::abs(*it - w) < std::abs(found[size_t(best)] - w)))
+                    best = i;
+            }
+            if (best >= 0) {
+                used[size_t(best)] = true;
+                ++hit;
+                offs.push_back(std::abs(found[size_t(best)] - w));
+            }
+        }
+        sc.precision = found.empty() ? 0 : double(hit) / double(found.size());
+        sc.recall = want.empty() ? 1 : double(hit) / double(want.size());
+        if (!offs.empty()) {
+            std::nth_element(offs.begin(), offs.begin() + std::ptrdiff_t(offs.size() / 2), offs.end());
+            sc.offMs = offs[offs.size() / 2] * 1000;
+        }
+        return sc;
+    };
+    int tempoRight = 0, barsRight = 0, swingRight = 0;
+    double worstBeat = 0; // (the median ms the map's beats are off the song's, the worst song)
+    double beatF = 0, hitF[MusicHits::kBands] = {}, worstOff[MusicHits::kBands] = {};
+    int hitCount[MusicHits::kBands] = {};
+    for (const Song& song : songs) {
+        SongTruth truth;
+        std::vector<float> audio = songAudio(song.style, song.bpm, kSeconds, rate, 777, &truth);
+        // A crash on each drop: long, bright noise.
+        uint32_t seed = 99;
+        for (double d : truth.drops) {
+            float prev = 0;
+            for (int i = 0; i < int(1.6 * rate) && size_t(d * rate) + size_t(i) < audio.size() / 2; ++i) {
+                const float n = float((seed = seed * 1664525u + 1013904223u) >> 8) / 16777216.0f * 2 - 1, v = n - prev;
+                prev = n;
+                const size_t k = (size_t(d * rate) + size_t(i)) * 2;
+                const float c = float(0.16 * std::exp(-double(i) / rate * 2.2) * v);
+                audio[k] += c;
+                audio[k + 1] += c;
+            }
+        }
+        const QString path = QDir(outDir).filePath(QStringLiteral("%1.wav").arg(QString::fromLatin1(song.name).replace(' ', '_').remove('&')));
+        writeWav(path, audio, rate);
+        auto item = loadItem(path, 1);
+        if (!item) {
+            check(false, QStringLiteral("%1: the song loads").arg(QString::fromLatin1(song.name)));
+            continue;
+        }
+        // Placed 1 s into the timeline from two beats into the song: what's heard starts on beat 3 of bar 1.
+        const double P = 60.0 / song.bpm, in = 2 * P, place = 1.0;
+        ProjectSnapshot snap;
+        snap.media[1] = item;
+        Track a;
+        a.id = 2;
+        a.type = TrackType::Audio;
+        Clip c;
+        c.id = 3;
+        c.mediaId = 1;
+        c.streamIndex = item->info.audio.front().index;
+        c.sourceIn = TimeUs(in * kUsPerSecond);
+        c.start = TimeUs(place * kUsPerSecond);
+        c.length = TimeUs((kSeconds - in) * kUsPerSecond);
+        a.clips.push_back(c);
+        snap.timeline.tracks.push_back(a);
+        const double end = place + kSeconds - in;
+        auto onTimeline = [&](const std::vector<double>& v, double least = -1, const std::vector<std::pair<double, double>>* hits = nullptr) {
+            std::vector<double> out;
+            if (hits) {
+                for (const auto& [t, amp] : *hits)
+                    if (amp >= least && t - in + place >= place + 0.05 && t - in + place < end - 0.5)
+                        out.push_back(t - in + place);
+            } else {
+                for (double t : v)
+                    if (t - in + place >= place + 0.05 && t - in + place < end - 0.5)
+                        out.push_back(t - in + place);
+            }
+            return out;
+        };
+        BeatSettings bs;
+        bs.minBpm = 60;
+        bs.maxBpm = 200;
+        const BeatScan scan = scanBeats(snap, 0, TimeUs(end * kUsPerSecond), {}, bs);
+        const TempoMap map = tempoFromScan(scan, 4);
+        double bpm = map.empty() ? 0 : map.points.front().bpm;
+        const bool tempoOk = std::abs(bpm / song.bpm - 1) < 0.02 || (song.alsoRight > 0 && std::abs(bpm / song.alsoRight - 1) < 0.02);
+        std::vector<double> beats, downbeats;
+        if (!map.empty())
+            for (const auto& [t, n] : map.beatsBetween(TimeUs((place + 0.05) * kUsPerSecond), TimeUs((end - 0.5) * kUsPerSecond))) {
+                beats.push_back(double(t) / kUsPerSecond);
+                if (((n % 4) + 4) % 4 == 0)
+                    downbeats.push_back(double(t) / kUsPerSecond);
+            }
+        // (at the other octave of a half-time song the beats are scored against its own: every other one, or between)
+        std::vector<double> wantBeats = onTimeline(truth.beats), wantBars = onTimeline(truth.bars);
+        if (song.alsoRight > 0 && std::abs(bpm / song.alsoRight - 1) < 0.02) {
+            std::vector<double> half;
+            for (size_t i = 0; i < wantBeats.size(); i += 2)
+                half.push_back(wantBeats[i]);
+            wantBeats = half;
+        }
+        Score bars = score(downbeats, wantBars, 0.07);
+        if (song.alsoRight > 0 && std::abs(bpm / song.alsoRight - 1) < 0.02) { // (a bar is two of its bars: either)
+            std::vector<double> even, odd;
+            for (size_t i = 0; i < wantBars.size(); ++i)
+                (i % 2 ? odd : even).push_back(wantBars[i]);
+            const Score a = score(downbeats, even, 0.07), o = score(downbeats, odd, 0.07);
+            bars = a.f() > o.f() ? a : o;
+        }
+        const Score b = score(beats, wantBeats, 0.07);
+        const bool barOk = bars.f() > 0.9;
+        tempoRight += tempoOk;
+        barsRight += barOk;
+        beatF += b.f();
+        const MusicHits hits = scanHits(snap, 0, TimeUs(end * kUsPerSecond));
+        // The swing against the tempo map: boom bap's shuffled eighths (two thirds of the way), the rest straight.
+        const float swing = swingOf(hits, map);
+        const bool swingOk = song.style == SongStyle::BoomBap ? swing > 0.6f && swing < 0.72f : swing == 0.5f;
+        swingRight += swingOk;
+        std::vector<std::pair<double, double>> drops;
+        for (double d : truth.drops)
+            drops.emplace_back(d, 1.0);
+        const std::vector<std::pair<double, double>>* truths[MusicHits::kBands] = {&truth.kicks, &truth.snares, &truth.hats, &drops, &drops};
+        const double least[MusicHits::kBands] = {0.3, 0.15, 0.05, 0, 0};
+        const double window[MusicHits::kBands] = {0.03, 0.03, 0.03, 0.03, 0.15};
+        QStringList bandText;
+        for (int band = 0; band < MusicHits::kBands; ++band) {
+            std::vector<double> found;
+            for (const Hit& h : hits.bands[size_t(band)])
+                if (double(h.time) / kUsPerSecond >= place + 0.05 && double(h.time) / kUsPerSecond < end - 0.5)
+                    found.push_back(double(h.time) / kUsPerSecond);
+            if (!truths[band])
+                continue;
+            const std::vector<double> want = onTimeline({}, least[band], truths[band]);
+            if (want.empty())
+                continue;
+            // (quieter ones than `least` found are not counted against it)
+            std::vector<double> all = onTimeline({}, 0, truths[band]);
+            Score sc = score(found, want, window[band]);
+            const Score any = score(found, all, window[band]);
+            sc.precision = any.precision;
+            hitF[band] += sc.f();
+            ++hitCount[band];
+            worstOff[band] = std::max(worstOff[band], sc.offMs);
+            if (qEnvironmentVariableIsSet("MVP_HITS_DEBUG")) { // (the found ones that aren't there, and where in the beat)
+                QStringList wrong;
+                for (double f : found) {
+                    bool near = false;
+                    for (double w : all)
+                        near = near || std::abs(f - w) <= window[band];
+                    if (!near)
+                        wrong << QStringLiteral("%1(%2)").arg(f, 0, 'f', 2).arg(std::fmod((f - place + in) / P, 1.0), 0, 'f', 2);
+                }
+                QStringList truthText;
+                if (band == MusicHits::Drop)
+                    for (double w : want)
+                        truthText << QString::number(w, 'f', 2);
+                fprintf(stderr, "%s %s false: %s%s\n", song.name, qPrintable(hitBandId(band)), qPrintable(wrong.mid(0, 30).join(' ')),
+                        qPrintable(truthText.isEmpty() ? QString() : QStringLiteral(" | truth ") + truthText.join(' ')));
+            }
+            bandText << QStringLiteral("%1 P%2 R%3 %4ms").arg(hitBandId(band)).arg(sc.precision * 100, 0, 'f', 0).arg(sc.recall * 100, 0, 'f', 0)
+                            .arg(sc.offMs, 0, 'f', 1);
+        }
+        bandText << QStringLiteral("swing %1 %2").arg(swing, 0, 'f', 2).arg(swingOk ? "ok" : "WRONG");
+        worstBeat = std::max(worstBeat, b.offMs);
+        print(QStringLiteral("BENCH %1 (%2 BPM): found %3 BPM %4 | beats F %5 (%6 ms) | bars F %7 %8 | %9")
+                  .arg(QString::fromLatin1(song.name)).arg(song.bpm).arg(bpm, 0, 'f', 1).arg(tempoOk ? "ok" : "WRONG")
+                  .arg(b.f() * 100, 0, 'f', 0).arg(b.offMs, 0, 'f', 1).arg(bars.f() * 100, 0, 'f', 0).arg(barOk ? "ok" : "WRONG")
+                  .arg(bandText.join(QStringLiteral(" | "))));
+    }
+    const int n = int(std::size(songs));
+    QStringList bandF;
+    for (int band = 0; band < MusicHits::kBands; ++band)
+        bandF << QStringLiteral("%1 F %2").arg(hitBandId(band)).arg(hitF[band] / std::max(1, hitCount[band]) * 100, 0, 'f', 0);
+    print(QStringLiteral("BENCH total: tempo %1/%2, bar 1 %3/%2, beats F %4, %5")
+              .arg(tempoRight).arg(n).arg(barsRight).arg(beatF / n * 100, 0, 'f', 0).arg(bandF.join(QStringLiteral(", "))));
+    // (as reached on these songs; before the whole-song beat tracker and the hits' checks: tempo 4/7, bar 1 0/7,
+    // beats 71, kicks 96, snares 89, hi-hats 57; beats 3-10 ms off before the drums' millisecond phase, 0.2-3 after)
+    auto f = [&](int band) { return hitF[band] / std::max(1, hitCount[band]) * 100; };
+    check(tempoRight == n, QStringLiteral("the tempo of every song, in its octave (%1/%2)").arg(tempoRight).arg(n));
+    check(barsRight >= n - 1, QStringLiteral("bar 1 on the song's 1, though what's heard starts on the 3 (%1/%2)").arg(barsRight).arg(n));
+    check(beatF / n * 100 >= 95 && worstBeat < 6,
+          QStringLiteral("the tempo map's beats on the song's (F %1), on its drum hits (%2 ms off at worst: a soft kick or an 808's "
+                         "ripple doesn't pull them late)").arg(beatF / n * 100, 0, 'f', 0).arg(worstBeat, 0, 'f', 1));
+    check(f(MusicHits::Kick) >= 95 && f(MusicHits::Snare) >= 95 && f(MusicHits::Hats) >= 75 && f(MusicHits::Crash) >= 65 && f(MusicHits::Drop) >= 45,
+          QStringLiteral("hits found (F: kicks %1, snares %2, hi-hats %3, crashes %4, drops %5); not toms, plucks or bass notes")
+              .arg(f(0), 0, 'f', 0).arg(f(1), 0, 'f', 0).arg(f(2), 0, 'f', 0).arg(f(3), 0, 'f', 0).arg(f(4), 0, 'f', 0));
+    check(worstOff[MusicHits::Kick] < 6 && worstOff[MusicHits::Snare] < 6 && worstOff[MusicHits::Hats] < 6,
+          QStringLiteral("kicks, snares and hi-hats timed within a few ms (median %1 / %2 / %3 ms off at worst)")
+              .arg(worstOff[0], 0, 'f', 1).arg(worstOff[1], 0, 'f', 1).arg(worstOff[2], 0, 'f', 1));
+    check(swingRight == n, QStringLiteral("swing found in the shuffled boom bap, none in the straight songs (%1/%2)").arg(swingRight).arg(n));
+    return failures;
+}
+
 int cmdPresets(const QString& mediaDir, const QString& outDir)
 {
     QDir().mkpath(outDir);
@@ -5784,6 +6166,23 @@ int cmdConsoles(const QString& mediaDir, const QString& outDir)
         sheet.push_back(label(later, def.name + QStringLiteral("  (CPU, 2.3 s)")));
     }
     check(count >= 100, QStringLiteral("%1 console effects registered").arg(count));
+    {
+        // Glitch only at Intensity 0 (keyed off between breaks): the picture untouched (the mesh ones warped it through
+        // their console-snapped grid)
+        QString changedOff;
+        for (const EffectDef& def : videoEffects()) {
+            if (!def.category.startsWith(root))
+                continue;
+            ProjectSnapshot s = baseSnap();
+            EffectInstance fx = makeEffect(def, ++id);
+            fx.params[QStringLiteral("look")].value = 2;
+            fx.params[QStringLiteral("amount")].value = 0;
+            s.timeline.tracks[0].clips[0].effects.push_back(fx);
+            if (imageDifference(cpu.render(s, kUsPerSecond, size), plain) > 0.01)
+                changedOff += (changedOff.isEmpty() ? QString() : QStringLiteral(", ")) + def.id;
+        }
+        check(changedOff.isEmpty(), QStringLiteral("console effects at Glitch only, Intensity 0, leave the picture as it is %1").arg(changedOff));
+    }
 
     // Generated pictures draw identically on both renderers, so the console
     // engine itself must agree almost exactly (meshes differ only on edges).
@@ -8287,6 +8686,19 @@ int cmdTools(const QString& mediaDir, const QString& outDir)
         check(analysed && m.dx.size() >= size_t(frames) - 2 && err < 0.6 && steady < raw * 0.6,
               QStringLiteral("stabilisation measures the shake (%1 px off per frame) and steadies the picture (frame-to-frame change %2 -> %3)")
                   .arg(err, 0, 'f', 2).arg(raw, 0, 'f', 2).arg(steady, 0, 'f', 2));
+        // The block matching on the GPU: the same numbers (a copy of the file, so it isn't taken from the cache).
+        const QString shakyGpu = QDir(outDir).filePath(QStringLiteral("shaky_gpu.mp4"));
+        QFile::remove(shakyGpu);
+        QFile::copy(shaky, shakyGpu);
+        if (const auto surface = createGpuSurface(); surface && !qEnvironmentVariableIsSet("MVP_CPU_FLOW")) {
+            QElapsedTimer timer;
+            timer.start();
+            const bool gpuAnalysed = stabilize::analyze(shakyGpu, stream, {}, nullptr, surface.get());
+            const stabilize::Motion g = stabilize::motion(shakyGpu, stream);
+            check(gpuAnalysed && g.dx == m.dx && g.dy == m.dy && g.da == m.da,
+                  QStringLiteral("stabilisation's block matching on the GPU measures the same motion as the CPU (%1 frames, %2 ms)")
+                      .arg(g.dx.size()).arg(timer.elapsed()));
+        }
     }
     // ---- Motion tracking: a square moving along a curve over texture ----
     const QString moving = QDir(outDir).filePath(QStringLiteral("moving.mp4"));
@@ -8907,6 +9319,10 @@ int main(int argc, char** argv)
         return cmdGenerators(args[1]);
     if (args.size() == 3 && args[0] == QLatin1String("tools"))
         return cmdTools(args[1], args[2]);
+    if (args.size() == 2 && args[0] == QLatin1String("beatfile"))
+        return cmdBeatFile(args[1]);
+    if (args.size() == 2 && args[0] == QLatin1String("beatbench"))
+        return cmdBeatBench(args[1]);
     if (args.size() == 1 && args[0] == QLatin1String("formats"))
         return cmdFormats();
     if ((args.size() == 3 || args.size() == 5) && args[0] == QLatin1String("captions"))

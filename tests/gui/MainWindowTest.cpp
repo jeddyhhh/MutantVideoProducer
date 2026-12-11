@@ -902,6 +902,21 @@ int MainWindow::runEditorTest(QStringList& log)
             const QString status = m_deliver->findChild<QLabel*>("deliverRenderStatus")->text();
             check(status.startsWith("Stopped") && !status.contains("2 of 2"), QStringLiteral("Deliver: a stopped queue reads \"%1\"").arg(status));
         }
+        {
+            // An output's own range and quality (its gear menu) reach what it renders: here, its size estimate.
+            QJsonObject d = m_project->deliver();
+            d["tuning"] = QJsonObject{{"MP3 - 192 kb/s", QJsonObject{{"range", QJsonArray{1.0, 3.0}}}}, {"YouTube 1080p", QJsonObject{{"quality", 1}}}};
+            m_project->setDeliver(d);
+            m_deliver->setOutputs({"MP3 - 192 kb/s", "YouTube 1080p"});
+            double mp3 = 0, yt = 0;
+            for (const auto v : m_deliver->report()["outputs"].toArray())
+                (v.toObject()["template"].toString() == "MP3 - 192 kb/s" ? mp3 : yt) = v.toObject()["estimated_bytes"].toDouble();
+            const double seconds = double(m_project->timeline().duration()) / kUsPerSecond;
+            check(std::abs(mp3 - 192000.0 * 2 / 8) < 2 && std::abs(yt - (12000000.0 + 384000) * seconds / 8) < 1000,
+                  QStringLiteral("Deliver: an output's own range (MP3 %1 bytes for 2 s) and higher quality (1080p %2 MB) are estimated").arg(mp3).arg(yt / 1e6, 0, 'f', 1));
+            d.remove("tuning");
+            m_project->setDeliver(d);
+        }
         renderQueue()->close();
         m_modes->setCurrentIndex(0);
     }

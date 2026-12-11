@@ -2,21 +2,55 @@
 
 #include "core/Hardware.h"
 
+#ifdef _WIN32
+#include <d3d11.h>
+#endif
 extern "C" {
 #include <libavutil/hwcontext.h>
+#ifdef _WIN32
+#include <libavutil/hwcontext_d3d11va.h>
+#endif
 }
 
 #include <algorithm>
 
 namespace {
+// Forward jumps shorter than this are decoded through rather than seeked.
+constexpr TimeUs kForwardDecodeLimit = 3 * kUsPerSecond;
+constexpr int kMaxReadErrors = 64;
+constexpr size_t kMaxHistoryBytes = 192u << 20;
+// Kept GPU frames (setKeepHardwareFrames) stay in the decoder's pool: the history holds at most this many of them,
+// and the pool gets as many more, and a few for the frames shown, next and before.
+constexpr int kKeptGpuFrames = 6;
+}
+
 // get_format callback: take the hardware format when offered, otherwise the
 // first software format (the decoder then simply runs on the CPU).
-AVPixelFormat pickFormat(AVCodecContext* ctx, const AVPixelFormat* fmts)
+AVPixelFormat VideoDecoder::pickFormat(AVCodecContext* ctx, const AVPixelFormat* fmts)
 {
-    const auto wanted = AVPixelFormat(reinterpret_cast<intptr_t>(ctx->opaque));
+    const auto* self = static_cast<const VideoDecoder*>(ctx->opaque);
     for (const AVPixelFormat* p = fmts; *p != AV_PIX_FMT_NONE; ++p)
-        if (*p == wanted)
+        if (*p == self->m_hwFormat) {
+#ifdef _WIN32
+            // Frames kept on the GPU for the compositor: readable by shaders, and a bigger pool for those held.
+            if (*p == AV_PIX_FMT_D3D11 && self->m_keepHardware && ctx->hw_device_ctx) {
+                AVBufferRef* frames = nullptr;
+                if (avcodec_get_hw_frames_parameters(ctx, ctx->hw_device_ctx, *p, &frames) >= 0) {
+                    auto* fc = reinterpret_cast<AVHWFramesContext*>(frames->data);
+                    static_cast<AVD3D11VAFramesContext*>(fc->hwctx)->BindFlags |= D3D11_BIND_SHADER_RESOURCE;
+                    if (fc->initial_pool_size > 0)
+                        fc->initial_pool_size += kKeptGpuFrames + 4;
+                    if (av_hwframe_ctx_init(frames) >= 0) {
+                        av_buffer_unref(&ctx->hw_frames_ctx);
+                        ctx->hw_frames_ctx = frames;
+                    } else {
+                        av_buffer_unref(&frames); // (the driver won't: the decoder's own pool, copied as before)
+                    }
+                }
+            }
+#endif
             return *p;
+        }
     for (const AVPixelFormat* p = fmts; *p != AV_PIX_FMT_NONE; ++p) {
         const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(*p);
         if (d && !(d->flags & AV_PIX_FMT_FLAG_HWACCEL))
@@ -25,10 +59,12 @@ AVPixelFormat pickFormat(AVCodecContext* ctx, const AVPixelFormat* fmts)
     return fmts[0];
 }
 
-// Forward jumps shorter than this are decoded through rather than seeked.
-constexpr TimeUs kForwardDecodeLimit = 3 * kUsPerSecond;
-constexpr int kMaxReadErrors = 64;
-constexpr size_t kMaxHistoryBytes = 192u << 20;
+// What a frame counts for in the history: its size, or for a kept GPU frame a share that lets kKeptGpuFrames in.
+static size_t historyBytes(const AVFrame* f)
+{
+    if (f->hw_frames_ctx)
+        return kMaxHistoryBytes / kKeptGpuFrames;
+    return size_t(std::max(0, av_image_get_buffer_size(AVPixelFormat(f->format), f->width, f->height, 1)));
 }
 
 VideoDecoder::VideoDecoder() = default;
@@ -118,7 +154,7 @@ bool VideoDecoder::open(const QString& path, int streamIndex, QString* error, bo
                 break;
             if ((cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX) && cfg->device_type == AVHWDeviceType(deviceType)) {
                 ctx->hw_device_ctx = av_buffer_ref(device);
-                ctx->opaque = reinterpret_cast<void*>(intptr_t(cfg->pix_fmt));
+                ctx->opaque = this; // (pickFormat)
                 ctx->get_format = pickFormat;
                 m_hwFormat = cfg->pix_fmt;
                 break;
@@ -210,7 +246,9 @@ bool VideoDecoder::readDecoded(AVFrame* dst, TimeUs* ptsOut)
             m_lastPts = t;
             m_hasLastPts = true;
             *ptsOut = t;
-            if (dst->hw_frames_ctx) {
+            // Kept on the GPU (setKeepHardwareFrames), unless interlaced: the deinterlacer works on the CPU.
+            const bool keep = m_keepHardware && dst->format == AV_PIX_FMT_D3D11 && !(dst->flags & AV_FRAME_FLAG_INTERLACED);
+            if (dst->hw_frames_ctx && !keep) {
                 // Copy the GPU surface to system memory (NV12 / P010).
                 av_frame_unref(m_swFrame.get());
                 if (av_hwframe_transfer_data(m_swFrame.get(), dst, 0) < 0)
@@ -284,20 +322,16 @@ void VideoDecoder::remember(const AVFrame* f, TimeUs pts)
     // Keep the history sorted: frames decoded after a backwards seek are
     // earlier than what we hold, and the later ones are no longer needed.
     while (!m_history.empty() && m_history.back().first >= pts) {
-        m_historyBytes -= size_t(std::max(0, av_image_get_buffer_size(AVPixelFormat(m_history.back().second->format),
-                                                                      m_history.back().second->width,
-                                                                      m_history.back().second->height, 1)));
+        m_historyBytes -= historyBytes(m_history.back().second.get());
         m_history.pop_back();
     }
     ff::FramePtr clone(av_frame_clone(f)); // shares the decoded buffers, no copy
     if (!clone)
         return;
-    const int bytes = av_image_get_buffer_size(AVPixelFormat(f->format), f->width, f->height, 1);
-    m_historyBytes += size_t(std::max(0, bytes));
+    m_historyBytes += historyBytes(f);
     m_history.emplace_back(pts, std::move(clone));
     while (m_historyBytes > kMaxHistoryBytes && m_history.size() > 1) {
-        const AVFrame* old = m_history.front().second.get();
-        m_historyBytes -= size_t(std::max(0, av_image_get_buffer_size(AVPixelFormat(old->format), old->width, old->height, 1)));
+        m_historyBytes -= historyBytes(m_history.front().second.get());
         m_history.pop_front();
     }
 }

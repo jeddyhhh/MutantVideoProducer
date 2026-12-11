@@ -1540,6 +1540,10 @@ Plan buildPlan(const QString& id, const Params& p, const RenderContext& ctx, QSi
     auto it = registry().find(id);
     if (it == registry().end())
         return plan;
+    // Glitch only at Intensity 0: nothing to add, the picture as it is (the mesh kinds still drew it through their
+    // console-snapped grid, a slight warp on every frame where it was keyed off)
+    if (std::clamp(p.choice(S("look")), 0, 2) == LookGlitchOnly && p.num(S("amount")) <= 0.0)
+        return plan;
     const LookSpec& look = *it->second.look;
     const Spec& spec = *it->second.spec;
     initPlan(plan, look.w + 2 * look.bx, look.h + 2 * look.by, look.bx, look.by, look.w, look.h, look.tile, layer);

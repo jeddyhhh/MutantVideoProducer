@@ -370,7 +370,7 @@ Removes the markers between two times (e.g. the beat markers once a montage is c
 
 ### detect_beats
 
-Finds the beat of the music on the timeline and puts a marker on every beat or bar. Returns the tempo.
+Finds the beat of the music on the timeline and puts a marker on every beat or bar. Returns the tempo. With Analyse the Drums Alone on (Options > Preferences; also for hits find and tempo_map from_music) it listens to each song's drums, separated first (minutes the first time, then cached): drums_alone in the answer is true, or says which events were heard as they are.
 
 | Argument | Type | What it is |
 |---|---|---|
@@ -921,29 +921,30 @@ The Live output as it is now (with effects and overlays), as an image.
 
 ### follow_audio
 
-Makes a number setting of an effect follow the music (keyframes replacing any there, over the event for event effects, else the whole timeline): level/bass/mids/highs follow how loud that part is; kick/snare/hats punch it to loud on each hit and fall back to quiet (finds the hits first if not found yet). One undo step.
+Makes a number setting of an effect follow the music (keyframes replacing any there, over the event for event effects, else the whole timeline): level/bass/mids/highs follow how loud that part is; kick/snare/hats/crash/drop punch it to loud on each hit and fall back to quiet (finds the hits first if not found yet). One undo step.
 
 | Argument | Type | What it is |
 |---|---|---|
 | `by_strength` | boolean | Hits: harder hits go further (default true) |
 | `effect_id` (required) | integer | The effect (get_project) |
 | `fall` | number | Hits: seconds to fall back after each hit (default 0.25; never past the next hit) |
-| `listen` (required) | `level` / `bass` / `mids` / `highs` / `kick` / `snare` / `hats` | What to follow |
+| `listen` (required) | `level` / `bass` / `mids` / `highs` / `kick` / `snare` / `hats` / `crash` / `drop` | What to follow |
 | `loud` (required) | number | The value when loudest / on a hit |
 | `param` (required) | string | The setting's id (list_effects), a number setting |
 | `quiet` | number | The value when quiet / between hits (default: its value now) |
 
 ### hits
 
-The music's hits (Tools > Find Hits): every kick, snare/clap and hi-hat on the timeline with how hard it hits (0-1). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. find: listen to the whole timeline (replaces any found before); get: the hits from..to as used (on_beat: moved onto the tempo map's 16ths or triplets where they're within 35 ms); clear: forget them.
+The music's hits (Tools > Find Hits): every kick, snare/clap, hi-hat and crash on the timeline with how hard it hits (0-1), and the drops (the music coming back in big: cut there). They show on the ruler, events snap to the kicks and snares, and follow_audio can punch a setting on them. find: listen to the whole timeline (replaces any found before; the swing is found against an active tempo map); get: the hits from..to as used (on_beat: moved onto the tempo map's 16ths, swung by swing, or triplets where they're within 35 ms); clear: forget them.
 
 | Argument | Type | What it is |
 |---|---|---|
 | `action` (required) | `find` / `get` / `clear` | What |
-| `band` | `kick` / `snare` / `hats` | get: one band (default: all three) |
+| `band` | `kick` / `snare` / `hats` / `crash` / `drop` | get: one band (default: all) |
 | `from` | number | get: seconds (default 0) |
 | `min_strength` | number | get: only hits at least this hard, 0-1 (default 0) |
 | `on_beat` | boolean | find/get: put the hits on the tempo map's grid (Hits on the Beat; default: on, kept as set) |
+| `sensitivity` | object | find: how readily each band's hits are found, 0-1 by band id, e.g. {"hats": 0.7, "drop": 0.3} (default 0.5 each: higher finds quieter ones, and more false ones) |
 | `to` | number | get: seconds (default: the end) |
 
 ### tempo_map
@@ -958,5 +959,6 @@ The edit's tempo map (Options > Grid > Tempo Map): a pulse in BPM that can chang
 | `bpm` | number | set: the starting tempo, 20-400 |
 | `enabled` | boolean | set: the tempo map switched on or off (kept either way) |
 | `follow` | boolean | set: the events follow tempo changes, keeping their beats (they move, and their ends with them) |
+| `per_bar` | boolean | from_music: a point on every bar, following a live drummer's drift (default: Options > Preferences > Music analysis's setting, as a rule off). The answer's other_bpm is the tempo heard the other way (half or double) |
 | `points` | list of values | set: every point, [{time (seconds), bpm, ramp (to the next point), bar (a downbeat: bars count again from it)}] |
 | `start` | number | set: where bar 1 begins, seconds (default 0) |
