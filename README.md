@@ -68,13 +68,13 @@ A transition set **On the beat** steps on each beat instead of sliding. See [PiP
 
 ### Titles and animation
 
-![The animation Director: a scene written as a script, played on the stage, its beats on a board](docs/screenshots/readme/animation.png)
+![The animation editor in Expert mode: a title and a lower third over a 3D layer of a van on a sea bridge at sunset, its layers listed](docs/screenshots/readme/animation.png)
 
 Titles, lower thirds, kinetic captions, charts and whole **animation scenes**. In the **Director** you write the scene
 like a screenplay (`SET: Mission control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`), and MVP
 builds it. It adds characters, sets and props from the library, their moves and faces, voices with lip sync, and a
-camera that cuts to whoever is talking. The **Expert** mode has every layer and keyframe. See
-[Animation Scenes](docs/animation-scenes.md).
+camera that cuts to whoever is talking. The **Expert** mode has every layer and keyframe, and puts titles, shapes
+and pictures over **3D layers** (above, a title over the sea bridge). See [Animation Scenes](docs/animation-scenes.md).
 
 ### Sound
 
