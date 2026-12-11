@@ -37,8 +37,13 @@ every move landing on the beat. Most pictures below come from the same project.<
 A multitrack timeline for everything from the rough cut to the last frame-accurate trim.
 
 - **A tempo map**: bars and beats on the ruler, a beat grid that snapping follows, and a tempo lane where the tempo
-  can change or ramp. **Tempo From the Music** finds it for you and fits it to the song's own hits. With **Events
-  Follow Tempo Changes** on, a tempo change keeps every event, marker and keyframe on its beat.
+  can change or ramp. **Tempo From the Music** listens to the whole song, keeps its octave, puts bar 1 on the 1 and
+  lands within a few milliseconds of the drums. **Double the Tempo** and **Halve the Tempo** switch octaves, and
+  **Follows a Live Drummer** puts a point on every bar. With **Events Follow Tempo Changes** on, a tempo change keeps
+  every event, marker and keyframe on its beat.
+- **Find Hits**: the kicks, snares, hi-hats, crashes and drops, timed to a few milliseconds, with a sensitivity slider
+  for each and the swing found. Effects can **Follow Audio** on them. **Analyse the Drums Alone** separates the drums
+  first for a busy mix.
 - **Cut fast**: trim, split, slip, slide, roll and ripple, with groups, markers, regions and chapters. Everything
   can be undone, and autosave recovers your work after a crash.
 - **Cut smart**: **Edit by Transcript** (delete the words and the video follows), **Remove Silences**, split at scene
@@ -51,7 +56,7 @@ A multitrack timeline for everything from the rough cut to the last frame-accura
 
 ![The PiP list and an event's Swap move with its Slot, Already gone and Leave settings](docs/screenshots/readme/pip.png)
 
-The **PiP** list has 32 picture-in-picture moves: polaroids piling up, a triptych, panels swinging open, a box
+The **PiP** list has 87 picture-in-picture moves, 30 of them in 3D: polaroids piling up, a triptych, panels swinging open, a box
 turning a face on every beat, a card flipping, a shatter, a wrecking ball, a slot machine and more. They count in
 beats from the tempo map, so every turn, flip, swap and arrival **lands on the beat** and speeds up when the song
 does. Events on tracks above one another share a layout by **Slot**. **Already gone** carries a move on across a
@@ -102,7 +107,7 @@ rotoscoping keep an effect where you want it. The waveform, vectorscope, histogr
 levels.
 
 - **Grade and fix**: curves, wheels, LUTs, colour match, keying, **AI Remove Background**, blur, sharpen,
-  stabilisation and 27 transitions.
+  stabilisation and 82 transitions, 30 of them in 3D.
 - **Analogue and retro**: VHS, CRT, film, dithering, palettes and libretro screen shaders.
 - **Glitch and psychedelic**: pixel sorting, datamosh, feedback, kaleidoscopes, melts and warps.
 - **Broken VGS**: over 120 ways for 34 games consoles and computers to fail on screen.
@@ -120,6 +125,33 @@ timeline and on the Live pads. It all runs on the graphics card. See [Effect Bui
 
 ---
 
+## 3D, the PS1 and N64 way
+
+![Six 3D scenes made in MVP: a city of bars pumping to the bass, a tunnel, a volcano graveyard, a club, a sea bridge at sunset and a beach](docs/screenshots/readme/3d-worlds.jpg)
+
+<p align="center"><sub>Frames from 3D music videos made in MVP: nothing filmed, every object moving to the song.</sub></p>
+
+A **3D layer** in an animation draws whole worlds the way the old consoles did: wobbly PS1 polygons or smooth N64
+filtering, at their low resolutions, on the graphics card. Build them from cubes, spheres, cones and planes, or bring
+in **models** (`.obj`, glTF and `.glb`, animated). 24 animals, 10 cars and 82 kit pieces from Kenney (CC0) are
+included.
+
+- **Lamps, shadows and mirrors**: up to 8 point and spot lights, cast and blob shadows, a mirror floor, chrome.
+- **Sky and weather**: gradients, sun, moon and stars, fog, rain, storms, snow, ash, leaves and sand, on 16 biomes
+  and 19 ready-made environments.
+- **Moves to the music**: any setting can follow the beat, the bass or the hits (♪), and the camera can chase an
+  object round the world.
+- **Corrupted models**: holes and spikes torn in the models, the same on every frame.
+- **3D everywhere**: 50 **3D video effects** (Video FX > 3D), 30 3D PiP moves and 30 3D transitions use the same
+  renderer.
+
+![The Edit 3D editor: a club scene, its objects listed, move handles on the floor and the object's settings](docs/screenshots/readme/edit-3d.png)
+
+**Edit 3D** (double-click a 3D layer) is a 3D view of the scene: pick objects, drag them with move, turn and size
+handles, look round, and **Record keyframes** as you go. See [3D in Animation Scenes](docs/animation-scenes.md#3d-ps1-and-n64-style).
+
+---
+
 ## Live
 
 ![The Live tab: the demo clip through the pads, with the pad sequencer playing](docs/screenshots/readme/live.jpg)
@@ -129,7 +161,7 @@ timeline and on the Live pads. It all runs on the graphics card. See [Effect Bui
 - **16 effect pads** on the keyboard or MIDI, with crossfades, momentary pads, launch on the beat, pad sets, scenes
   and setlists.
 - **A pad sequencer**: a looping piano roll that plays the pads in time with a tapped tempo, the music's beats,
-  MIDI clock or **Ableton Link**. OSC and MIDI controllers work too.
+  MIDI clock, **Ableton Link** or the Editor timeline's tempo map. OSC and MIDI controllers work too.
 - **Sources**: cameras, capture cards, screens, windows and video files, a five-input **switcher**, and four
   **layers** for picture-in-picture, text and graphics.
 - **Out**: record with a replay buffer, **Go Live** to Twitch, YouTube or any RTMP server, go full screen on another
@@ -145,8 +177,9 @@ See [Live](docs/live.md).
 
 **Deliver** checks the finished edit for missing media, loudness, chapters, captions and length limits. It renders
 every version you need in one go and writes the publish pack: title, description with chapters, tags, thumbnail and
-captions. **Render As** has templates for YouTube, social video, editing formats, GIFs, image sequences and audio,
-with GPU encoding and smart rendering. See [Deliver](docs/deliver.md) and [Rendering](docs/rendering.md).
+captions. **Add Output** has templates for YouTube, social video, editing formats, GIFs, image sequences and audio;
+**⚙** on an output changes its size, quality or range, and a rendered one plays or shows in its folder from the list.
+YouTube chapters too short for YouTube join the one before. Renders use GPU encoding and smart rendering. See [Deliver](docs/deliver.md) and [Rendering](docs/rendering.md).
 
 ---
 
@@ -186,7 +219,8 @@ Sixteen themes, from **Synthwave Sunset**, **Neon Grid** and **Night City** to t
 **Amber Monitor**, **DOS Blue** and **Teletext**, and the old desktops of **Ninety-Five**, **Luna**, **Platinum**,
 **Workbench**, **Workstation** and **Tracker**. You also get a text size of your choice, panel layouts for editing,
 colour, sound and animation, your own keyboard shortcuts, and profiles with their own home folders. The preview,
-effects, Live and renders run on the graphics card, with a CPU fallback. See [Options](docs/options.md) and
+effects, 3D, Live and renders run on the graphics card, with a CPU fallback: video decoded by the GPU goes straight to
+the preview and exports, proxies use the GPU's encoder, and Stabilize and Motion Track read and match on the GPU. See [Options](docs/options.md) and
 [GPU acceleration](docs/gpu-acceleration.md).
 
 ---
@@ -225,4 +259,5 @@ Third-party components and their licences are listed in the [build guide](docs/d
 The pictures on this page use frames from the Blender Foundation's open movies *Sprite Fright*, *Spring*, *Wing It!*,
 *Big Buck Bunny*, *Cosmos Laundromat* and *Charge* ([CC BY](https://creativecommons.org/licenses/by/4.0/),
 [studio.blender.org](https://studio.blender.org/)). The demo's music is *Pixel Peeker Polka (faster)* by Kevin MacLeod
-([incompetech.com](https://incompetech.com/), CC BY 4.0).
+([incompetech.com](https://incompetech.com/), CC BY 4.0). The 3D pictures use Kenney's models ([kenney.nl](https://kenney.nl/), CC0),
+which come with MVP.
