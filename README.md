@@ -68,13 +68,18 @@ A transition set **On the beat** steps on each beat instead of sliding. See [PiP
 
 ### Titles and animation
 
-![The animation editor in Expert mode: a title and a lower third over a 3D layer of a van on a sea bridge at sunset, its layers listed](docs/screenshots/readme/animation.png)
+![The animation editor: a title and a lower third over a 3D layer of a van on a sea bridge at sunset, its layers listed](docs/screenshots/readme/animation.png)
 
-Titles, lower thirds, kinetic captions, charts and whole **animation scenes**. In the **Director** (turn it on in Preferences) you write
-the scene like a screenplay (`SET: Mission control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`), and MVP
-builds it. It adds characters, sets and props from the library, their moves and faces, voices with lip sync, and a
-camera that cuts to whoever is talking. The **Expert** mode has every layer and keyframe, and puts titles, shapes
-and pictures over **3D layers** (above, a title over the sea bridge). See [Animation Scenes](docs/animation-scenes.md).
+Titles, lower thirds, kinetic captions, charts and whole **animation scenes**, built from layers with keyframes:
+
+- **Text, shapes, paths and pictures**, with masks, morphing and moving along a path.
+- **Characters** from a library (kids, a teacher, a bear...) with ready-made moves (hop, wave, walk, nod) and
+  **lip sync** to their voices.
+- **Sets and props**, video inside a scene, and an effect on any one layer.
+- **Bound to the sound**: any setting can follow a voice, the beat or the bass.
+- **3D layers** under the titles and shapes (above, a title over the sea bridge).
+
+See [Animation Scenes](docs/animation-scenes.md).
 
 ### Sound
 
