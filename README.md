@@ -133,12 +133,15 @@ timeline and on the Live pads. It all runs on the graphics card. See [Effect Bui
 
 A **3D layer** in an animation draws whole worlds the way the old consoles did: wobbly PS1 polygons or smooth N64
 filtering, at their low resolutions, on the graphics card. Build them from cubes, spheres, cones and planes, or bring
-in **models** (`.obj`, glTF and `.glb`, animated). 24 animals, 10 cars and 82 kit pieces from Kenney (CC0) are
-included.
+in **models** (`.obj`, glTF and `.glb`, animated). 20 people, 24 animals, 10 cars and 82 kit pieces from Kenney (CC0)
+are included.
+
+- **Shots like a film**: pick environments and models from pictures, set the lens in mm, frame Close, Medium or Wide,
+  put the camera over a shoulder, and line a shot up with a reference picture.
 
 - **Lamps, shadows and mirrors**: up to 8 point and spot lights, cast and blob shadows, a mirror floor, chrome.
 - **Sky and weather**: gradients, sun, moon and stars, fog, rain, storms, snow, ash, leaves and sand, on 16 biomes
-  and 19 ready-made environments.
+  and 61 ready-made environments.
 - **Moves to the music**: any setting can follow the beat, the bass or the hits (♪), and the camera can chase an
   object round the world.
 - **Corrupted models**: holes and spikes torn in the models, the same on every frame.
@@ -207,7 +210,8 @@ open and write only the files you pick, and can't go online. See [Plugins](docs/
 
 **AI Control** (Options > Allow AI Control) lets an AI assistant on your computer drive MVP: cut, add effects, build
 node effects, write and voice dialogue, caption, mix and render. You see every step on screen, and each one can be
-undone. See [AI Control](docs/ai-control.md).
+undone. See [AI Control](docs/ai-control.md); the assistant starts from the
+[quick start for AI assistants](docs/ai-quickstart.md).
 
 ---
 
