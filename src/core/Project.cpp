@@ -1,6 +1,7 @@
 #include "core/Project.h"
 #include "core/Generators.h"
 #include "core/Graphics.h"
+#include "core/MotionGraphics.h"
 #include "core/ProjectCollection.h"
 #include "core/ProjectFormat.h"
 
@@ -1007,6 +1008,8 @@ Clip clipFromJson(const QJsonObject& o)
         c.generator = {}; // settings without a type are never saved
     if (c.generator.type == QLatin1String("graphics_overlay") && c.generator.data.value(QStringLiteral("version")).toInt() == 2)
         c.generator.type = QStringLiteral("animation"); // (animated scenes from before Animation was its own clip type)
+    if (c.generator.type == QLatin1String("animation"))
+        c.generator.data = motion::tidyKeys(c.generator.data); // (keys out of order or twice at a time: put right, not refused)
     // A preset's id (list_effects gives them: plasma_neon, hyperspace...) written as the type, by hand or a script: it
     // drew nothing. Now the preset's generator with its settings, under what the file sets.
     if (!c.generator.isEmpty() && !findGenerator(c.generator.type))

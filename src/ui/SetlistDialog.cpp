@@ -26,8 +26,8 @@ SetlistDialog::SetlistDialog(const std::vector<LiveSong>& songs, const std::func
     setWindowTitle(tr("Setlist"));
     resize(860, 420);
     auto* layout = new QVBoxLayout(this);
-    auto* help = new QLabel(tr("The songs of a set, in order. Recalling one (the setlist arrows, Page Down / Page Up, MIDI) loads its\n"
-                               "pad set, sets its tempo (locked, or listened for from there; 0 = find it by listening) and recalls its scene."));
+    auto* help = new QLabel(tr("The songs of a set, in order. Recalling one (setlist arrows, Page Up / Down, MIDI) loads its pad "
+                               "set, tempo (0 = listen for it) and scene."));
     theme::style(help, QStringLiteral("color: @dim;"));
     layout->addWidget(help);
     m_table = new QTableWidget(0, kColumns);

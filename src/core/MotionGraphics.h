@@ -16,8 +16,12 @@ QJsonValue evaluate(const QJsonValue &value, double time,
                     const QJsonObject &scene = {});
 double ease(double progress, const QJsonValue &curve);
 QString validate(const QJsonObject &scene);
+// The scene with every keyframe list in time order, a time given twice keeping its last key (as refused otherwise).
+QJsonObject tidyKeys(const QJsonObject &scene);
 // A 3D object's picture (its texture file or its video at event time `time`), small; none if it has neither.
 QImage texture3d(const QJsonObject &object, double time);
+// A video file's picture `seconds` in, at most `want` (the 3D editor's reference); none if it can't be read.
+QImage videoPicture(const QString &file, double seconds, QSize want);
 bool animating(const QJsonValue &value);
 void render(QImage &image, const QJsonObject &scene, double time);
 void paint(QPainter &painter, QSizeF size, const QJsonObject &scene, double time);

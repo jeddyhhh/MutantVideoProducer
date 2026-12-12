@@ -12,6 +12,8 @@
 #include <QGlyphRun>
 #include <QImageReader>
 #include <QDateTime>
+#include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
@@ -153,6 +155,39 @@ double audioLevel(const QJsonObject &binding, const QJsonObject &scene,
       std::clamp(int(ahead / duration * left.size()), 0, int(left.size()) - 1);
   return std::clamp(std::max(peak, left[i].toDouble() * .5), 0., 1.);
 }
+static QJsonValue tidy(const QJsonValue &v, int depth) {
+  if (depth > 24)
+    return v;
+  if (v.isArray()) {
+    QJsonArray out;
+    for (auto x : v.toArray())
+      out.append(tidy(x, depth + 1));
+    return out;
+  }
+  if (!v.isObject())
+    return v;
+  QJsonObject o = v.toObject();
+  for (auto it = o.begin(); it != o.end(); ++it)
+    if (it.key() != "keyframes")
+      it.value() = tidy(it.value(), depth + 1);
+  if (o.value("keyframes"_L1).isArray()) { // (value(): operator[] would add a null "keyframes" to every object)
+    std::vector<QJsonArray> keys;
+    bool numbered = true;
+    for (auto k : o.value("keyframes"_L1).toArray()) {
+      keys.push_back(tidy(k, depth + 1).toArray());
+      numbered = numbered && !keys.back().isEmpty() && keys.back()[0].isDouble();
+    }
+    if (numbered) { // (else it's refused as it is)
+      std::stable_sort(keys.begin(), keys.end(), [](const QJsonArray &a, const QJsonArray &b) { return a[0].toDouble() < b[0].toDouble(); });
+      QJsonArray out;
+      for (size_t i = 0; i < keys.size(); ++i)
+        if (i + 1 == keys.size() || keys[i + 1][0].toDouble() != keys[i][0].toDouble())
+          out.append(keys[i]);
+      o["keyframes"_L1] = out;
+    }
+  }
+  return o;
+}
 QString checkValue(const QJsonValue &v, int depth = 0) {
   if (depth > 24)
     return "Animation data is nested too deeply.";
@@ -191,7 +226,7 @@ QString checkValue(const QJsonValue &v, int depth = 0) {
           auto e = a[2];
           const QStringList names = {"linear",   "hold",        "ease_in",
                                      "ease_out", "ease_in_out", "smooth",
-                                     "bounce",   "elastic"};
+                                     "bounce",   "elastic",     "spline"};
           if (e.isString() && !names.contains(e.toString()))
             return "Unknown easing curve.";
           if (e.isArray()) {
@@ -265,6 +300,7 @@ QString checkCommands(const QJsonValue &v) {
   return {};
 }
 } // namespace
+QJsonObject tidyKeys(const QJsonObject &scene) { return tidy(scene, 0).toObject(); }
 double ease(double x, const QJsonValue &curve) {
   x = std::clamp(x, 0., 1.);
   if (curve.isArray()) {
@@ -365,6 +401,28 @@ QJsonValue evaluate(const QJsonValue &v, double time,
         return first[1];
       for (int i = 1; i < ks.size(); ++i) {
         auto a = ks[i - 1].toArray(), b = ks[i].toArray();
+        const QJsonValue curve = a.size() > 2 ? a[2] : o["easing"_L1];
+        if (time <= b[0].toDouble() && curve.toString() == "spline" &&
+            a[1].isDouble() && b[1].isDouble()) {
+          // Through the keys without stopping at them: each key's speed is
+          // its neighbours' slope (still at the first and last key).
+          const double t0 = a[0].toDouble(), t1 = b[0].toDouble(),
+                       h = std::max(1e-8, t1 - t0), u = (time - t0) / h;
+          auto slope = [&](int k) {
+            if (k <= 0 || k >= ks.size() - 1)
+              return 0.0;
+            auto p = ks[k - 1].toArray(), n = ks[k + 1].toArray();
+            if (!p[1].isDouble() || !n[1].isDouble())
+              return 0.0;
+            return (n[1].toDouble() - p[1].toDouble()) /
+                   std::max(1e-8, n[0].toDouble() - p[0].toDouble());
+          };
+          const double u2 = u * u, u3 = u2 * u;
+          return a[1].toDouble() * (2 * u3 - 3 * u2 + 1) +
+                 slope(i - 1) * h * (u3 - 2 * u2 + u) +
+                 b[1].toDouble() * (-2 * u3 + 3 * u2) +
+                 slope(i) * h * (u3 - u2);
+        }
         if (time <= b[0].toDouble())
           return interpolate(
               a[1], b[1],
@@ -2207,15 +2265,20 @@ public:
   }
 };
 } // namespace
+QImage videoPicture(const QString &file, double seconds, QSize want) { return videoFrame(file, seconds, false, want); }
 QImage texture3d(const QJsonObject &object, double time) {
   const QSize small(retro3d::kTexturePs1, retro3d::kTexturePs1);
   if (object.contains("video"))
     return videoFrame(object["video"_L1].toString(), object["video_in"_L1].toDouble() + time * object["speed"_L1].toDouble(1),
                       object["loop"_L1].toBool(true), small);
   // (most objects have no picture: no reader then. Asking an empty one its size tries every image format, each frame)
-  const QString file = object["texture"_L1].toString();
+  QString file = object["texture"_L1].toString();
   if (file.isEmpty())
     return {};
+  // (a relative path not found from here: one next to the program, like the presets' textures, models/3d/...)
+  if (QFileInfo(file).isRelative() && !QFileInfo(file).isFile())
+    if (const QString beside = QDir(QCoreApplication::applicationDirPath()).filePath(file); QFileInfo(beside).isFile())
+      file = beside;
   // Read once, not on every frame (kept while the file is unchanged).
   // ponytail: global lock and a cache cleared at 32 files; per-file entries with LRU if scenes use more.
   struct Entry {
@@ -2611,7 +2674,7 @@ QJsonObject capabilities() {
                   "instance", "repeater", "particles", "chart", "noise", "flash", "scene3d"}},
       {"easing",
        QJsonArray{"linear", "hold", "ease_in", "ease_out", "ease_in_out",
-                  "smooth", "bounce", "elastic", "[x1,y1,x2,y2]"}},
+                  "smooth", "spline", "bounce", "elastic", "[x1,y1,x2,y2]"}},
       {"features",
        QJsonArray{"parenting", "nested groups", "curved paths",
                   "path following + orientation", "path morphing",

@@ -357,8 +357,7 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
     m_removeTransition->setToolTip(tr("No transition here: the event starts / ends with a hard cut. "
                                       "Where it overlaps its neighbour, the earlier event is cut where this one starts."));
     m_transitionBeats = new QCheckBox(tr("On the beat"));
-    m_transitionBeats->setToolTip(tr("Moves in steps, one on each beat of the tempo map (Timeline > Tempo) inside it, instead of smoothly.\n"
-                                     "Snap its fade or overlap to the beat grid to start and end on beats too."));
+    m_transitionBeats->setToolTip(tr("Changes in steps on each beat of the tempo map instead of smoothly."));
     {
         auto* row = new QHBoxLayout;
         row->addWidget(m_transitionType, 1);
@@ -408,9 +407,8 @@ EffectEditor::EffectEditor(Project* project, std::function<TimeUs()> cursor, QWi
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     params->addWidget(m_scroll, 1);
-    auto* hint = new QLabel(tr("◆ adds/removes a keyframe at the cursor (right-click for the curve); "
-                               "◀ ▶ jump between keyframes. Once a parameter has keyframes, changing it "
-                               "sets a keyframe at the cursor. On the preview: drag to move, scroll to resize."));
+    auto* hint = new QLabel(tr("◆ adds/removes a keyframe (right-click: curve); ◀ ▶ jump between keys. On the preview: drag to "
+                               "move, scroll to resize."));
     hint->setWordWrap(true);
     theme::style(hint, QStringLiteral("color: @faint; font-size: 8pt;"));
     params->addWidget(hint);
@@ -818,9 +816,7 @@ void EffectEditor::rebuildParams()
             desc = def->description;
         if (const Clip* c = m_project->timeline().findClip(m_target.id)) {
             const TimeUs fade = m_target.kind == FxTarget::Kind::TransitionIn ? c->fadeIn : c->fadeOut;
-            desc += tr("\nLength comes from the event's fade (%1) or its overlap with the neighbouring event; "
-                       "drag the fade handle on the timeline to change it. Remove Transition (or the \u00D7 on its label "
-                       "on the timeline) takes it away.").arg(formatDuration(fade));
+            desc += tr("\nLength comes from the event's fade or overlap (%1); drag the fade handle to change it.").arg(formatDuration(fade));
         }
     } else if (isPanCrop()) {
         desc = tr("Frames the event in the output: drag the rectangle to pan, drag a corner or scroll to zoom. "

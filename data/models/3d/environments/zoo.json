@@ -1,0 +1,9652 @@
+{
+ "version": 1,
+ "name": "Zoo",
+ "layer": {
+  "type": "scene3d",
+  "resolution": 360,
+  "style": "n64",
+  "sky": {
+   "top": "#6a9ae8",
+   "horizon": "#d0e0f0"
+  },
+  "light": {
+   "x": -0.4,
+   "y": -0.8,
+   "z": -0.4,
+   "color": "#ffffff",
+   "ambient": 0.6
+  },
+  "objects": [
+   {
+    "id": "L0",
+    "shape": "light",
+    "kind": "point",
+    "x": 0.0,
+    "y": 5,
+    "z": 8.0,
+    "color": "#ff2a6d",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L1",
+    "shape": "light",
+    "kind": "point",
+    "x": 5.6569,
+    "y": 5,
+    "z": 5.6569,
+    "color": "#ff8a2a",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L2",
+    "shape": "light",
+    "kind": "point",
+    "x": 8.0,
+    "y": 5,
+    "z": 0.0,
+    "color": "#ffe02a",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L3",
+    "shape": "light",
+    "kind": "point",
+    "x": 5.6569,
+    "y": 5,
+    "z": -5.6569,
+    "color": "#7aff2a",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L4",
+    "shape": "light",
+    "kind": "point",
+    "x": 0.0,
+    "y": 5,
+    "z": -8.0,
+    "color": "#2affc8",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L5",
+    "shape": "light",
+    "kind": "point",
+    "x": -5.6569,
+    "y": 5,
+    "z": -5.6569,
+    "color": "#2ab4ff",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L6",
+    "shape": "light",
+    "kind": "point",
+    "x": -8.0,
+    "y": 5,
+    "z": -0.0,
+    "color": "#7a2aff",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "L7",
+    "shape": "light",
+    "kind": "point",
+    "x": -5.6569,
+    "y": 5,
+    "z": 5.6569,
+    "color": "#ff2ad8",
+    "intensity": 1.2,
+    "range": 14
+   },
+   {
+    "id": "zr0",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "zr1",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "zr2",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "zr3",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "zr4",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "zr5",
+    "shape": "empty",
+    "ry": 0
+   },
+   {
+    "id": "a1",
+    "shape": "model",
+    "model": "models/3d/animals/bee.glb",
+    "scale": 0.76,
+    "x": 1.25,
+    "z": 3.38,
+    "ry": 110,
+    "y": 0.38,
+    "parent": "zr1"
+   },
+   {
+    "id": "a2",
+    "shape": "model",
+    "model": "models/3d/animals/bunny.glb",
+    "scale": 0.77,
+    "x": 4.96,
+    "z": 1.56,
+    "ry": -17,
+    "y": 0.385,
+    "parent": "zr2"
+   },
+   {
+    "id": "a4",
+    "shape": "model",
+    "model": "models/3d/animals/caterpillar.glb",
+    "scale": 0.72,
+    "x": -6.3,
+    "z": 5.56,
+    "ry": 221,
+    "y": 0.36,
+    "parent": "zr4"
+   },
+   {
+    "id": "a7",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.78,
+    "x": -0.85,
+    "z": -3.5,
+    "ry": 284,
+    "y": 0.2387,
+    "parent": "zr1"
+   },
+   {
+    "id": "a11",
+    "shape": "model",
+    "model": "models/3d/animals/fish.glb",
+    "scale": 0.7,
+    "x": -2.45,
+    "z": 9.7,
+    "ry": 436,
+    "y": 0.2926,
+    "parent": "zr5"
+   },
+   {
+    "id": "a22",
+    "shape": "model",
+    "model": "models/3d/animals/polar.glb",
+    "scale": 0.65,
+    "x": -8.35,
+    "z": -0.89,
+    "ry": 174,
+    "y": 0.3217,
+    "parent": "zr4"
+   },
+   {
+    "id": "a25",
+    "shape": "model",
+    "model": "models/3d/animals/bee.glb",
+    "scale": 0.91,
+    "x": 0.72,
+    "z": -3.53,
+    "ry": 259,
+    "y": 0.455,
+    "parent": "zr1"
+   },
+   {
+    "id": "a26",
+    "shape": "model",
+    "model": "models/3d/animals/bunny.glb",
+    "scale": 0.96,
+    "x": -5.14,
+    "z": 0.79,
+    "ry": 189,
+    "y": 0.48,
+    "parent": "zr2"
+   },
+   {
+    "id": "a28",
+    "shape": "model",
+    "model": "models/3d/animals/caterpillar.glb",
+    "scale": 0.72,
+    "x": 7.13,
+    "z": -4.44,
+    "ry": 32,
+    "y": 0.36,
+    "parent": "zr4"
+   },
+   {
+    "id": "a31",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.66,
+    "x": -3.6,
+    "z": 0.12,
+    "ry": 362,
+    "y": 0.202,
+    "parent": "zr1"
+   },
+   {
+    "id": "a35",
+    "shape": "model",
+    "model": "models/3d/animals/fish.glb",
+    "scale": 0.98,
+    "x": 6.86,
+    "z": 7.28,
+    "ry": 133,
+    "y": 0.4096,
+    "parent": "zr5"
+   },
+   {
+    "id": "a46",
+    "shape": "model",
+    "model": "models/3d/animals/polar.glb",
+    "scale": 0.88,
+    "x": -3.31,
+    "z": -7.72,
+    "ry": 113,
+    "y": 0.4356,
+    "parent": "zr4"
+   },
+   {
+    "id": "a49",
+    "shape": "model",
+    "model": "models/3d/animals/bee.glb",
+    "scale": 0.63,
+    "x": -2.97,
+    "z": -2.03,
+    "ry": 326,
+    "y": 0.315,
+    "parent": "zr1"
+   },
+   {
+    "id": "a50",
+    "shape": "model",
+    "model": "models/3d/animals/bunny.glb",
+    "scale": 0.89,
+    "x": -5.16,
+    "z": -0.67,
+    "ry": 173,
+    "y": 0.445,
+    "parent": "zr2"
+   },
+   {
+    "id": "a52",
+    "shape": "model",
+    "model": "models/3d/animals/caterpillar.glb",
+    "scale": 0.7,
+    "x": 7.98,
+    "z": 2.61,
+    "ry": -18,
+    "y": 0.35,
+    "parent": "zr4"
+   },
+   {
+    "id": "a55",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.62,
+    "x": 3.45,
+    "z": 1.03,
+    "ry": 163,
+    "y": 0.1897,
+    "parent": "zr1"
+   },
+   {
+    "id": "a59",
+    "shape": "model",
+    "model": "models/3d/animals/fish.glb",
+    "scale": 0.79,
+    "x": -2.17,
+    "z": -9.76,
+    "ry": 283,
+    "y": 0.3302,
+    "parent": "zr5"
+   },
+   {
+    "id": "a70",
+    "shape": "model",
+    "model": "models/3d/animals/polar.glb",
+    "scale": 0.72,
+    "x": 7.5,
+    "z": -3.79,
+    "ry": 27,
+    "y": 0.3564,
+    "parent": "zr4"
+   },
+   {
+    "id": "a73",
+    "shape": "model",
+    "model": "models/3d/animals/bee.glb",
+    "scale": 0.76,
+    "x": 0.12,
+    "z": 3.6,
+    "ry": 92,
+    "y": 0.38,
+    "parent": "zr1"
+   },
+   {
+    "id": "a74",
+    "shape": "model",
+    "model": "models/3d/animals/bunny.glb",
+    "scale": 0.75,
+    "x": 3.71,
+    "z": 3.65,
+    "ry": -45,
+    "y": 0.375,
+    "parent": "zr2"
+   },
+   {
+    "id": "a76",
+    "shape": "model",
+    "model": "models/3d/animals/caterpillar.glb",
+    "scale": 0.94,
+    "x": -6.82,
+    "z": 4.91,
+    "ry": 216,
+    "y": 0.47,
+    "parent": "zr4"
+   },
+   {
+    "id": "a79",
+    "shape": "model",
+    "model": "models/3d/animals/crab.glb",
+    "scale": 0.62,
+    "x": 1.66,
+    "z": -3.19,
+    "ry": 242,
+    "y": 0.1897,
+    "parent": "zr1"
+   },
+   {
+    "id": "a83",
+    "shape": "model",
+    "model": "models/3d/animals/fish.glb",
+    "scale": 0.8,
+    "x": 7.88,
+    "z": -6.16,
+    "ry": 218,
+    "y": 0.3344,
+    "parent": "zr5"
+   },
+   {
+    "id": "tile0",
+    "shape": "plane",
+    "segments": 32,
+    "x": 0,
+    "y": 0,
+    "z": -8.0,
+    "sx": 24,
+    "sz": 8,
+    "color": "#6aa84a",
+    "floor": true,
+    "texture": "checker",
+    "checks": 8,
+    "color2": "#5a9840"
+   },
+   {
+    "id": "tile1",
+    "shape": "plane",
+    "segments": 32,
+    "x": 0,
+    "y": 0,
+    "z": 0.0,
+    "sx": 24,
+    "sz": 8,
+    "color": "#6aa84a",
+    "floor": true,
+    "texture": "checker",
+    "checks": 8,
+    "color2": "#5a9840"
+   },
+   {
+    "id": "tile2",
+    "shape": "plane",
+    "segments": 24,
+    "x": 0,
+    "y": 0,
+    "z": 8.0,
+    "sx": 24,
+    "sz": 8,
+    "color": "#6aa84a",
+    "floor": true,
+    "texture": "checker",
+    "checks": 8,
+    "color2": "#5a9840"
+   },
+   {
+    "id": "sp0",
+    "shape": "sprite",
+    "x": -8.07,
+    "y": 3.12,
+    "z": 1.3,
+    "scale": 0.05,
+    "color": "#e6a9ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp1",
+    "shape": "sprite",
+    "x": -7.18,
+    "y": 6.34,
+    "z": 2.97,
+    "scale": 0.05,
+    "color": "#e0c0f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp2",
+    "shape": "sprite",
+    "x": -5.34,
+    "y": 3.59,
+    "z": 4.1,
+    "scale": 0.05,
+    "color": "#e0fbab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp3",
+    "shape": "sprite",
+    "x": -1.58,
+    "y": 5.66,
+    "z": -4.21,
+    "scale": 0.05,
+    "color": "#b1d5c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp4",
+    "shape": "sprite",
+    "x": -6.54,
+    "y": 2.32,
+    "z": 1.04,
+    "scale": 0.05,
+    "color": "#bcb1e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp5",
+    "shape": "sprite",
+    "x": -11.33,
+    "y": 2.25,
+    "z": -4.64,
+    "scale": 0.05,
+    "color": "#ebc6ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp6",
+    "shape": "sprite",
+    "x": -10.49,
+    "y": 8.45,
+    "z": -13.88,
+    "scale": 0.05,
+    "color": "#fde6bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp7",
+    "shape": "sprite",
+    "x": 8.25,
+    "y": 8.44,
+    "z": -12.2,
+    "scale": 0.05,
+    "color": "#b7dfef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp8",
+    "shape": "sprite",
+    "x": -2.34,
+    "y": 4.28,
+    "z": -4.3,
+    "scale": 0.05,
+    "color": "#b4e3fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp9",
+    "shape": "sprite",
+    "x": -7.39,
+    "y": 1.51,
+    "z": -9.84,
+    "scale": 0.05,
+    "color": "#d0fbd3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp10",
+    "shape": "sprite",
+    "x": -2.79,
+    "y": 3.1,
+    "z": 3.39,
+    "scale": 0.05,
+    "color": "#b0febb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp11",
+    "shape": "sprite",
+    "x": 4.62,
+    "y": 2.72,
+    "z": 5.56,
+    "scale": 0.05,
+    "color": "#f1dea6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp12",
+    "shape": "sprite",
+    "x": -7.37,
+    "y": 1.42,
+    "z": -9.14,
+    "scale": 0.05,
+    "color": "#aaf4cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp13",
+    "shape": "sprite",
+    "x": -2.18,
+    "y": 2.2,
+    "z": 4.65,
+    "scale": 0.05,
+    "color": "#b5a0e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp14",
+    "shape": "sprite",
+    "x": 2.24,
+    "y": 4.4,
+    "z": -8.0,
+    "scale": 0.05,
+    "color": "#d4aede",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp15",
+    "shape": "sprite",
+    "x": 5.11,
+    "y": 8.11,
+    "z": 0.08,
+    "scale": 0.05,
+    "color": "#ceb3f6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp16",
+    "shape": "sprite",
+    "x": -4.3,
+    "y": 4.77,
+    "z": -3.3,
+    "scale": 0.05,
+    "color": "#b4d8b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp17",
+    "shape": "sprite",
+    "x": -2.26,
+    "y": 7.99,
+    "z": -2.19,
+    "scale": 0.05,
+    "color": "#d1a3b4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp18",
+    "shape": "sprite",
+    "x": 11.39,
+    "y": 4.27,
+    "z": -5.23,
+    "scale": 0.05,
+    "color": "#deb8e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp19",
+    "shape": "sprite",
+    "x": -0.75,
+    "y": 0.82,
+    "z": -9.11,
+    "scale": 0.05,
+    "color": "#def5a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp20",
+    "shape": "sprite",
+    "x": 6.34,
+    "y": 8.81,
+    "z": 0.65,
+    "scale": 0.05,
+    "color": "#b6a0a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp21",
+    "shape": "sprite",
+    "x": -9.59,
+    "y": 2.38,
+    "z": 1.15,
+    "scale": 0.05,
+    "color": "#d9f3b4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp22",
+    "shape": "sprite",
+    "x": -0.15,
+    "y": 6.22,
+    "z": -6.96,
+    "scale": 0.05,
+    "color": "#aca7cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp23",
+    "shape": "sprite",
+    "x": 6.53,
+    "y": 7.33,
+    "z": -6.33,
+    "scale": 0.05,
+    "color": "#d6dcf3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp24",
+    "shape": "sprite",
+    "x": 5.12,
+    "y": 7.07,
+    "z": -11.53,
+    "scale": 0.05,
+    "color": "#d8bacc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp25",
+    "shape": "sprite",
+    "x": -4.74,
+    "y": 8.22,
+    "z": 0.56,
+    "scale": 0.05,
+    "color": "#d4b0a9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp26",
+    "shape": "sprite",
+    "x": 2.39,
+    "y": 2.37,
+    "z": -9.7,
+    "scale": 0.05,
+    "color": "#d9ebc2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp27",
+    "shape": "sprite",
+    "x": -2.69,
+    "y": 2.63,
+    "z": -3.5,
+    "scale": 0.05,
+    "color": "#dea2a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp28",
+    "shape": "sprite",
+    "x": -6.2,
+    "y": 4.11,
+    "z": -6.02,
+    "scale": 0.05,
+    "color": "#e8bebb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp29",
+    "shape": "sprite",
+    "x": -8.46,
+    "y": 6.18,
+    "z": -6.72,
+    "scale": 0.05,
+    "color": "#e3a3fc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp30",
+    "shape": "sprite",
+    "x": -0.78,
+    "y": 7.29,
+    "z": -7.86,
+    "scale": 0.05,
+    "color": "#e8d7a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp31",
+    "shape": "sprite",
+    "x": 10.98,
+    "y": 4.34,
+    "z": -0.23,
+    "scale": 0.05,
+    "color": "#dba4f7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp32",
+    "shape": "sprite",
+    "x": -4.69,
+    "y": 0.39,
+    "z": -5.08,
+    "scale": 0.05,
+    "color": "#b1b6bc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp33",
+    "shape": "sprite",
+    "x": -3.09,
+    "y": 5.14,
+    "z": -2.91,
+    "scale": 0.05,
+    "color": "#b3acda",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp34",
+    "shape": "sprite",
+    "x": 7.7,
+    "y": 6.32,
+    "z": -11.27,
+    "scale": 0.05,
+    "color": "#aabfee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp35",
+    "shape": "sprite",
+    "x": 0.97,
+    "y": 3.2,
+    "z": 1.36,
+    "scale": 0.05,
+    "color": "#ecdfe5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp36",
+    "shape": "sprite",
+    "x": -1.62,
+    "y": 7.05,
+    "z": 2.03,
+    "scale": 0.05,
+    "color": "#cfbdd3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp37",
+    "shape": "sprite",
+    "x": -2.97,
+    "y": 8.25,
+    "z": -6.96,
+    "scale": 0.05,
+    "color": "#b7c4d4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp38",
+    "shape": "sprite",
+    "x": 2.62,
+    "y": 2.67,
+    "z": -12.56,
+    "scale": 0.05,
+    "color": "#cad8ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp39",
+    "shape": "sprite",
+    "x": -10.27,
+    "y": 3.81,
+    "z": 1.68,
+    "scale": 0.05,
+    "color": "#c2b6ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp40",
+    "shape": "sprite",
+    "x": 3.21,
+    "y": 7.4,
+    "z": -10.33,
+    "scale": 0.05,
+    "color": "#b5c2b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp41",
+    "shape": "sprite",
+    "x": 9.16,
+    "y": 1.15,
+    "z": -2.99,
+    "scale": 0.05,
+    "color": "#c2acd2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp42",
+    "shape": "sprite",
+    "x": 8.61,
+    "y": 1.92,
+    "z": -4.82,
+    "scale": 0.05,
+    "color": "#fceab7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp43",
+    "shape": "sprite",
+    "x": -11.93,
+    "y": 3.69,
+    "z": -11.2,
+    "scale": 0.05,
+    "color": "#efa8c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp44",
+    "shape": "sprite",
+    "x": 1.98,
+    "y": 8.93,
+    "z": -8.25,
+    "scale": 0.05,
+    "color": "#b5d0a1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp45",
+    "shape": "sprite",
+    "x": -5.17,
+    "y": 6.73,
+    "z": -13.7,
+    "scale": 0.05,
+    "color": "#a5e7ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp46",
+    "shape": "sprite",
+    "x": -4.31,
+    "y": 0.94,
+    "z": -2.41,
+    "scale": 0.05,
+    "color": "#e3eaad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp47",
+    "shape": "sprite",
+    "x": 9.1,
+    "y": 0.89,
+    "z": -8.82,
+    "scale": 0.05,
+    "color": "#d3acbc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp48",
+    "shape": "sprite",
+    "x": -4.34,
+    "y": 1.86,
+    "z": 1.39,
+    "scale": 0.05,
+    "color": "#b4dbb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp49",
+    "shape": "sprite",
+    "x": -2.44,
+    "y": 1.62,
+    "z": -5.2,
+    "scale": 0.05,
+    "color": "#a8a5a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp50",
+    "shape": "sprite",
+    "x": -3.92,
+    "y": 2.52,
+    "z": 0.69,
+    "scale": 0.05,
+    "color": "#f3a3c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp51",
+    "shape": "sprite",
+    "x": 5.14,
+    "y": 2.11,
+    "z": -6.4,
+    "scale": 0.05,
+    "color": "#acbceb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp52",
+    "shape": "sprite",
+    "x": -8.25,
+    "y": 4.07,
+    "z": 4.29,
+    "scale": 0.05,
+    "color": "#f2fcf9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp53",
+    "shape": "sprite",
+    "x": 7.5,
+    "y": 6.84,
+    "z": 1.55,
+    "scale": 0.05,
+    "color": "#f3b2f3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp54",
+    "shape": "sprite",
+    "x": 2.0,
+    "y": 1.33,
+    "z": 3.85,
+    "scale": 0.05,
+    "color": "#f0b1bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp55",
+    "shape": "sprite",
+    "x": -3.17,
+    "y": 7.51,
+    "z": 5.56,
+    "scale": 0.05,
+    "color": "#a0ace6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp56",
+    "shape": "sprite",
+    "x": -2.76,
+    "y": 8.97,
+    "z": -3.34,
+    "scale": 0.05,
+    "color": "#c7faa4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp57",
+    "shape": "sprite",
+    "x": -4.32,
+    "y": 5.89,
+    "z": -12.68,
+    "scale": 0.05,
+    "color": "#fdddab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp58",
+    "shape": "sprite",
+    "x": -11.06,
+    "y": 7.03,
+    "z": -9.29,
+    "scale": 0.05,
+    "color": "#eca2b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp59",
+    "shape": "sprite",
+    "x": -1.24,
+    "y": 4.1,
+    "z": 3.8,
+    "scale": 0.05,
+    "color": "#f0c8ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp60",
+    "shape": "sprite",
+    "x": 9.79,
+    "y": 7.37,
+    "z": -5.08,
+    "scale": 0.05,
+    "color": "#b1fbba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp61",
+    "shape": "sprite",
+    "x": 7.77,
+    "y": 3.8,
+    "z": -3.14,
+    "scale": 0.05,
+    "color": "#b6c1f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp62",
+    "shape": "sprite",
+    "x": -10.19,
+    "y": 8.81,
+    "z": -3.56,
+    "scale": 0.05,
+    "color": "#a4bbd1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp63",
+    "shape": "sprite",
+    "x": 3.58,
+    "y": 6.97,
+    "z": -13.35,
+    "scale": 0.05,
+    "color": "#d8d4ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp64",
+    "shape": "sprite",
+    "x": -8.51,
+    "y": 0.47,
+    "z": -13.91,
+    "scale": 0.05,
+    "color": "#f3d0cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp65",
+    "shape": "sprite",
+    "x": -8.35,
+    "y": 8.6,
+    "z": -4.36,
+    "scale": 0.05,
+    "color": "#a3c1c1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp66",
+    "shape": "sprite",
+    "x": 9.97,
+    "y": 8.37,
+    "z": -3.85,
+    "scale": 0.05,
+    "color": "#eae9a1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp67",
+    "shape": "sprite",
+    "x": -0.77,
+    "y": 3.14,
+    "z": 5.84,
+    "scale": 0.05,
+    "color": "#bdf7df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp68",
+    "shape": "sprite",
+    "x": -3.82,
+    "y": 3.82,
+    "z": -1.88,
+    "scale": 0.05,
+    "color": "#bdd9df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp69",
+    "shape": "sprite",
+    "x": -11.64,
+    "y": 7.44,
+    "z": -4.34,
+    "scale": 0.05,
+    "color": "#ccc9a7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp70",
+    "shape": "sprite",
+    "x": 0.12,
+    "y": 7.47,
+    "z": -8.98,
+    "scale": 0.05,
+    "color": "#f0f0ce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp71",
+    "shape": "sprite",
+    "x": 7.23,
+    "y": 4.93,
+    "z": 5.65,
+    "scale": 0.05,
+    "color": "#a0a6e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp72",
+    "shape": "sprite",
+    "x": 1.18,
+    "y": 7.28,
+    "z": 0.06,
+    "scale": 0.05,
+    "color": "#c3d0b7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp73",
+    "shape": "sprite",
+    "x": 7.01,
+    "y": 8.16,
+    "z": -7.21,
+    "scale": 0.05,
+    "color": "#add0ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp74",
+    "shape": "sprite",
+    "x": 4.0,
+    "y": 2.21,
+    "z": -9.07,
+    "scale": 0.05,
+    "color": "#bad5f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp75",
+    "shape": "sprite",
+    "x": -11.91,
+    "y": 7.74,
+    "z": -8.97,
+    "scale": 0.05,
+    "color": "#e9bbbd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp76",
+    "shape": "sprite",
+    "x": -5.38,
+    "y": 3.84,
+    "z": -2.94,
+    "scale": 0.05,
+    "color": "#fbf9c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp77",
+    "shape": "sprite",
+    "x": 1.8,
+    "y": 8.98,
+    "z": 1.42,
+    "scale": 0.05,
+    "color": "#faaec7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp78",
+    "shape": "sprite",
+    "x": -6.66,
+    "y": 1.39,
+    "z": -10.86,
+    "scale": 0.05,
+    "color": "#bbace9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp79",
+    "shape": "sprite",
+    "x": -7.02,
+    "y": 7.81,
+    "z": -0.08,
+    "scale": 0.05,
+    "color": "#c6b8f7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp80",
+    "shape": "sprite",
+    "x": -9.6,
+    "y": 7.57,
+    "z": 3.58,
+    "scale": 0.05,
+    "color": "#f5e4d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp81",
+    "shape": "sprite",
+    "x": 3.31,
+    "y": 5.11,
+    "z": -0.17,
+    "scale": 0.05,
+    "color": "#afeaba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp82",
+    "shape": "sprite",
+    "x": -1.36,
+    "y": 6.81,
+    "z": -8.27,
+    "scale": 0.05,
+    "color": "#adaea8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp83",
+    "shape": "sprite",
+    "x": -5.1,
+    "y": 7.87,
+    "z": 4.18,
+    "scale": 0.05,
+    "color": "#fcaae0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp84",
+    "shape": "sprite",
+    "x": -8.11,
+    "y": 4.14,
+    "z": -4.43,
+    "scale": 0.05,
+    "color": "#f7e1f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp85",
+    "shape": "sprite",
+    "x": -3.34,
+    "y": 1.11,
+    "z": 3.15,
+    "scale": 0.05,
+    "color": "#f4b2c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp86",
+    "shape": "sprite",
+    "x": 11.62,
+    "y": 1.36,
+    "z": -11.83,
+    "scale": 0.05,
+    "color": "#d6a5bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp87",
+    "shape": "sprite",
+    "x": 3.64,
+    "y": 6.78,
+    "z": 5.05,
+    "scale": 0.05,
+    "color": "#f8f7bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp88",
+    "shape": "sprite",
+    "x": -7.51,
+    "y": 8.37,
+    "z": -4.32,
+    "scale": 0.05,
+    "color": "#edc7b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp89",
+    "shape": "sprite",
+    "x": 8.34,
+    "y": 4.98,
+    "z": -2.15,
+    "scale": 0.05,
+    "color": "#aadac6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp90",
+    "shape": "sprite",
+    "x": -7.7,
+    "y": 6.75,
+    "z": -11.15,
+    "scale": 0.05,
+    "color": "#dafcfb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp91",
+    "shape": "sprite",
+    "x": 2.93,
+    "y": 7.72,
+    "z": -3.07,
+    "scale": 0.05,
+    "color": "#f3a0f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp92",
+    "shape": "sprite",
+    "x": 6.79,
+    "y": 7.84,
+    "z": -8.94,
+    "scale": 0.05,
+    "color": "#b6bac1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp93",
+    "shape": "sprite",
+    "x": 8.91,
+    "y": 3.4,
+    "z": -11.11,
+    "scale": 0.05,
+    "color": "#b7dab8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp94",
+    "shape": "sprite",
+    "x": -0.37,
+    "y": 4.46,
+    "z": -7.68,
+    "scale": 0.05,
+    "color": "#d9a3b7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp95",
+    "shape": "sprite",
+    "x": -10.58,
+    "y": 0.47,
+    "z": -0.74,
+    "scale": 0.05,
+    "color": "#dba1ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp96",
+    "shape": "sprite",
+    "x": 2.36,
+    "y": 0.66,
+    "z": -5.56,
+    "scale": 0.05,
+    "color": "#f0e8ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp97",
+    "shape": "sprite",
+    "x": 4.41,
+    "y": 2.25,
+    "z": -13.98,
+    "scale": 0.05,
+    "color": "#d7e2d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp98",
+    "shape": "sprite",
+    "x": -6.42,
+    "y": 2.98,
+    "z": 1.07,
+    "scale": 0.05,
+    "color": "#bab0de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp99",
+    "shape": "sprite",
+    "x": -3.43,
+    "y": 6.36,
+    "z": -6.41,
+    "scale": 0.05,
+    "color": "#dedee2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp100",
+    "shape": "sprite",
+    "x": -6.3,
+    "y": 3.94,
+    "z": -4.08,
+    "scale": 0.05,
+    "color": "#dbd1ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp101",
+    "shape": "sprite",
+    "x": -7.82,
+    "y": 8.15,
+    "z": -4.46,
+    "scale": 0.05,
+    "color": "#bfebf3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp102",
+    "shape": "sprite",
+    "x": -3.97,
+    "y": 4.64,
+    "z": -2.74,
+    "scale": 0.05,
+    "color": "#fecbf7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp103",
+    "shape": "sprite",
+    "x": 8.33,
+    "y": 6.31,
+    "z": -2.69,
+    "scale": 0.05,
+    "color": "#b0a1c3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp104",
+    "shape": "sprite",
+    "x": -9.34,
+    "y": 6.94,
+    "z": -7.78,
+    "scale": 0.05,
+    "color": "#e9d0ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp105",
+    "shape": "sprite",
+    "x": 0.67,
+    "y": 8.64,
+    "z": -4.82,
+    "scale": 0.05,
+    "color": "#acbce6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp106",
+    "shape": "sprite",
+    "x": 1.81,
+    "y": 5.7,
+    "z": -10.13,
+    "scale": 0.05,
+    "color": "#ace1bf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp107",
+    "shape": "sprite",
+    "x": -3.61,
+    "y": 1.54,
+    "z": -11.73,
+    "scale": 0.05,
+    "color": "#afd1ba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp108",
+    "shape": "sprite",
+    "x": 7.41,
+    "y": 4.28,
+    "z": -0.1,
+    "scale": 0.05,
+    "color": "#cccccc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp109",
+    "shape": "sprite",
+    "x": -1.7,
+    "y": 6.3,
+    "z": -6.42,
+    "scale": 0.05,
+    "color": "#d6e0de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp110",
+    "shape": "sprite",
+    "x": -9.66,
+    "y": 4.66,
+    "z": -12.72,
+    "scale": 0.05,
+    "color": "#dbf1ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp111",
+    "shape": "sprite",
+    "x": 5.52,
+    "y": 6.38,
+    "z": -6.31,
+    "scale": 0.05,
+    "color": "#ededc7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp112",
+    "shape": "sprite",
+    "x": -3.69,
+    "y": 2.07,
+    "z": -0.17,
+    "scale": 0.05,
+    "color": "#ecaac9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp113",
+    "shape": "sprite",
+    "x": -11.6,
+    "y": 6.43,
+    "z": -10.49,
+    "scale": 0.05,
+    "color": "#c1d5cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp114",
+    "shape": "sprite",
+    "x": 4.17,
+    "y": 3.41,
+    "z": -2.77,
+    "scale": 0.05,
+    "color": "#d5fef2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp115",
+    "shape": "sprite",
+    "x": 11.9,
+    "y": 3.28,
+    "z": -9.27,
+    "scale": 0.05,
+    "color": "#b6eaa7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp116",
+    "shape": "sprite",
+    "x": 2.89,
+    "y": 5.0,
+    "z": -10.94,
+    "scale": 0.05,
+    "color": "#cbe7d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp117",
+    "shape": "sprite",
+    "x": 1.84,
+    "y": 2.51,
+    "z": -4.2,
+    "scale": 0.05,
+    "color": "#e3c7ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp118",
+    "shape": "sprite",
+    "x": -5.68,
+    "y": 2.22,
+    "z": -4.02,
+    "scale": 0.05,
+    "color": "#c9aca5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp119",
+    "shape": "sprite",
+    "x": -9.33,
+    "y": 5.49,
+    "z": 0.46,
+    "scale": 0.05,
+    "color": "#eadfc3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp120",
+    "shape": "sprite",
+    "x": -9.91,
+    "y": 8.41,
+    "z": 1.12,
+    "scale": 0.05,
+    "color": "#bdb2e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp121",
+    "shape": "sprite",
+    "x": -1.69,
+    "y": 1.26,
+    "z": 0.12,
+    "scale": 0.05,
+    "color": "#e9cfa0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp122",
+    "shape": "sprite",
+    "x": -9.9,
+    "y": 5.96,
+    "z": -7.98,
+    "scale": 0.05,
+    "color": "#a0cdbb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp123",
+    "shape": "sprite",
+    "x": -3.4,
+    "y": 6.51,
+    "z": -8.61,
+    "scale": 0.05,
+    "color": "#c3bdf0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp124",
+    "shape": "sprite",
+    "x": -2.52,
+    "y": 3.74,
+    "z": -2.35,
+    "scale": 0.05,
+    "color": "#aacff7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp125",
+    "shape": "sprite",
+    "x": 3.24,
+    "y": 6.41,
+    "z": -8.36,
+    "scale": 0.05,
+    "color": "#fbcef1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp126",
+    "shape": "sprite",
+    "x": 0.83,
+    "y": 4.95,
+    "z": 1.74,
+    "scale": 0.05,
+    "color": "#bfd1d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp127",
+    "shape": "sprite",
+    "x": 7.33,
+    "y": 5.69,
+    "z": -10.36,
+    "scale": 0.05,
+    "color": "#e2ecb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp128",
+    "shape": "sprite",
+    "x": 1.44,
+    "y": 0.86,
+    "z": -7.99,
+    "scale": 0.05,
+    "color": "#e7a1b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp129",
+    "shape": "sprite",
+    "x": 2.46,
+    "y": 6.01,
+    "z": -9.13,
+    "scale": 0.05,
+    "color": "#f5f1ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp130",
+    "shape": "sprite",
+    "x": 8.92,
+    "y": 6.21,
+    "z": -11.96,
+    "scale": 0.05,
+    "color": "#c5c4a8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp131",
+    "shape": "sprite",
+    "x": 3.39,
+    "y": 1.25,
+    "z": -8.48,
+    "scale": 0.05,
+    "color": "#d8c1c7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp132",
+    "shape": "sprite",
+    "x": 6.47,
+    "y": 8.1,
+    "z": -6.73,
+    "scale": 0.05,
+    "color": "#acf9d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp133",
+    "shape": "sprite",
+    "x": -9.46,
+    "y": 8.12,
+    "z": -9.04,
+    "scale": 0.05,
+    "color": "#d3e6fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp134",
+    "shape": "sprite",
+    "x": 10.03,
+    "y": 1.88,
+    "z": -11.62,
+    "scale": 0.05,
+    "color": "#b3a5c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp135",
+    "shape": "sprite",
+    "x": -5.98,
+    "y": 5.62,
+    "z": -13.68,
+    "scale": 0.05,
+    "color": "#f9e2e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp136",
+    "shape": "sprite",
+    "x": 2.3,
+    "y": 3.66,
+    "z": 0.01,
+    "scale": 0.05,
+    "color": "#d8d8fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp137",
+    "shape": "sprite",
+    "x": 4.19,
+    "y": 2.16,
+    "z": 1.28,
+    "scale": 0.05,
+    "color": "#e1d4a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp138",
+    "shape": "sprite",
+    "x": -6.61,
+    "y": 4.9,
+    "z": -7.03,
+    "scale": 0.05,
+    "color": "#dfc0ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp139",
+    "shape": "sprite",
+    "x": -10.25,
+    "y": 0.65,
+    "z": -0.02,
+    "scale": 0.05,
+    "color": "#fcf7fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp140",
+    "shape": "sprite",
+    "x": -11.25,
+    "y": 8.31,
+    "z": 1.28,
+    "scale": 0.05,
+    "color": "#c7f4ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp141",
+    "shape": "sprite",
+    "x": -9.25,
+    "y": 7.03,
+    "z": -0.28,
+    "scale": 0.05,
+    "color": "#fba7e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp142",
+    "shape": "sprite",
+    "x": 6.61,
+    "y": 4.9,
+    "z": -1.59,
+    "scale": 0.05,
+    "color": "#f7dde4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp143",
+    "shape": "sprite",
+    "x": 1.93,
+    "y": 6.87,
+    "z": -10.38,
+    "scale": 0.05,
+    "color": "#c9e6db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp144",
+    "shape": "sprite",
+    "x": -7.31,
+    "y": 5.31,
+    "z": -3.31,
+    "scale": 0.05,
+    "color": "#c1dbee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp145",
+    "shape": "sprite",
+    "x": 8.58,
+    "y": 2.08,
+    "z": -10.85,
+    "scale": 0.05,
+    "color": "#bbb0cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp146",
+    "shape": "sprite",
+    "x": -2.88,
+    "y": 7.69,
+    "z": -2.21,
+    "scale": 0.05,
+    "color": "#b8beaf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp147",
+    "shape": "sprite",
+    "x": 11.34,
+    "y": 7.7,
+    "z": -5.18,
+    "scale": 0.05,
+    "color": "#b0cefc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp148",
+    "shape": "sprite",
+    "x": 3.24,
+    "y": 8.88,
+    "z": -2.21,
+    "scale": 0.05,
+    "color": "#d2b3b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp149",
+    "shape": "sprite",
+    "x": 11.25,
+    "y": 2.11,
+    "z": -6.37,
+    "scale": 0.05,
+    "color": "#c8a7db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp150",
+    "shape": "sprite",
+    "x": -1.53,
+    "y": 8.93,
+    "z": 4.66,
+    "scale": 0.05,
+    "color": "#e5cbbd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp151",
+    "shape": "sprite",
+    "x": 0.59,
+    "y": 2.63,
+    "z": -4.34,
+    "scale": 0.05,
+    "color": "#e2ead2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp152",
+    "shape": "sprite",
+    "x": -6.87,
+    "y": 5.9,
+    "z": -3.28,
+    "scale": 0.05,
+    "color": "#affdda",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp153",
+    "shape": "sprite",
+    "x": -3.16,
+    "y": 2.26,
+    "z": -11.09,
+    "scale": 0.05,
+    "color": "#f4d9bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp154",
+    "shape": "sprite",
+    "x": 7.28,
+    "y": 3.14,
+    "z": -6.1,
+    "scale": 0.05,
+    "color": "#f9b1ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp155",
+    "shape": "sprite",
+    "x": -5.8,
+    "y": 3.9,
+    "z": -1.68,
+    "scale": 0.05,
+    "color": "#feb6ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp156",
+    "shape": "sprite",
+    "x": 10.1,
+    "y": 3.98,
+    "z": 4.68,
+    "scale": 0.05,
+    "color": "#d4d3f4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp157",
+    "shape": "sprite",
+    "x": -6.19,
+    "y": 6.45,
+    "z": -10.68,
+    "scale": 0.05,
+    "color": "#b0b8ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp158",
+    "shape": "sprite",
+    "x": -4.36,
+    "y": 3.66,
+    "z": 1.56,
+    "scale": 0.05,
+    "color": "#f6e1d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp159",
+    "shape": "sprite",
+    "x": -5.66,
+    "y": 8.06,
+    "z": -9.89,
+    "scale": 0.05,
+    "color": "#fdcbaa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp160",
+    "shape": "sprite",
+    "x": 5.51,
+    "y": 7.81,
+    "z": -11.33,
+    "scale": 0.05,
+    "color": "#b0dad9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp161",
+    "shape": "sprite",
+    "x": 5.52,
+    "y": 6.02,
+    "z": 4.34,
+    "scale": 0.05,
+    "color": "#caecfc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp162",
+    "shape": "sprite",
+    "x": 5.47,
+    "y": 2.4,
+    "z": -12.01,
+    "scale": 0.05,
+    "color": "#acc6cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp163",
+    "shape": "sprite",
+    "x": -0.14,
+    "y": 2.75,
+    "z": 0.12,
+    "scale": 0.05,
+    "color": "#daf5fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp164",
+    "shape": "sprite",
+    "x": 3.09,
+    "y": 7.69,
+    "z": 0.99,
+    "scale": 0.05,
+    "color": "#efbbe3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp165",
+    "shape": "sprite",
+    "x": 9.74,
+    "y": 7.96,
+    "z": -1.34,
+    "scale": 0.05,
+    "color": "#acade0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp166",
+    "shape": "sprite",
+    "x": 7.94,
+    "y": 3.18,
+    "z": 4.99,
+    "scale": 0.05,
+    "color": "#a1a7bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp167",
+    "shape": "sprite",
+    "x": -4.47,
+    "y": 6.56,
+    "z": -10.66,
+    "scale": 0.05,
+    "color": "#cca2e0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp168",
+    "shape": "sprite",
+    "x": 10.57,
+    "y": 0.41,
+    "z": 5.3,
+    "scale": 0.05,
+    "color": "#c8c7ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp169",
+    "shape": "sprite",
+    "x": 6.69,
+    "y": 5.68,
+    "z": -8.67,
+    "scale": 0.05,
+    "color": "#f7ebc2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp170",
+    "shape": "sprite",
+    "x": 5.29,
+    "y": 7.47,
+    "z": -1.19,
+    "scale": 0.05,
+    "color": "#d0c6a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp171",
+    "shape": "sprite",
+    "x": -3.59,
+    "y": 2.1,
+    "z": -12.64,
+    "scale": 0.05,
+    "color": "#ddb6f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp172",
+    "shape": "sprite",
+    "x": 9.91,
+    "y": 6.48,
+    "z": -9.6,
+    "scale": 0.05,
+    "color": "#aecad0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp173",
+    "shape": "sprite",
+    "x": -3.05,
+    "y": 6.21,
+    "z": 3.02,
+    "scale": 0.05,
+    "color": "#d1f7fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp174",
+    "shape": "sprite",
+    "x": 11.59,
+    "y": 7.38,
+    "z": -9.3,
+    "scale": 0.05,
+    "color": "#dba3ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp175",
+    "shape": "sprite",
+    "x": -6.22,
+    "y": 4.16,
+    "z": -9.87,
+    "scale": 0.05,
+    "color": "#d4c8c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp176",
+    "shape": "sprite",
+    "x": -5.76,
+    "y": 4.78,
+    "z": -1.8,
+    "scale": 0.05,
+    "color": "#b1dfb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp177",
+    "shape": "sprite",
+    "x": 3.0,
+    "y": 3.64,
+    "z": -9.38,
+    "scale": 0.05,
+    "color": "#b6cbbc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp178",
+    "shape": "sprite",
+    "x": 10.32,
+    "y": 0.55,
+    "z": -12.85,
+    "scale": 0.05,
+    "color": "#f8acb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp179",
+    "shape": "sprite",
+    "x": 7.92,
+    "y": 5.31,
+    "z": -4.85,
+    "scale": 0.05,
+    "color": "#bdf4c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp180",
+    "shape": "sprite",
+    "x": 0.48,
+    "y": 1.14,
+    "z": -13.77,
+    "scale": 0.05,
+    "color": "#a7a4ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp181",
+    "shape": "sprite",
+    "x": -4.2,
+    "y": 0.96,
+    "z": 3.1,
+    "scale": 0.05,
+    "color": "#e4aaa6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp182",
+    "shape": "sprite",
+    "x": 10.6,
+    "y": 6.07,
+    "z": 1.06,
+    "scale": 0.05,
+    "color": "#aee4bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp183",
+    "shape": "sprite",
+    "x": -8.56,
+    "y": 4.34,
+    "z": -1.58,
+    "scale": 0.05,
+    "color": "#cec2fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp184",
+    "shape": "sprite",
+    "x": 8.76,
+    "y": 3.31,
+    "z": -7.32,
+    "scale": 0.05,
+    "color": "#f6c3a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp185",
+    "shape": "sprite",
+    "x": 5.09,
+    "y": 2.45,
+    "z": -8.91,
+    "scale": 0.05,
+    "color": "#bdcae0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp186",
+    "shape": "sprite",
+    "x": 9.53,
+    "y": 2.6,
+    "z": -13.79,
+    "scale": 0.05,
+    "color": "#cbf0b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp187",
+    "shape": "sprite",
+    "x": -1.69,
+    "y": 1.45,
+    "z": 5.54,
+    "scale": 0.05,
+    "color": "#b9cdfc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp188",
+    "shape": "sprite",
+    "x": 4.61,
+    "y": 2.11,
+    "z": -1.2,
+    "scale": 0.05,
+    "color": "#c8e3de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp189",
+    "shape": "sprite",
+    "x": 11.9,
+    "y": 1.67,
+    "z": 2.33,
+    "scale": 0.05,
+    "color": "#f8c7a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp190",
+    "shape": "sprite",
+    "x": -5.56,
+    "y": 6.99,
+    "z": -10.99,
+    "scale": 0.05,
+    "color": "#b8c4ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp191",
+    "shape": "sprite",
+    "x": -10.12,
+    "y": 6.84,
+    "z": -8.3,
+    "scale": 0.05,
+    "color": "#d9cfe4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp192",
+    "shape": "sprite",
+    "x": 3.41,
+    "y": 4.85,
+    "z": -11.35,
+    "scale": 0.05,
+    "color": "#a1ebc3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp193",
+    "shape": "sprite",
+    "x": -4.26,
+    "y": 6.19,
+    "z": -11.86,
+    "scale": 0.05,
+    "color": "#cac5f4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp194",
+    "shape": "sprite",
+    "x": -3.88,
+    "y": 5.57,
+    "z": 5.53,
+    "scale": 0.05,
+    "color": "#b5f5a4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp195",
+    "shape": "sprite",
+    "x": -4.2,
+    "y": 4.06,
+    "z": -0.68,
+    "scale": 0.05,
+    "color": "#a4d7bf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp196",
+    "shape": "sprite",
+    "x": -5.79,
+    "y": 8.71,
+    "z": -10.31,
+    "scale": 0.05,
+    "color": "#bae2b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp197",
+    "shape": "sprite",
+    "x": 6.98,
+    "y": 6.09,
+    "z": -11.3,
+    "scale": 0.05,
+    "color": "#bfb2e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp198",
+    "shape": "sprite",
+    "x": -4.06,
+    "y": 2.83,
+    "z": -7.61,
+    "scale": 0.05,
+    "color": "#f8cfc9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp199",
+    "shape": "sprite",
+    "x": -4.42,
+    "y": 4.56,
+    "z": -4.53,
+    "scale": 0.05,
+    "color": "#cae9a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp200",
+    "shape": "sprite",
+    "x": -8.15,
+    "y": 0.78,
+    "z": 1.98,
+    "scale": 0.05,
+    "color": "#a6eac1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp201",
+    "shape": "sprite",
+    "x": 4.78,
+    "y": 8.32,
+    "z": 4.53,
+    "scale": 0.05,
+    "color": "#efc2f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp202",
+    "shape": "sprite",
+    "x": -8.31,
+    "y": 0.6,
+    "z": -9.49,
+    "scale": 0.05,
+    "color": "#e8a9c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp203",
+    "shape": "sprite",
+    "x": 11.12,
+    "y": 7.04,
+    "z": -6.85,
+    "scale": 0.05,
+    "color": "#b9acfb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp204",
+    "shape": "sprite",
+    "x": -3.42,
+    "y": 6.76,
+    "z": 3.21,
+    "scale": 0.05,
+    "color": "#c8deab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp205",
+    "shape": "sprite",
+    "x": -4.84,
+    "y": 4.85,
+    "z": 4.89,
+    "scale": 0.05,
+    "color": "#e2b7dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp206",
+    "shape": "sprite",
+    "x": 10.81,
+    "y": 2.02,
+    "z": -13.32,
+    "scale": 0.05,
+    "color": "#c5d9b7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp207",
+    "shape": "sprite",
+    "x": 10.16,
+    "y": 2.34,
+    "z": -13.9,
+    "scale": 0.05,
+    "color": "#acd0ce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp208",
+    "shape": "sprite",
+    "x": 5.9,
+    "y": 7.23,
+    "z": -3.81,
+    "scale": 0.05,
+    "color": "#c8b5ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp209",
+    "shape": "sprite",
+    "x": 5.94,
+    "y": 5.4,
+    "z": 0.33,
+    "scale": 0.05,
+    "color": "#e4f1b1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp210",
+    "shape": "sprite",
+    "x": -0.14,
+    "y": 1.97,
+    "z": 4.15,
+    "scale": 0.05,
+    "color": "#e8afcf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp211",
+    "shape": "sprite",
+    "x": 11.52,
+    "y": 7.72,
+    "z": 0.17,
+    "scale": 0.05,
+    "color": "#cca7eb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp212",
+    "shape": "sprite",
+    "x": -11.1,
+    "y": 4.04,
+    "z": -1.37,
+    "scale": 0.05,
+    "color": "#a5d1a4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp213",
+    "shape": "sprite",
+    "x": -2.63,
+    "y": 1.15,
+    "z": -1.93,
+    "scale": 0.05,
+    "color": "#e1eff6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp214",
+    "shape": "sprite",
+    "x": 5.66,
+    "y": 0.63,
+    "z": -6.43,
+    "scale": 0.05,
+    "color": "#add2e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp215",
+    "shape": "sprite",
+    "x": 2.47,
+    "y": 4.17,
+    "z": -10.01,
+    "scale": 0.05,
+    "color": "#d4ddbc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp216",
+    "shape": "sprite",
+    "x": -10.1,
+    "y": 2.92,
+    "z": 1.34,
+    "scale": 0.05,
+    "color": "#fca4fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp217",
+    "shape": "sprite",
+    "x": -6.59,
+    "y": 3.99,
+    "z": -5.78,
+    "scale": 0.05,
+    "color": "#bdf2ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp218",
+    "shape": "sprite",
+    "x": -0.16,
+    "y": 2.9,
+    "z": -6.66,
+    "scale": 0.05,
+    "color": "#f1f0c7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp219",
+    "shape": "sprite",
+    "x": -8.33,
+    "y": 0.63,
+    "z": -5.59,
+    "scale": 0.05,
+    "color": "#f0efe4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp220",
+    "shape": "sprite",
+    "x": -5.13,
+    "y": 4.64,
+    "z": -1.89,
+    "scale": 0.05,
+    "color": "#d9b3fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp221",
+    "shape": "sprite",
+    "x": -11.83,
+    "y": 2.33,
+    "z": -13.32,
+    "scale": 0.05,
+    "color": "#c6e0cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp222",
+    "shape": "sprite",
+    "x": 3.84,
+    "y": 3.15,
+    "z": -6.59,
+    "scale": 0.05,
+    "color": "#a9e3cc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp223",
+    "shape": "sprite",
+    "x": 5.24,
+    "y": 1.15,
+    "z": -6.73,
+    "scale": 0.05,
+    "color": "#d3a3b9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp224",
+    "shape": "sprite",
+    "x": -4.71,
+    "y": 6.82,
+    "z": -4.26,
+    "scale": 0.05,
+    "color": "#bed1af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp225",
+    "shape": "sprite",
+    "x": 8.98,
+    "y": 6.65,
+    "z": 2.75,
+    "scale": 0.05,
+    "color": "#a7e6d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp226",
+    "shape": "sprite",
+    "x": 9.25,
+    "y": 2.86,
+    "z": -4.35,
+    "scale": 0.05,
+    "color": "#dffec6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp227",
+    "shape": "sprite",
+    "x": 2.83,
+    "y": 2.47,
+    "z": -1.29,
+    "scale": 0.05,
+    "color": "#f8bee5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp228",
+    "shape": "sprite",
+    "x": -4.56,
+    "y": 4.56,
+    "z": 0.65,
+    "scale": 0.05,
+    "color": "#b9f4e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp229",
+    "shape": "sprite",
+    "x": 5.0,
+    "y": 8.09,
+    "z": -12.81,
+    "scale": 0.05,
+    "color": "#a2aad3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp230",
+    "shape": "sprite",
+    "x": -0.37,
+    "y": 3.46,
+    "z": -9.98,
+    "scale": 0.05,
+    "color": "#b6ead2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp231",
+    "shape": "sprite",
+    "x": -8.8,
+    "y": 4.95,
+    "z": -3.15,
+    "scale": 0.05,
+    "color": "#cccedc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp232",
+    "shape": "sprite",
+    "x": 7.49,
+    "y": 3.64,
+    "z": -2.26,
+    "scale": 0.05,
+    "color": "#f1a2a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp233",
+    "shape": "sprite",
+    "x": 8.13,
+    "y": 1.35,
+    "z": 1.96,
+    "scale": 0.05,
+    "color": "#a8edd0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp234",
+    "shape": "sprite",
+    "x": -5.37,
+    "y": 2.05,
+    "z": 0.84,
+    "scale": 0.05,
+    "color": "#cfe6c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp235",
+    "shape": "sprite",
+    "x": 10.16,
+    "y": 4.11,
+    "z": -13.28,
+    "scale": 0.05,
+    "color": "#a4dee9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp236",
+    "shape": "sprite",
+    "x": -7.7,
+    "y": 5.66,
+    "z": -3.08,
+    "scale": 0.05,
+    "color": "#c9e8c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp237",
+    "shape": "sprite",
+    "x": -10.99,
+    "y": 5.22,
+    "z": -1.64,
+    "scale": 0.05,
+    "color": "#c1aeb4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp238",
+    "shape": "sprite",
+    "x": 5.02,
+    "y": 7.08,
+    "z": 5.81,
+    "scale": 0.05,
+    "color": "#afbfcc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp239",
+    "shape": "sprite",
+    "x": 7.9,
+    "y": 5.5,
+    "z": -3.25,
+    "scale": 0.05,
+    "color": "#e8ecd6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp240",
+    "shape": "sprite",
+    "x": -4.07,
+    "y": 4.84,
+    "z": -9.74,
+    "scale": 0.05,
+    "color": "#e6a1d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp241",
+    "shape": "sprite",
+    "x": -2.66,
+    "y": 2.53,
+    "z": -11.44,
+    "scale": 0.05,
+    "color": "#deaceb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp242",
+    "shape": "sprite",
+    "x": 7.47,
+    "y": 3.92,
+    "z": -3.58,
+    "scale": 0.05,
+    "color": "#d9ced6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp243",
+    "shape": "sprite",
+    "x": 0.67,
+    "y": 7.94,
+    "z": -13.54,
+    "scale": 0.05,
+    "color": "#f7aaab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp244",
+    "shape": "sprite",
+    "x": -6.94,
+    "y": 6.8,
+    "z": -8.1,
+    "scale": 0.05,
+    "color": "#dae7ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp245",
+    "shape": "sprite",
+    "x": -8.33,
+    "y": 6.89,
+    "z": -3.41,
+    "scale": 0.05,
+    "color": "#dcdcf9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp246",
+    "shape": "sprite",
+    "x": -11.33,
+    "y": 1.22,
+    "z": 0.48,
+    "scale": 0.05,
+    "color": "#a5b9e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp247",
+    "shape": "sprite",
+    "x": -0.77,
+    "y": 4.11,
+    "z": -4.45,
+    "scale": 0.05,
+    "color": "#d3cad0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp248",
+    "shape": "sprite",
+    "x": 10.18,
+    "y": 1.83,
+    "z": -6.1,
+    "scale": 0.05,
+    "color": "#fbc6f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp249",
+    "shape": "sprite",
+    "x": 11.67,
+    "y": 6.02,
+    "z": 4.25,
+    "scale": 0.05,
+    "color": "#f9b1e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp250",
+    "shape": "sprite",
+    "x": -11.77,
+    "y": 6.55,
+    "z": 5.69,
+    "scale": 0.05,
+    "color": "#efb6fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp251",
+    "shape": "sprite",
+    "x": 10.71,
+    "y": 1.24,
+    "z": -5.94,
+    "scale": 0.05,
+    "color": "#bfdec6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp252",
+    "shape": "sprite",
+    "x": 11.49,
+    "y": 3.07,
+    "z": 3.4,
+    "scale": 0.05,
+    "color": "#ced1cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp253",
+    "shape": "sprite",
+    "x": 2.68,
+    "y": 4.3,
+    "z": -5.73,
+    "scale": 0.05,
+    "color": "#b4b8b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp254",
+    "shape": "sprite",
+    "x": 10.86,
+    "y": 1.24,
+    "z": -12.3,
+    "scale": 0.05,
+    "color": "#c3fead",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp255",
+    "shape": "sprite",
+    "x": -6.44,
+    "y": 0.55,
+    "z": -6.34,
+    "scale": 0.05,
+    "color": "#c5fcdb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp256",
+    "shape": "sprite",
+    "x": -11.79,
+    "y": 5.77,
+    "z": -6.92,
+    "scale": 0.05,
+    "color": "#aee2d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp257",
+    "shape": "sprite",
+    "x": 8.59,
+    "y": 4.73,
+    "z": -8.56,
+    "scale": 0.05,
+    "color": "#afbedc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp258",
+    "shape": "sprite",
+    "x": 5.26,
+    "y": 8.41,
+    "z": -8.58,
+    "scale": 0.05,
+    "color": "#a6b0a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp259",
+    "shape": "sprite",
+    "x": 5.09,
+    "y": 0.88,
+    "z": 1.9,
+    "scale": 0.05,
+    "color": "#e4ccc7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp260",
+    "shape": "sprite",
+    "x": -7.67,
+    "y": 1.79,
+    "z": 2.18,
+    "scale": 0.05,
+    "color": "#cfd7e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp261",
+    "shape": "sprite",
+    "x": 5.09,
+    "y": 5.8,
+    "z": -1.09,
+    "scale": 0.05,
+    "color": "#adcab8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp262",
+    "shape": "sprite",
+    "x": 1.47,
+    "y": 2.21,
+    "z": 3.08,
+    "scale": 0.05,
+    "color": "#fbd2a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp263",
+    "shape": "sprite",
+    "x": -8.82,
+    "y": 6.3,
+    "z": -8.09,
+    "scale": 0.05,
+    "color": "#a7c1a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp264",
+    "shape": "sprite",
+    "x": -9.42,
+    "y": 8.64,
+    "z": -10.38,
+    "scale": 0.05,
+    "color": "#aed7a8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp265",
+    "shape": "sprite",
+    "x": -8.08,
+    "y": 3.31,
+    "z": 4.42,
+    "scale": 0.05,
+    "color": "#abb6f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp266",
+    "shape": "sprite",
+    "x": 9.13,
+    "y": 2.65,
+    "z": 1.83,
+    "scale": 0.05,
+    "color": "#d4a1b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp267",
+    "shape": "sprite",
+    "x": 10.47,
+    "y": 2.46,
+    "z": -6.9,
+    "scale": 0.05,
+    "color": "#d4e1ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp268",
+    "shape": "sprite",
+    "x": -2.89,
+    "y": 4.92,
+    "z": -2.02,
+    "scale": 0.05,
+    "color": "#abd5bc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp269",
+    "shape": "sprite",
+    "x": 7.91,
+    "y": 1.95,
+    "z": -2.59,
+    "scale": 0.05,
+    "color": "#bcf6c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp270",
+    "shape": "sprite",
+    "x": 7.83,
+    "y": 7.8,
+    "z": -0.02,
+    "scale": 0.05,
+    "color": "#b4e9e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp271",
+    "shape": "sprite",
+    "x": 0.47,
+    "y": 3.06,
+    "z": 4.16,
+    "scale": 0.05,
+    "color": "#d5e5a1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp272",
+    "shape": "sprite",
+    "x": 7.02,
+    "y": 2.63,
+    "z": -8.55,
+    "scale": 0.05,
+    "color": "#accee3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp273",
+    "shape": "sprite",
+    "x": -8.33,
+    "y": 7.43,
+    "z": -6.5,
+    "scale": 0.05,
+    "color": "#b0aaef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp274",
+    "shape": "sprite",
+    "x": -2.96,
+    "y": 2.44,
+    "z": 0.3,
+    "scale": 0.05,
+    "color": "#a3d5b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp275",
+    "shape": "sprite",
+    "x": -1.22,
+    "y": 3.55,
+    "z": -11.77,
+    "scale": 0.05,
+    "color": "#c8feec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp276",
+    "shape": "sprite",
+    "x": -9.42,
+    "y": 5.13,
+    "z": -12.9,
+    "scale": 0.05,
+    "color": "#dcdaec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp277",
+    "shape": "sprite",
+    "x": 7.1,
+    "y": 2.26,
+    "z": -1.8,
+    "scale": 0.05,
+    "color": "#d4d0f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp278",
+    "shape": "sprite",
+    "x": -6.78,
+    "y": 5.01,
+    "z": 0.59,
+    "scale": 0.05,
+    "color": "#a8c6ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp279",
+    "shape": "sprite",
+    "x": 1.09,
+    "y": 8.46,
+    "z": -7.28,
+    "scale": 0.05,
+    "color": "#f5bcd2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp280",
+    "shape": "sprite",
+    "x": 11.36,
+    "y": 0.92,
+    "z": -9.84,
+    "scale": 0.05,
+    "color": "#e0bfb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp281",
+    "shape": "sprite",
+    "x": 0.54,
+    "y": 2.56,
+    "z": -11.73,
+    "scale": 0.05,
+    "color": "#bddafe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp282",
+    "shape": "sprite",
+    "x": -5.53,
+    "y": 3.67,
+    "z": -2.11,
+    "scale": 0.05,
+    "color": "#e4a0fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp283",
+    "shape": "sprite",
+    "x": -4.13,
+    "y": 3.36,
+    "z": -6.05,
+    "scale": 0.05,
+    "color": "#a1b2f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp284",
+    "shape": "sprite",
+    "x": -11.58,
+    "y": 2.53,
+    "z": -12.21,
+    "scale": 0.05,
+    "color": "#e4d1ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp285",
+    "shape": "sprite",
+    "x": 7.64,
+    "y": 6.94,
+    "z": -5.67,
+    "scale": 0.05,
+    "color": "#d6acbc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp286",
+    "shape": "sprite",
+    "x": -0.31,
+    "y": 7.6,
+    "z": 2.81,
+    "scale": 0.05,
+    "color": "#c6eaa4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp287",
+    "shape": "sprite",
+    "x": -9.99,
+    "y": 1.61,
+    "z": -2.39,
+    "scale": 0.05,
+    "color": "#a5e2db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp288",
+    "shape": "sprite",
+    "x": 8.99,
+    "y": 3.49,
+    "z": -10.59,
+    "scale": 0.05,
+    "color": "#c9b4b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp289",
+    "shape": "sprite",
+    "x": -11.61,
+    "y": 8.99,
+    "z": -3.35,
+    "scale": 0.05,
+    "color": "#feeeb1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp290",
+    "shape": "sprite",
+    "x": 9.91,
+    "y": 8.97,
+    "z": -10.52,
+    "scale": 0.05,
+    "color": "#a8f4b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp291",
+    "shape": "sprite",
+    "x": -8.23,
+    "y": 3.7,
+    "z": 2.82,
+    "scale": 0.05,
+    "color": "#f2c2c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp292",
+    "shape": "sprite",
+    "x": -9.5,
+    "y": 6.94,
+    "z": -0.98,
+    "scale": 0.05,
+    "color": "#d2c5c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp293",
+    "shape": "sprite",
+    "x": 4.79,
+    "y": 2.08,
+    "z": -9.29,
+    "scale": 0.05,
+    "color": "#cdafd0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp294",
+    "shape": "sprite",
+    "x": 3.9,
+    "y": 0.34,
+    "z": -7.33,
+    "scale": 0.05,
+    "color": "#bed4df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp295",
+    "shape": "sprite",
+    "x": -8.97,
+    "y": 2.36,
+    "z": 2.54,
+    "scale": 0.05,
+    "color": "#ebbeaa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp296",
+    "shape": "sprite",
+    "x": -2.29,
+    "y": 3.97,
+    "z": -7.87,
+    "scale": 0.05,
+    "color": "#caa0c5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp297",
+    "shape": "sprite",
+    "x": -3.03,
+    "y": 5.69,
+    "z": -5.91,
+    "scale": 0.05,
+    "color": "#bfd7e0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp298",
+    "shape": "sprite",
+    "x": -2.75,
+    "y": 4.6,
+    "z": -2.01,
+    "scale": 0.05,
+    "color": "#bfc3df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp299",
+    "shape": "sprite",
+    "x": 8.03,
+    "y": 0.86,
+    "z": -2.5,
+    "scale": 0.05,
+    "color": "#baa2ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp300",
+    "shape": "sprite",
+    "x": -5.01,
+    "y": 5.92,
+    "z": 5.91,
+    "scale": 0.05,
+    "color": "#ceb4c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp301",
+    "shape": "sprite",
+    "x": 4.8,
+    "y": 7.01,
+    "z": -2.06,
+    "scale": 0.05,
+    "color": "#bbd9a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp302",
+    "shape": "sprite",
+    "x": -0.99,
+    "y": 5.65,
+    "z": -4.59,
+    "scale": 0.05,
+    "color": "#f6c6c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp303",
+    "shape": "sprite",
+    "x": -8.83,
+    "y": 3.62,
+    "z": 0.94,
+    "scale": 0.05,
+    "color": "#f0eddb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp304",
+    "shape": "sprite",
+    "x": 11.96,
+    "y": 6.94,
+    "z": -13.46,
+    "scale": 0.05,
+    "color": "#c2cafa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp305",
+    "shape": "sprite",
+    "x": 8.57,
+    "y": 1.41,
+    "z": -4.06,
+    "scale": 0.05,
+    "color": "#ddcbc2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp306",
+    "shape": "sprite",
+    "x": 2.69,
+    "y": 2.61,
+    "z": 5.49,
+    "scale": 0.05,
+    "color": "#a1c9d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp307",
+    "shape": "sprite",
+    "x": -4.42,
+    "y": 8.64,
+    "z": 2.85,
+    "scale": 0.05,
+    "color": "#d9bdef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp308",
+    "shape": "sprite",
+    "x": 6.4,
+    "y": 4.51,
+    "z": -6.24,
+    "scale": 0.05,
+    "color": "#ceb9a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp309",
+    "shape": "sprite",
+    "x": 1.01,
+    "y": 2.92,
+    "z": -5.08,
+    "scale": 0.05,
+    "color": "#d7a6a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp310",
+    "shape": "sprite",
+    "x": 3.74,
+    "y": 1.34,
+    "z": -0.83,
+    "scale": 0.05,
+    "color": "#aeb3e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp311",
+    "shape": "sprite",
+    "x": 10.78,
+    "y": 7.85,
+    "z": -4.73,
+    "scale": 0.05,
+    "color": "#b2fbda",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp312",
+    "shape": "sprite",
+    "x": 0.3,
+    "y": 5.65,
+    "z": -10.49,
+    "scale": 0.05,
+    "color": "#b5fdae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp313",
+    "shape": "sprite",
+    "x": -7.9,
+    "y": 3.81,
+    "z": -6.38,
+    "scale": 0.05,
+    "color": "#f0cba1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp314",
+    "shape": "sprite",
+    "x": -7.44,
+    "y": 4.1,
+    "z": -13.49,
+    "scale": 0.05,
+    "color": "#a3d1f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp315",
+    "shape": "sprite",
+    "x": 9.52,
+    "y": 1.55,
+    "z": -13.15,
+    "scale": 0.05,
+    "color": "#b1d4a1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp316",
+    "shape": "sprite",
+    "x": 9.26,
+    "y": 6.66,
+    "z": -5.82,
+    "scale": 0.05,
+    "color": "#dee7ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp317",
+    "shape": "sprite",
+    "x": -2.65,
+    "y": 3.0,
+    "z": -1.89,
+    "scale": 0.05,
+    "color": "#cebda5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp318",
+    "shape": "sprite",
+    "x": 10.91,
+    "y": 1.71,
+    "z": -6.07,
+    "scale": 0.05,
+    "color": "#f8b4c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp319",
+    "shape": "sprite",
+    "x": -2.69,
+    "y": 4.47,
+    "z": -5.81,
+    "scale": 0.05,
+    "color": "#a6a3a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp320",
+    "shape": "sprite",
+    "x": -9.79,
+    "y": 3.92,
+    "z": -8.34,
+    "scale": 0.05,
+    "color": "#dccdd4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp321",
+    "shape": "sprite",
+    "x": 8.21,
+    "y": 8.82,
+    "z": 5.89,
+    "scale": 0.05,
+    "color": "#f4a2ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp322",
+    "shape": "sprite",
+    "x": -5.82,
+    "y": 2.94,
+    "z": -9.29,
+    "scale": 0.05,
+    "color": "#f8efda",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp323",
+    "shape": "sprite",
+    "x": -6.75,
+    "y": 6.7,
+    "z": -1.38,
+    "scale": 0.05,
+    "color": "#ceb1b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp324",
+    "shape": "sprite",
+    "x": -5.02,
+    "y": 0.4,
+    "z": -13.47,
+    "scale": 0.05,
+    "color": "#dbb0dd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp325",
+    "shape": "sprite",
+    "x": -7.43,
+    "y": 2.77,
+    "z": -11.33,
+    "scale": 0.05,
+    "color": "#d5f6f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp326",
+    "shape": "sprite",
+    "x": 3.15,
+    "y": 3.56,
+    "z": 2.67,
+    "scale": 0.05,
+    "color": "#bdd4af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp327",
+    "shape": "sprite",
+    "x": 7.7,
+    "y": 5.55,
+    "z": 5.64,
+    "scale": 0.05,
+    "color": "#f0a0bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp328",
+    "shape": "sprite",
+    "x": 11.19,
+    "y": 4.32,
+    "z": -1.63,
+    "scale": 0.05,
+    "color": "#d4b1b1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp329",
+    "shape": "sprite",
+    "x": 0.26,
+    "y": 5.44,
+    "z": -12.6,
+    "scale": 0.05,
+    "color": "#dfa1bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp330",
+    "shape": "sprite",
+    "x": 8.41,
+    "y": 3.75,
+    "z": -10.72,
+    "scale": 0.05,
+    "color": "#bfe5ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp331",
+    "shape": "sprite",
+    "x": -11.83,
+    "y": 8.34,
+    "z": -11.39,
+    "scale": 0.05,
+    "color": "#f7ebf2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp332",
+    "shape": "sprite",
+    "x": 0.23,
+    "y": 8.75,
+    "z": -9.2,
+    "scale": 0.05,
+    "color": "#f0e5a4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp333",
+    "shape": "sprite",
+    "x": 9.26,
+    "y": 0.66,
+    "z": -6.23,
+    "scale": 0.05,
+    "color": "#b5a6ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp334",
+    "shape": "sprite",
+    "x": 11.69,
+    "y": 0.43,
+    "z": -1.98,
+    "scale": 0.05,
+    "color": "#b9a8a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp335",
+    "shape": "sprite",
+    "x": -5.87,
+    "y": 5.64,
+    "z": 0.53,
+    "scale": 0.05,
+    "color": "#e8acd4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp336",
+    "shape": "sprite",
+    "x": -3.74,
+    "y": 0.68,
+    "z": 3.11,
+    "scale": 0.05,
+    "color": "#c2d2f8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp337",
+    "shape": "sprite",
+    "x": 6.75,
+    "y": 3.65,
+    "z": -3.35,
+    "scale": 0.05,
+    "color": "#a9bbec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp338",
+    "shape": "sprite",
+    "x": -7.48,
+    "y": 2.25,
+    "z": -2.3,
+    "scale": 0.05,
+    "color": "#a7c9ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp339",
+    "shape": "sprite",
+    "x": -8.62,
+    "y": 7.52,
+    "z": -10.25,
+    "scale": 0.05,
+    "color": "#fbb1af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp340",
+    "shape": "sprite",
+    "x": -11.64,
+    "y": 5.9,
+    "z": -0.89,
+    "scale": 0.05,
+    "color": "#d7eec7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp341",
+    "shape": "sprite",
+    "x": 1.21,
+    "y": 2.68,
+    "z": -9.39,
+    "scale": 0.05,
+    "color": "#fbf4de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp342",
+    "shape": "sprite",
+    "x": 5.5,
+    "y": 0.85,
+    "z": -12.16,
+    "scale": 0.05,
+    "color": "#a4a7db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp343",
+    "shape": "sprite",
+    "x": -2.56,
+    "y": 3.73,
+    "z": -13.89,
+    "scale": 0.05,
+    "color": "#f3c3d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp344",
+    "shape": "sprite",
+    "x": -1.74,
+    "y": 2.04,
+    "z": -3.48,
+    "scale": 0.05,
+    "color": "#efd9df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp345",
+    "shape": "sprite",
+    "x": 2.81,
+    "y": 3.26,
+    "z": 2.4,
+    "scale": 0.05,
+    "color": "#d2e9b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp346",
+    "shape": "sprite",
+    "x": -8.2,
+    "y": 5.97,
+    "z": -9.48,
+    "scale": 0.05,
+    "color": "#bcb6cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp347",
+    "shape": "sprite",
+    "x": 1.67,
+    "y": 3.66,
+    "z": 1.45,
+    "scale": 0.05,
+    "color": "#e6f3cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp348",
+    "shape": "sprite",
+    "x": -6.32,
+    "y": 2.6,
+    "z": 3.69,
+    "scale": 0.05,
+    "color": "#c0b3a1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp349",
+    "shape": "sprite",
+    "x": 2.15,
+    "y": 8.23,
+    "z": 4.33,
+    "scale": 0.05,
+    "color": "#b4e7ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp350",
+    "shape": "sprite",
+    "x": -0.9,
+    "y": 3.99,
+    "z": -7.91,
+    "scale": 0.05,
+    "color": "#a8e7b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp351",
+    "shape": "sprite",
+    "x": 2.31,
+    "y": 3.91,
+    "z": -6.93,
+    "scale": 0.05,
+    "color": "#e0fbe6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp352",
+    "shape": "sprite",
+    "x": 9.44,
+    "y": 2.07,
+    "z": 0.17,
+    "scale": 0.05,
+    "color": "#a4b8cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp353",
+    "shape": "sprite",
+    "x": 8.37,
+    "y": 2.17,
+    "z": -1.61,
+    "scale": 0.05,
+    "color": "#c8bcfa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp354",
+    "shape": "sprite",
+    "x": -8.48,
+    "y": 2.57,
+    "z": 5.65,
+    "scale": 0.05,
+    "color": "#eeeffc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp355",
+    "shape": "sprite",
+    "x": -0.81,
+    "y": 8.99,
+    "z": -0.81,
+    "scale": 0.05,
+    "color": "#f7a3a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp356",
+    "shape": "sprite",
+    "x": -3.45,
+    "y": 0.36,
+    "z": -0.33,
+    "scale": 0.05,
+    "color": "#b4e3d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp357",
+    "shape": "sprite",
+    "x": -1.57,
+    "y": 8.26,
+    "z": -13.37,
+    "scale": 0.05,
+    "color": "#a7e2cc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp358",
+    "shape": "sprite",
+    "x": 4.71,
+    "y": 8.39,
+    "z": 2.83,
+    "scale": 0.05,
+    "color": "#c5a4c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp359",
+    "shape": "sprite",
+    "x": 4.53,
+    "y": 0.65,
+    "z": -0.71,
+    "scale": 0.05,
+    "color": "#cea2c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp360",
+    "shape": "sprite",
+    "x": -4.16,
+    "y": 7.96,
+    "z": -10.38,
+    "scale": 0.05,
+    "color": "#f1aab6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp361",
+    "shape": "sprite",
+    "x": -1.25,
+    "y": 1.32,
+    "z": 5.44,
+    "scale": 0.05,
+    "color": "#ebabb0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp362",
+    "shape": "sprite",
+    "x": 11.56,
+    "y": 8.97,
+    "z": -13.63,
+    "scale": 0.05,
+    "color": "#bdc9da",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp363",
+    "shape": "sprite",
+    "x": -9.63,
+    "y": 7.39,
+    "z": 4.71,
+    "scale": 0.05,
+    "color": "#ebdeee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp364",
+    "shape": "sprite",
+    "x": -4.92,
+    "y": 6.55,
+    "z": -7.73,
+    "scale": 0.05,
+    "color": "#b9eeea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp365",
+    "shape": "sprite",
+    "x": -3.43,
+    "y": 6.01,
+    "z": 1.99,
+    "scale": 0.05,
+    "color": "#edfbf7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp366",
+    "shape": "sprite",
+    "x": -8.32,
+    "y": 8.21,
+    "z": -12.27,
+    "scale": 0.05,
+    "color": "#d2d6ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp367",
+    "shape": "sprite",
+    "x": -2.6,
+    "y": 6.34,
+    "z": -1.67,
+    "scale": 0.05,
+    "color": "#f9d4b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp368",
+    "shape": "sprite",
+    "x": 6.5,
+    "y": 2.49,
+    "z": -3.93,
+    "scale": 0.05,
+    "color": "#cae0ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp369",
+    "shape": "sprite",
+    "x": 7.61,
+    "y": 6.17,
+    "z": -4.13,
+    "scale": 0.05,
+    "color": "#fad2c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp370",
+    "shape": "sprite",
+    "x": 8.21,
+    "y": 5.93,
+    "z": 1.53,
+    "scale": 0.05,
+    "color": "#a4deb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp371",
+    "shape": "sprite",
+    "x": -8.74,
+    "y": 7.81,
+    "z": -6.93,
+    "scale": 0.05,
+    "color": "#a2d7cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp372",
+    "shape": "sprite",
+    "x": 1.11,
+    "y": 3.45,
+    "z": -13.53,
+    "scale": 0.05,
+    "color": "#bcd1e0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp373",
+    "shape": "sprite",
+    "x": -1.58,
+    "y": 6.96,
+    "z": 5.68,
+    "scale": 0.05,
+    "color": "#fccbbe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp374",
+    "shape": "sprite",
+    "x": -4.66,
+    "y": 6.48,
+    "z": -5.6,
+    "scale": 0.05,
+    "color": "#e9cec3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp375",
+    "shape": "sprite",
+    "x": 4.47,
+    "y": 8.12,
+    "z": -11.46,
+    "scale": 0.05,
+    "color": "#a1cdc0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp376",
+    "shape": "sprite",
+    "x": 7.17,
+    "y": 8.33,
+    "z": -13.4,
+    "scale": 0.05,
+    "color": "#c8dcb3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp377",
+    "shape": "sprite",
+    "x": -11.75,
+    "y": 2.23,
+    "z": -10.81,
+    "scale": 0.05,
+    "color": "#d6cdfb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp378",
+    "shape": "sprite",
+    "x": -5.89,
+    "y": 6.9,
+    "z": -13.24,
+    "scale": 0.05,
+    "color": "#abebfb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp379",
+    "shape": "sprite",
+    "x": -5.95,
+    "y": 8.87,
+    "z": 3.77,
+    "scale": 0.05,
+    "color": "#f2b7ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp380",
+    "shape": "sprite",
+    "x": 9.0,
+    "y": 4.6,
+    "z": 2.67,
+    "scale": 0.05,
+    "color": "#cba9d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp381",
+    "shape": "sprite",
+    "x": 4.28,
+    "y": 7.71,
+    "z": -13.29,
+    "scale": 0.05,
+    "color": "#a6fcc4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp382",
+    "shape": "sprite",
+    "x": -8.51,
+    "y": 1.91,
+    "z": 1.94,
+    "scale": 0.05,
+    "color": "#fea1af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp383",
+    "shape": "sprite",
+    "x": -1.12,
+    "y": 0.68,
+    "z": 4.05,
+    "scale": 0.05,
+    "color": "#edafac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp384",
+    "shape": "sprite",
+    "x": 3.43,
+    "y": 7.11,
+    "z": -10.06,
+    "scale": 0.05,
+    "color": "#d8a2fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp385",
+    "shape": "sprite",
+    "x": -8.33,
+    "y": 4.35,
+    "z": -12.76,
+    "scale": 0.05,
+    "color": "#c4dbcd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp386",
+    "shape": "sprite",
+    "x": -1.14,
+    "y": 5.31,
+    "z": 4.52,
+    "scale": 0.05,
+    "color": "#e0d1ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp387",
+    "shape": "sprite",
+    "x": -9.56,
+    "y": 5.88,
+    "z": 3.83,
+    "scale": 0.05,
+    "color": "#f8ebdf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp388",
+    "shape": "sprite",
+    "x": 1.7,
+    "y": 3.31,
+    "z": -13.78,
+    "scale": 0.05,
+    "color": "#c3c5c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp389",
+    "shape": "sprite",
+    "x": -10.27,
+    "y": 8.57,
+    "z": 1.24,
+    "scale": 0.05,
+    "color": "#b0d6b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp390",
+    "shape": "sprite",
+    "x": -3.14,
+    "y": 6.74,
+    "z": -11.49,
+    "scale": 0.05,
+    "color": "#e7d0f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp391",
+    "shape": "sprite",
+    "x": 0.39,
+    "y": 0.84,
+    "z": -9.81,
+    "scale": 0.05,
+    "color": "#a3d9b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp392",
+    "shape": "sprite",
+    "x": -2.02,
+    "y": 2.45,
+    "z": 3.47,
+    "scale": 0.05,
+    "color": "#f7a3e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp393",
+    "shape": "sprite",
+    "x": 5.48,
+    "y": 5.2,
+    "z": -2.58,
+    "scale": 0.05,
+    "color": "#fedfd9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp394",
+    "shape": "sprite",
+    "x": -0.62,
+    "y": 6.6,
+    "z": 1.01,
+    "scale": 0.05,
+    "color": "#f6a3ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp395",
+    "shape": "sprite",
+    "x": 3.26,
+    "y": 3.94,
+    "z": 5.83,
+    "scale": 0.05,
+    "color": "#bff3b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp396",
+    "shape": "sprite",
+    "x": -2.64,
+    "y": 8.3,
+    "z": 5.84,
+    "scale": 0.05,
+    "color": "#f5bca2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp397",
+    "shape": "sprite",
+    "x": -10.8,
+    "y": 3.29,
+    "z": -8.21,
+    "scale": 0.05,
+    "color": "#cdd1cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp398",
+    "shape": "sprite",
+    "x": -0.92,
+    "y": 6.51,
+    "z": -12.77,
+    "scale": 0.05,
+    "color": "#eeafa4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp399",
+    "shape": "sprite",
+    "x": 10.13,
+    "y": 5.13,
+    "z": 0.67,
+    "scale": 0.05,
+    "color": "#becae9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp400",
+    "shape": "sprite",
+    "x": 1.65,
+    "y": 6.36,
+    "z": -5.11,
+    "scale": 0.05,
+    "color": "#cde2e9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp401",
+    "shape": "sprite",
+    "x": -3.84,
+    "y": 4.7,
+    "z": -11.74,
+    "scale": 0.05,
+    "color": "#b2f2e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp402",
+    "shape": "sprite",
+    "x": 0.62,
+    "y": 6.08,
+    "z": -8.77,
+    "scale": 0.05,
+    "color": "#bddba6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp403",
+    "shape": "sprite",
+    "x": 0.75,
+    "y": 6.76,
+    "z": 2.29,
+    "scale": 0.05,
+    "color": "#aef4b1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp404",
+    "shape": "sprite",
+    "x": -5.85,
+    "y": 3.24,
+    "z": 5.5,
+    "scale": 0.05,
+    "color": "#f7d9a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp405",
+    "shape": "sprite",
+    "x": 5.7,
+    "y": 2.87,
+    "z": -10.77,
+    "scale": 0.05,
+    "color": "#ddccb3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp406",
+    "shape": "sprite",
+    "x": -8.89,
+    "y": 5.62,
+    "z": -10.65,
+    "scale": 0.05,
+    "color": "#aebcf9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp407",
+    "shape": "sprite",
+    "x": 3.91,
+    "y": 5.02,
+    "z": 0.97,
+    "scale": 0.05,
+    "color": "#adeefa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp408",
+    "shape": "sprite",
+    "x": 10.11,
+    "y": 8.71,
+    "z": -7.76,
+    "scale": 0.05,
+    "color": "#eba5ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp409",
+    "shape": "sprite",
+    "x": -8.22,
+    "y": 6.54,
+    "z": -12.28,
+    "scale": 0.05,
+    "color": "#adc7bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp410",
+    "shape": "sprite",
+    "x": 10.15,
+    "y": 0.9,
+    "z": 4.79,
+    "scale": 0.05,
+    "color": "#efeac5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp411",
+    "shape": "sprite",
+    "x": 6.11,
+    "y": 0.87,
+    "z": -3.92,
+    "scale": 0.05,
+    "color": "#a9fad2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp412",
+    "shape": "sprite",
+    "x": 6.86,
+    "y": 6.81,
+    "z": 3.32,
+    "scale": 0.05,
+    "color": "#d1b8bf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp413",
+    "shape": "sprite",
+    "x": 2.69,
+    "y": 4.89,
+    "z": 5.43,
+    "scale": 0.05,
+    "color": "#a6c2ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp414",
+    "shape": "sprite",
+    "x": -1.34,
+    "y": 5.52,
+    "z": -10.0,
+    "scale": 0.05,
+    "color": "#e7d9b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp415",
+    "shape": "sprite",
+    "x": 3.56,
+    "y": 3.32,
+    "z": 3.68,
+    "scale": 0.05,
+    "color": "#fdb4fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp416",
+    "shape": "sprite",
+    "x": 7.04,
+    "y": 2.98,
+    "z": -6.6,
+    "scale": 0.05,
+    "color": "#c6c6e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp417",
+    "shape": "sprite",
+    "x": 11.14,
+    "y": 7.64,
+    "z": 3.41,
+    "scale": 0.05,
+    "color": "#dca5ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp418",
+    "shape": "sprite",
+    "x": -7.38,
+    "y": 6.44,
+    "z": 5.77,
+    "scale": 0.05,
+    "color": "#c2bcc1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp419",
+    "shape": "sprite",
+    "x": -5.85,
+    "y": 7.18,
+    "z": -2.61,
+    "scale": 0.05,
+    "color": "#bce0a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp420",
+    "shape": "sprite",
+    "x": 0.93,
+    "y": 1.17,
+    "z": 3.67,
+    "scale": 0.05,
+    "color": "#f3a8a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp421",
+    "shape": "sprite",
+    "x": -7.46,
+    "y": 3.86,
+    "z": -9.31,
+    "scale": 0.05,
+    "color": "#a3a6e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp422",
+    "shape": "sprite",
+    "x": 10.98,
+    "y": 2.88,
+    "z": 4.3,
+    "scale": 0.05,
+    "color": "#f3d3b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp423",
+    "shape": "sprite",
+    "x": -6.88,
+    "y": 5.45,
+    "z": -3.23,
+    "scale": 0.05,
+    "color": "#b0d2f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp424",
+    "shape": "sprite",
+    "x": 7.9,
+    "y": 6.71,
+    "z": -9.35,
+    "scale": 0.05,
+    "color": "#e1c9af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp425",
+    "shape": "sprite",
+    "x": -0.42,
+    "y": 8.28,
+    "z": 1.8,
+    "scale": 0.05,
+    "color": "#bce3e2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp426",
+    "shape": "sprite",
+    "x": -10.22,
+    "y": 7.83,
+    "z": -8.88,
+    "scale": 0.05,
+    "color": "#b6a4ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp427",
+    "shape": "sprite",
+    "x": -5.13,
+    "y": 0.95,
+    "z": -12.09,
+    "scale": 0.05,
+    "color": "#e6eae2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp428",
+    "shape": "sprite",
+    "x": -5.02,
+    "y": 2.33,
+    "z": -13.82,
+    "scale": 0.05,
+    "color": "#ebc9a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp429",
+    "shape": "sprite",
+    "x": -8.02,
+    "y": 7.07,
+    "z": 5.76,
+    "scale": 0.05,
+    "color": "#c9d7ab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp430",
+    "shape": "sprite",
+    "x": 4.73,
+    "y": 6.68,
+    "z": -3.46,
+    "scale": 0.05,
+    "color": "#f4f7ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp431",
+    "shape": "sprite",
+    "x": -10.72,
+    "y": 8.32,
+    "z": -4.24,
+    "scale": 0.05,
+    "color": "#a3e7e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp432",
+    "shape": "sprite",
+    "x": 5.6,
+    "y": 5.9,
+    "z": -8.68,
+    "scale": 0.05,
+    "color": "#f2a1d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp433",
+    "shape": "sprite",
+    "x": -0.17,
+    "y": 0.91,
+    "z": -9.36,
+    "scale": 0.05,
+    "color": "#a9cca0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp434",
+    "shape": "sprite",
+    "x": 0.71,
+    "y": 2.8,
+    "z": -3.42,
+    "scale": 0.05,
+    "color": "#d3fca3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp435",
+    "shape": "sprite",
+    "x": 1.67,
+    "y": 1.17,
+    "z": 3.65,
+    "scale": 0.05,
+    "color": "#f8a0f4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp436",
+    "shape": "sprite",
+    "x": 11.26,
+    "y": 7.52,
+    "z": -4.65,
+    "scale": 0.05,
+    "color": "#abc8b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp437",
+    "shape": "sprite",
+    "x": -10.95,
+    "y": 2.7,
+    "z": -7.03,
+    "scale": 0.05,
+    "color": "#d8f3cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp438",
+    "shape": "sprite",
+    "x": 1.53,
+    "y": 2.1,
+    "z": 4.41,
+    "scale": 0.05,
+    "color": "#d9f8db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp439",
+    "shape": "sprite",
+    "x": -7.0,
+    "y": 7.37,
+    "z": 1.68,
+    "scale": 0.05,
+    "color": "#bdcbdf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp440",
+    "shape": "sprite",
+    "x": -7.67,
+    "y": 5.11,
+    "z": -3.76,
+    "scale": 0.05,
+    "color": "#dffaca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp441",
+    "shape": "sprite",
+    "x": 0.36,
+    "y": 6.05,
+    "z": 3.62,
+    "scale": 0.05,
+    "color": "#baafad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp442",
+    "shape": "sprite",
+    "x": -10.36,
+    "y": 3.16,
+    "z": -5.22,
+    "scale": 0.05,
+    "color": "#a3d7f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp443",
+    "shape": "sprite",
+    "x": 5.66,
+    "y": 3.04,
+    "z": 1.91,
+    "scale": 0.05,
+    "color": "#d4b5d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp444",
+    "shape": "sprite",
+    "x": -6.45,
+    "y": 0.76,
+    "z": -4.91,
+    "scale": 0.05,
+    "color": "#def7bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp445",
+    "shape": "sprite",
+    "x": -8.96,
+    "y": 4.7,
+    "z": -7.52,
+    "scale": 0.05,
+    "color": "#eeeee0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp446",
+    "shape": "sprite",
+    "x": -3.75,
+    "y": 3.3,
+    "z": -5.05,
+    "scale": 0.05,
+    "color": "#d8b9e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp447",
+    "shape": "sprite",
+    "x": 10.15,
+    "y": 5.08,
+    "z": -7.63,
+    "scale": 0.05,
+    "color": "#f5ccc9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp448",
+    "shape": "sprite",
+    "x": -6.63,
+    "y": 8.75,
+    "z": -1.38,
+    "scale": 0.05,
+    "color": "#a0b3df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp449",
+    "shape": "sprite",
+    "x": -9.94,
+    "y": 0.94,
+    "z": -10.72,
+    "scale": 0.05,
+    "color": "#a0bcc3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp450",
+    "shape": "sprite",
+    "x": -11.99,
+    "y": 2.49,
+    "z": 5.83,
+    "scale": 0.05,
+    "color": "#a3c1d1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp451",
+    "shape": "sprite",
+    "x": -5.56,
+    "y": 7.28,
+    "z": -3.22,
+    "scale": 0.05,
+    "color": "#babcc0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp452",
+    "shape": "sprite",
+    "x": -11.42,
+    "y": 0.71,
+    "z": -12.46,
+    "scale": 0.05,
+    "color": "#a4f0c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp453",
+    "shape": "sprite",
+    "x": -10.35,
+    "y": 6.83,
+    "z": 1.56,
+    "scale": 0.05,
+    "color": "#a0cec2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp454",
+    "shape": "sprite",
+    "x": 9.62,
+    "y": 6.45,
+    "z": -2.65,
+    "scale": 0.05,
+    "color": "#fbccde",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp455",
+    "shape": "sprite",
+    "x": -7.01,
+    "y": 4.44,
+    "z": 5.09,
+    "scale": 0.05,
+    "color": "#d3fdbf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp456",
+    "shape": "sprite",
+    "x": 6.02,
+    "y": 6.43,
+    "z": 0.25,
+    "scale": 0.05,
+    "color": "#dbc6c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp457",
+    "shape": "sprite",
+    "x": 0.61,
+    "y": 3.22,
+    "z": -12.82,
+    "scale": 0.05,
+    "color": "#fbe2b7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp458",
+    "shape": "sprite",
+    "x": 1.81,
+    "y": 2.21,
+    "z": -3.26,
+    "scale": 0.05,
+    "color": "#d4cefb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp459",
+    "shape": "sprite",
+    "x": -2.69,
+    "y": 1.67,
+    "z": -4.35,
+    "scale": 0.05,
+    "color": "#f3ccef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp460",
+    "shape": "sprite",
+    "x": 9.43,
+    "y": 6.08,
+    "z": -8.02,
+    "scale": 0.05,
+    "color": "#eddafa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp461",
+    "shape": "sprite",
+    "x": 9.51,
+    "y": 6.99,
+    "z": -10.66,
+    "scale": 0.05,
+    "color": "#c5fded",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp462",
+    "shape": "sprite",
+    "x": 11.42,
+    "y": 8.79,
+    "z": -4.85,
+    "scale": 0.05,
+    "color": "#c9fdd3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp463",
+    "shape": "sprite",
+    "x": -9.16,
+    "y": 3.43,
+    "z": -7.96,
+    "scale": 0.05,
+    "color": "#d4cfd4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp464",
+    "shape": "sprite",
+    "x": 7.05,
+    "y": 3.96,
+    "z": 5.35,
+    "scale": 0.05,
+    "color": "#fbface",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp465",
+    "shape": "sprite",
+    "x": -7.95,
+    "y": 7.45,
+    "z": -1.18,
+    "scale": 0.05,
+    "color": "#a6e7a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp466",
+    "shape": "sprite",
+    "x": 7.7,
+    "y": 4.31,
+    "z": -1.03,
+    "scale": 0.05,
+    "color": "#c6e2cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp467",
+    "shape": "sprite",
+    "x": 6.11,
+    "y": 4.96,
+    "z": -4.04,
+    "scale": 0.05,
+    "color": "#fefabd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp468",
+    "shape": "sprite",
+    "x": 3.9,
+    "y": 6.18,
+    "z": -10.03,
+    "scale": 0.05,
+    "color": "#d9abf5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp469",
+    "shape": "sprite",
+    "x": 10.06,
+    "y": 0.35,
+    "z": -5.08,
+    "scale": 0.05,
+    "color": "#b1e8d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp470",
+    "shape": "sprite",
+    "x": -2.84,
+    "y": 2.98,
+    "z": -13.46,
+    "scale": 0.05,
+    "color": "#bbbae7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp471",
+    "shape": "sprite",
+    "x": 11.26,
+    "y": 2.65,
+    "z": -4.94,
+    "scale": 0.05,
+    "color": "#cfd5a7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp472",
+    "shape": "sprite",
+    "x": 7.95,
+    "y": 5.76,
+    "z": 2.22,
+    "scale": 0.05,
+    "color": "#dfd8af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp473",
+    "shape": "sprite",
+    "x": 6.52,
+    "y": 4.6,
+    "z": 3.08,
+    "scale": 0.05,
+    "color": "#c2e9a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp474",
+    "shape": "sprite",
+    "x": -7.8,
+    "y": 6.0,
+    "z": 0.42,
+    "scale": 0.05,
+    "color": "#eedac7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp475",
+    "shape": "sprite",
+    "x": 8.08,
+    "y": 3.37,
+    "z": 3.22,
+    "scale": 0.05,
+    "color": "#f3b5ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp476",
+    "shape": "sprite",
+    "x": 4.89,
+    "y": 0.61,
+    "z": 4.53,
+    "scale": 0.05,
+    "color": "#cedba3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp477",
+    "shape": "sprite",
+    "x": -5.31,
+    "y": 4.1,
+    "z": -13.55,
+    "scale": 0.05,
+    "color": "#cdf3a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp478",
+    "shape": "sprite",
+    "x": 5.82,
+    "y": 2.14,
+    "z": 4.18,
+    "scale": 0.05,
+    "color": "#c9d1aa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp479",
+    "shape": "sprite",
+    "x": -6.6,
+    "y": 0.59,
+    "z": 2.59,
+    "scale": 0.05,
+    "color": "#ebc2d6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp480",
+    "shape": "sprite",
+    "x": -2.67,
+    "y": 6.79,
+    "z": -1.08,
+    "scale": 0.05,
+    "color": "#d5d5de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp481",
+    "shape": "sprite",
+    "x": 6.69,
+    "y": 4.31,
+    "z": 2.93,
+    "scale": 0.05,
+    "color": "#eed6ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp482",
+    "shape": "sprite",
+    "x": 1.89,
+    "y": 6.18,
+    "z": -7.45,
+    "scale": 0.05,
+    "color": "#c8ebbc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp483",
+    "shape": "sprite",
+    "x": 8.61,
+    "y": 3.15,
+    "z": -11.5,
+    "scale": 0.05,
+    "color": "#bfddef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp484",
+    "shape": "sprite",
+    "x": -2.77,
+    "y": 1.76,
+    "z": -12.7,
+    "scale": 0.05,
+    "color": "#b5c8b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp485",
+    "shape": "sprite",
+    "x": 5.06,
+    "y": 6.54,
+    "z": -5.09,
+    "scale": 0.05,
+    "color": "#e0badf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp486",
+    "shape": "sprite",
+    "x": 9.06,
+    "y": 4.38,
+    "z": -2.78,
+    "scale": 0.05,
+    "color": "#a6f5f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp487",
+    "shape": "sprite",
+    "x": 6.04,
+    "y": 6.08,
+    "z": -13.87,
+    "scale": 0.05,
+    "color": "#cbc0fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp488",
+    "shape": "sprite",
+    "x": -6.05,
+    "y": 1.83,
+    "z": 2.36,
+    "scale": 0.05,
+    "color": "#a8f1cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp489",
+    "shape": "sprite",
+    "x": -6.74,
+    "y": 2.39,
+    "z": -12.67,
+    "scale": 0.05,
+    "color": "#fca7dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp490",
+    "shape": "sprite",
+    "x": 10.6,
+    "y": 0.66,
+    "z": -8.0,
+    "scale": 0.05,
+    "color": "#fde9ce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp491",
+    "shape": "sprite",
+    "x": -9.24,
+    "y": 1.92,
+    "z": -1.74,
+    "scale": 0.05,
+    "color": "#b6d8ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp492",
+    "shape": "sprite",
+    "x": -8.55,
+    "y": 1.59,
+    "z": -9.14,
+    "scale": 0.05,
+    "color": "#adabdc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp493",
+    "shape": "sprite",
+    "x": -5.27,
+    "y": 0.5,
+    "z": -1.39,
+    "scale": 0.05,
+    "color": "#dbf8cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp494",
+    "shape": "sprite",
+    "x": 0.73,
+    "y": 6.83,
+    "z": -11.48,
+    "scale": 0.05,
+    "color": "#bda3af",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp495",
+    "shape": "sprite",
+    "x": -0.59,
+    "y": 2.65,
+    "z": -4.51,
+    "scale": 0.05,
+    "color": "#dccffd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp496",
+    "shape": "sprite",
+    "x": -2.88,
+    "y": 5.4,
+    "z": -8.19,
+    "scale": 0.05,
+    "color": "#d8d9cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp497",
+    "shape": "sprite",
+    "x": 9.58,
+    "y": 1.95,
+    "z": 3.77,
+    "scale": 0.05,
+    "color": "#faa6ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp498",
+    "shape": "sprite",
+    "x": -7.16,
+    "y": 2.58,
+    "z": -7.01,
+    "scale": 0.05,
+    "color": "#c5c7d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp499",
+    "shape": "sprite",
+    "x": -0.41,
+    "y": 0.62,
+    "z": -2.12,
+    "scale": 0.05,
+    "color": "#a1abeb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp500",
+    "shape": "sprite",
+    "x": 7.97,
+    "y": 2.39,
+    "z": -9.15,
+    "scale": 0.05,
+    "color": "#b3a9aa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp501",
+    "shape": "sprite",
+    "x": -2.71,
+    "y": 5.63,
+    "z": -4.04,
+    "scale": 0.05,
+    "color": "#cda5fc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp502",
+    "shape": "sprite",
+    "x": 10.83,
+    "y": 0.78,
+    "z": -3.68,
+    "scale": 0.05,
+    "color": "#fac1bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp503",
+    "shape": "sprite",
+    "x": -7.14,
+    "y": 8.36,
+    "z": -11.28,
+    "scale": 0.05,
+    "color": "#a8dca0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp504",
+    "shape": "sprite",
+    "x": -7.44,
+    "y": 6.88,
+    "z": 2.93,
+    "scale": 0.05,
+    "color": "#c7d6f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp505",
+    "shape": "sprite",
+    "x": -5.81,
+    "y": 6.7,
+    "z": 2.26,
+    "scale": 0.05,
+    "color": "#c6b1f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp506",
+    "shape": "sprite",
+    "x": 9.71,
+    "y": 8.24,
+    "z": 4.85,
+    "scale": 0.05,
+    "color": "#f7cfec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp507",
+    "shape": "sprite",
+    "x": 3.83,
+    "y": 1.02,
+    "z": -8.27,
+    "scale": 0.05,
+    "color": "#f0b9d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp508",
+    "shape": "sprite",
+    "x": 1.17,
+    "y": 6.27,
+    "z": -6.9,
+    "scale": 0.05,
+    "color": "#cbd5cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp509",
+    "shape": "sprite",
+    "x": -9.51,
+    "y": 6.08,
+    "z": -1.59,
+    "scale": 0.05,
+    "color": "#bfe0df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp510",
+    "shape": "sprite",
+    "x": 8.34,
+    "y": 0.34,
+    "z": 5.75,
+    "scale": 0.05,
+    "color": "#c4b9e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp511",
+    "shape": "sprite",
+    "x": -3.52,
+    "y": 6.13,
+    "z": -3.09,
+    "scale": 0.05,
+    "color": "#c7a5fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp512",
+    "shape": "sprite",
+    "x": -0.1,
+    "y": 4.07,
+    "z": -10.41,
+    "scale": 0.05,
+    "color": "#eddfbb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp513",
+    "shape": "sprite",
+    "x": 5.98,
+    "y": 6.89,
+    "z": -7.61,
+    "scale": 0.05,
+    "color": "#b2b2e2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp514",
+    "shape": "sprite",
+    "x": 10.03,
+    "y": 5.24,
+    "z": 0.92,
+    "scale": 0.05,
+    "color": "#fcecc1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp515",
+    "shape": "sprite",
+    "x": 2.31,
+    "y": 8.49,
+    "z": -10.28,
+    "scale": 0.05,
+    "color": "#eceaab",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp516",
+    "shape": "sprite",
+    "x": -6.03,
+    "y": 2.23,
+    "z": 2.76,
+    "scale": 0.05,
+    "color": "#f2fbc5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp517",
+    "shape": "sprite",
+    "x": 4.11,
+    "y": 4.91,
+    "z": -8.94,
+    "scale": 0.05,
+    "color": "#dfe0d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp518",
+    "shape": "sprite",
+    "x": -3.06,
+    "y": 4.42,
+    "z": 5.83,
+    "scale": 0.05,
+    "color": "#c9c0f3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp519",
+    "shape": "sprite",
+    "x": -9.88,
+    "y": 1.36,
+    "z": 2.72,
+    "scale": 0.05,
+    "color": "#b8f3db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp520",
+    "shape": "sprite",
+    "x": 11.47,
+    "y": 5.78,
+    "z": -9.67,
+    "scale": 0.05,
+    "color": "#fcd9aa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp521",
+    "shape": "sprite",
+    "x": 5.18,
+    "y": 3.04,
+    "z": 0.08,
+    "scale": 0.05,
+    "color": "#fde9db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp522",
+    "shape": "sprite",
+    "x": 11.99,
+    "y": 8.71,
+    "z": -3.97,
+    "scale": 0.05,
+    "color": "#ced8a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp523",
+    "shape": "sprite",
+    "x": 2.27,
+    "y": 5.75,
+    "z": -6.84,
+    "scale": 0.05,
+    "color": "#d1a7c7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp524",
+    "shape": "sprite",
+    "x": 9.87,
+    "y": 3.3,
+    "z": 5.01,
+    "scale": 0.05,
+    "color": "#ddada6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp525",
+    "shape": "sprite",
+    "x": 9.68,
+    "y": 7.36,
+    "z": 3.73,
+    "scale": 0.05,
+    "color": "#b1efad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp526",
+    "shape": "sprite",
+    "x": -6.29,
+    "y": 2.81,
+    "z": -12.29,
+    "scale": 0.05,
+    "color": "#e1c5e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp527",
+    "shape": "sprite",
+    "x": 2.81,
+    "y": 1.44,
+    "z": -12.61,
+    "scale": 0.05,
+    "color": "#f8f5c5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp528",
+    "shape": "sprite",
+    "x": -8.86,
+    "y": 5.8,
+    "z": -12.09,
+    "scale": 0.05,
+    "color": "#a9cedf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp529",
+    "shape": "sprite",
+    "x": 1.84,
+    "y": 3.17,
+    "z": 5.46,
+    "scale": 0.05,
+    "color": "#a5bef2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp530",
+    "shape": "sprite",
+    "x": 1.22,
+    "y": 5.2,
+    "z": 2.02,
+    "scale": 0.05,
+    "color": "#c6acc9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp531",
+    "shape": "sprite",
+    "x": 0.53,
+    "y": 6.68,
+    "z": 4.58,
+    "scale": 0.05,
+    "color": "#d7bac2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp532",
+    "shape": "sprite",
+    "x": 0.09,
+    "y": 5.97,
+    "z": -6.41,
+    "scale": 0.05,
+    "color": "#a9afd2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp533",
+    "shape": "sprite",
+    "x": 9.26,
+    "y": 4.1,
+    "z": -0.43,
+    "scale": 0.05,
+    "color": "#c4d2b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp534",
+    "shape": "sprite",
+    "x": -4.78,
+    "y": 2.94,
+    "z": -9.51,
+    "scale": 0.05,
+    "color": "#a6d4f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp535",
+    "shape": "sprite",
+    "x": -7.85,
+    "y": 4.25,
+    "z": 3.79,
+    "scale": 0.05,
+    "color": "#c3e9e8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp536",
+    "shape": "sprite",
+    "x": -0.09,
+    "y": 8.39,
+    "z": 0.95,
+    "scale": 0.05,
+    "color": "#a4f0c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp537",
+    "shape": "sprite",
+    "x": -4.02,
+    "y": 4.53,
+    "z": -1.22,
+    "scale": 0.05,
+    "color": "#cbc3d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp538",
+    "shape": "sprite",
+    "x": -2.39,
+    "y": 5.4,
+    "z": -6.29,
+    "scale": 0.05,
+    "color": "#dfd1e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp539",
+    "shape": "sprite",
+    "x": 8.13,
+    "y": 3.42,
+    "z": -8.01,
+    "scale": 0.05,
+    "color": "#a1cec1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp540",
+    "shape": "sprite",
+    "x": -9.47,
+    "y": 2.74,
+    "z": -6.11,
+    "scale": 0.05,
+    "color": "#d2a5a7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp541",
+    "shape": "sprite",
+    "x": -7.24,
+    "y": 4.37,
+    "z": 5.55,
+    "scale": 0.05,
+    "color": "#f4e9ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp542",
+    "shape": "sprite",
+    "x": -2.18,
+    "y": 3.09,
+    "z": -4.77,
+    "scale": 0.05,
+    "color": "#d9bfd0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp543",
+    "shape": "sprite",
+    "x": -1.79,
+    "y": 0.64,
+    "z": -10.82,
+    "scale": 0.05,
+    "color": "#f5e0b7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp544",
+    "shape": "sprite",
+    "x": -3.25,
+    "y": 8.4,
+    "z": -11.87,
+    "scale": 0.05,
+    "color": "#c2c6a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp545",
+    "shape": "sprite",
+    "x": 8.26,
+    "y": 2.33,
+    "z": -1.5,
+    "scale": 0.05,
+    "color": "#e8dbaf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp546",
+    "shape": "sprite",
+    "x": 9.52,
+    "y": 1.23,
+    "z": -2.45,
+    "scale": 0.05,
+    "color": "#dfe1cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp547",
+    "shape": "sprite",
+    "x": -9.31,
+    "y": 4.06,
+    "z": -12.59,
+    "scale": 0.05,
+    "color": "#a6d4ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp548",
+    "shape": "sprite",
+    "x": -3.74,
+    "y": 3.76,
+    "z": 2.38,
+    "scale": 0.05,
+    "color": "#defba5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp549",
+    "shape": "sprite",
+    "x": -5.19,
+    "y": 8.55,
+    "z": -4.58,
+    "scale": 0.05,
+    "color": "#aec1df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp550",
+    "shape": "sprite",
+    "x": 11.75,
+    "y": 3.3,
+    "z": 3.09,
+    "scale": 0.05,
+    "color": "#c1dcf6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp551",
+    "shape": "sprite",
+    "x": -2.79,
+    "y": 8.39,
+    "z": -6.36,
+    "scale": 0.05,
+    "color": "#bdeab1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp552",
+    "shape": "sprite",
+    "x": -10.31,
+    "y": 7.56,
+    "z": -12.52,
+    "scale": 0.05,
+    "color": "#f1b9ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp553",
+    "shape": "sprite",
+    "x": 9.24,
+    "y": 4.87,
+    "z": -10.32,
+    "scale": 0.05,
+    "color": "#e4a5f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp554",
+    "shape": "sprite",
+    "x": 11.05,
+    "y": 3.76,
+    "z": 0.56,
+    "scale": 0.05,
+    "color": "#bfc4e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp555",
+    "shape": "sprite",
+    "x": 2.84,
+    "y": 1.84,
+    "z": -7.77,
+    "scale": 0.05,
+    "color": "#f4e7fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp556",
+    "shape": "sprite",
+    "x": -1.62,
+    "y": 2.83,
+    "z": -11.42,
+    "scale": 0.05,
+    "color": "#d9bdee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp557",
+    "shape": "sprite",
+    "x": 4.55,
+    "y": 7.94,
+    "z": -0.21,
+    "scale": 0.05,
+    "color": "#b1d9c5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp558",
+    "shape": "sprite",
+    "x": 8.22,
+    "y": 4.6,
+    "z": -1.58,
+    "scale": 0.05,
+    "color": "#ecc0e9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp559",
+    "shape": "sprite",
+    "x": 2.97,
+    "y": 7.99,
+    "z": -6.59,
+    "scale": 0.05,
+    "color": "#cceec8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp560",
+    "shape": "sprite",
+    "x": -11.48,
+    "y": 3.54,
+    "z": 5.81,
+    "scale": 0.05,
+    "color": "#daaed3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp561",
+    "shape": "sprite",
+    "x": 3.27,
+    "y": 3.13,
+    "z": -7.92,
+    "scale": 0.05,
+    "color": "#bbe4c1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp562",
+    "shape": "sprite",
+    "x": -0.74,
+    "y": 7.81,
+    "z": -11.15,
+    "scale": 0.05,
+    "color": "#eebabd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp563",
+    "shape": "sprite",
+    "x": -11.91,
+    "y": 8.56,
+    "z": -7.62,
+    "scale": 0.05,
+    "color": "#a9d2d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp564",
+    "shape": "sprite",
+    "x": 8.86,
+    "y": 2.75,
+    "z": -5.91,
+    "scale": 0.05,
+    "color": "#a3a4f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp565",
+    "shape": "sprite",
+    "x": -6.75,
+    "y": 8.96,
+    "z": -6.54,
+    "scale": 0.05,
+    "color": "#bcd4b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp566",
+    "shape": "sprite",
+    "x": -1.66,
+    "y": 5.57,
+    "z": 5.07,
+    "scale": 0.05,
+    "color": "#e0cafb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp567",
+    "shape": "sprite",
+    "x": -8.98,
+    "y": 7.63,
+    "z": -7.44,
+    "scale": 0.05,
+    "color": "#def8ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp568",
+    "shape": "sprite",
+    "x": -6.12,
+    "y": 0.65,
+    "z": -6.35,
+    "scale": 0.05,
+    "color": "#dcb8fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp569",
+    "shape": "sprite",
+    "x": -10.06,
+    "y": 3.31,
+    "z": 0.44,
+    "scale": 0.05,
+    "color": "#f2bbbb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp570",
+    "shape": "sprite",
+    "x": -5.55,
+    "y": 8.19,
+    "z": 2.93,
+    "scale": 0.05,
+    "color": "#bcb8db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp571",
+    "shape": "sprite",
+    "x": -1.15,
+    "y": 6.56,
+    "z": -5.31,
+    "scale": 0.05,
+    "color": "#eda1ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp572",
+    "shape": "sprite",
+    "x": -0.08,
+    "y": 5.28,
+    "z": 0.17,
+    "scale": 0.05,
+    "color": "#ebc6fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp573",
+    "shape": "sprite",
+    "x": -8.64,
+    "y": 8.0,
+    "z": -0.3,
+    "scale": 0.05,
+    "color": "#dba0d1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp574",
+    "shape": "sprite",
+    "x": 7.39,
+    "y": 7.59,
+    "z": 2.52,
+    "scale": 0.05,
+    "color": "#beafe7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp575",
+    "shape": "sprite",
+    "x": 10.88,
+    "y": 7.31,
+    "z": -5.32,
+    "scale": 0.05,
+    "color": "#a5d5b4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp576",
+    "shape": "sprite",
+    "x": -4.31,
+    "y": 2.53,
+    "z": -9.3,
+    "scale": 0.05,
+    "color": "#a7d9b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp577",
+    "shape": "sprite",
+    "x": -6.54,
+    "y": 4.43,
+    "z": -13.89,
+    "scale": 0.05,
+    "color": "#eafcd3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp578",
+    "shape": "sprite",
+    "x": -10.06,
+    "y": 6.99,
+    "z": -2.7,
+    "scale": 0.05,
+    "color": "#f1e5f4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp579",
+    "shape": "sprite",
+    "x": 8.29,
+    "y": 4.56,
+    "z": -7.44,
+    "scale": 0.05,
+    "color": "#dbdcc8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp580",
+    "shape": "sprite",
+    "x": 5.93,
+    "y": 7.11,
+    "z": -13.47,
+    "scale": 0.05,
+    "color": "#aee1ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp581",
+    "shape": "sprite",
+    "x": 3.86,
+    "y": 3.77,
+    "z": -9.59,
+    "scale": 0.05,
+    "color": "#c0c3ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp582",
+    "shape": "sprite",
+    "x": 1.17,
+    "y": 5.25,
+    "z": 0.29,
+    "scale": 0.05,
+    "color": "#a4b3be",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp583",
+    "shape": "sprite",
+    "x": -9.61,
+    "y": 8.47,
+    "z": -6.25,
+    "scale": 0.05,
+    "color": "#fecaf1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp584",
+    "shape": "sprite",
+    "x": 9.27,
+    "y": 4.02,
+    "z": -8.29,
+    "scale": 0.05,
+    "color": "#b2f4a7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp585",
+    "shape": "sprite",
+    "x": 4.27,
+    "y": 6.57,
+    "z": -9.82,
+    "scale": 0.05,
+    "color": "#b0f4d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp586",
+    "shape": "sprite",
+    "x": -8.57,
+    "y": 6.22,
+    "z": -12.96,
+    "scale": 0.05,
+    "color": "#aebcf3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp587",
+    "shape": "sprite",
+    "x": 7.34,
+    "y": 6.9,
+    "z": -13.99,
+    "scale": 0.05,
+    "color": "#e0f4d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp588",
+    "shape": "sprite",
+    "x": 2.22,
+    "y": 2.73,
+    "z": -7.27,
+    "scale": 0.05,
+    "color": "#fbf3eb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp589",
+    "shape": "sprite",
+    "x": -5.72,
+    "y": 8.46,
+    "z": -10.55,
+    "scale": 0.05,
+    "color": "#ebaae9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp590",
+    "shape": "sprite",
+    "x": -9.02,
+    "y": 3.22,
+    "z": -2.27,
+    "scale": 0.05,
+    "color": "#f3b6c1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp591",
+    "shape": "sprite",
+    "x": -9.53,
+    "y": 3.36,
+    "z": -7.15,
+    "scale": 0.05,
+    "color": "#d8c2a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp592",
+    "shape": "sprite",
+    "x": -6.29,
+    "y": 4.66,
+    "z": -9.86,
+    "scale": 0.05,
+    "color": "#d0cdcc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp593",
+    "shape": "sprite",
+    "x": 3.71,
+    "y": 3.46,
+    "z": 1.79,
+    "scale": 0.05,
+    "color": "#ade9d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp594",
+    "shape": "sprite",
+    "x": -11.89,
+    "y": 7.87,
+    "z": -3.21,
+    "scale": 0.05,
+    "color": "#c9eae8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp595",
+    "shape": "sprite",
+    "x": -6.66,
+    "y": 6.87,
+    "z": -7.8,
+    "scale": 0.05,
+    "color": "#cfa8d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp596",
+    "shape": "sprite",
+    "x": 4.57,
+    "y": 8.64,
+    "z": -3.14,
+    "scale": 0.05,
+    "color": "#eca5ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp597",
+    "shape": "sprite",
+    "x": -9.33,
+    "y": 1.49,
+    "z": 4.58,
+    "scale": 0.05,
+    "color": "#dacef7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp598",
+    "shape": "sprite",
+    "x": -6.89,
+    "y": 7.83,
+    "z": -5.02,
+    "scale": 0.05,
+    "color": "#d0d6e8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp599",
+    "shape": "sprite",
+    "x": 11.97,
+    "y": 2.52,
+    "z": -9.16,
+    "scale": 0.05,
+    "color": "#adcdf4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp600",
+    "shape": "sprite",
+    "x": -3.17,
+    "y": 1.88,
+    "z": -0.22,
+    "scale": 0.05,
+    "color": "#d3cba3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp601",
+    "shape": "sprite",
+    "x": -4.23,
+    "y": 4.99,
+    "z": -1.37,
+    "scale": 0.05,
+    "color": "#eba1d1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp602",
+    "shape": "sprite",
+    "x": 6.08,
+    "y": 5.09,
+    "z": -4.96,
+    "scale": 0.05,
+    "color": "#aff1f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp603",
+    "shape": "sprite",
+    "x": 5.27,
+    "y": 1.34,
+    "z": -8.63,
+    "scale": 0.05,
+    "color": "#f7baba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp604",
+    "shape": "sprite",
+    "x": -6.8,
+    "y": 7.16,
+    "z": -3.23,
+    "scale": 0.05,
+    "color": "#c5e3bc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp605",
+    "shape": "sprite",
+    "x": -1.46,
+    "y": 5.05,
+    "z": -2.17,
+    "scale": 0.05,
+    "color": "#efe6f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp606",
+    "shape": "sprite",
+    "x": -2.38,
+    "y": 5.58,
+    "z": 3.81,
+    "scale": 0.05,
+    "color": "#b0fbd8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp607",
+    "shape": "sprite",
+    "x": 5.14,
+    "y": 2.03,
+    "z": 4.81,
+    "scale": 0.05,
+    "color": "#a5d9d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp608",
+    "shape": "sprite",
+    "x": -2.69,
+    "y": 6.0,
+    "z": -11.26,
+    "scale": 0.05,
+    "color": "#a6e4f7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp609",
+    "shape": "sprite",
+    "x": 4.77,
+    "y": 8.1,
+    "z": -7.29,
+    "scale": 0.05,
+    "color": "#caa4f7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp610",
+    "shape": "sprite",
+    "x": 0.96,
+    "y": 8.65,
+    "z": -13.73,
+    "scale": 0.05,
+    "color": "#b7fad2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp611",
+    "shape": "sprite",
+    "x": 11.06,
+    "y": 4.52,
+    "z": -10.61,
+    "scale": 0.05,
+    "color": "#e3e9dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp612",
+    "shape": "sprite",
+    "x": -6.25,
+    "y": 4.46,
+    "z": -8.71,
+    "scale": 0.05,
+    "color": "#d0b5a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp613",
+    "shape": "sprite",
+    "x": 0.71,
+    "y": 5.12,
+    "z": -1.53,
+    "scale": 0.05,
+    "color": "#c2a3a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp614",
+    "shape": "sprite",
+    "x": -5.73,
+    "y": 6.02,
+    "z": -4.76,
+    "scale": 0.05,
+    "color": "#caf5f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp615",
+    "shape": "sprite",
+    "x": 0.84,
+    "y": 6.97,
+    "z": -13.51,
+    "scale": 0.05,
+    "color": "#d3e7db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp616",
+    "shape": "sprite",
+    "x": 2.62,
+    "y": 5.1,
+    "z": -8.54,
+    "scale": 0.05,
+    "color": "#acb0d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp617",
+    "shape": "sprite",
+    "x": -8.41,
+    "y": 1.41,
+    "z": 1.51,
+    "scale": 0.05,
+    "color": "#e6b1b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp618",
+    "shape": "sprite",
+    "x": 8.93,
+    "y": 8.46,
+    "z": 0.17,
+    "scale": 0.05,
+    "color": "#e0dcbe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp619",
+    "shape": "sprite",
+    "x": 11.73,
+    "y": 6.82,
+    "z": 1.08,
+    "scale": 0.05,
+    "color": "#d6bfef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp620",
+    "shape": "sprite",
+    "x": 8.61,
+    "y": 3.54,
+    "z": 2.07,
+    "scale": 0.05,
+    "color": "#ecddfb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp621",
+    "shape": "sprite",
+    "x": -3.08,
+    "y": 6.02,
+    "z": -10.83,
+    "scale": 0.05,
+    "color": "#b0b1f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp622",
+    "shape": "sprite",
+    "x": -0.43,
+    "y": 8.72,
+    "z": -8.05,
+    "scale": 0.05,
+    "color": "#eea3cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp623",
+    "shape": "sprite",
+    "x": -9.51,
+    "y": 0.57,
+    "z": -2.38,
+    "scale": 0.05,
+    "color": "#e2dfec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp624",
+    "shape": "sprite",
+    "x": 11.55,
+    "y": 0.99,
+    "z": -10.0,
+    "scale": 0.05,
+    "color": "#dfe8b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp625",
+    "shape": "sprite",
+    "x": -2.34,
+    "y": 4.94,
+    "z": -13.73,
+    "scale": 0.05,
+    "color": "#f2fda2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp626",
+    "shape": "sprite",
+    "x": -0.84,
+    "y": 5.24,
+    "z": -6.23,
+    "scale": 0.05,
+    "color": "#abc9f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp627",
+    "shape": "sprite",
+    "x": -10.98,
+    "y": 8.4,
+    "z": -8.49,
+    "scale": 0.05,
+    "color": "#aef6ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp628",
+    "shape": "sprite",
+    "x": 3.42,
+    "y": 7.05,
+    "z": -3.36,
+    "scale": 0.05,
+    "color": "#f6fbee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp629",
+    "shape": "sprite",
+    "x": 8.5,
+    "y": 4.24,
+    "z": -4.69,
+    "scale": 0.05,
+    "color": "#ebbbcf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp630",
+    "shape": "sprite",
+    "x": 0.27,
+    "y": 0.46,
+    "z": 0.51,
+    "scale": 0.05,
+    "color": "#febbbf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp631",
+    "shape": "sprite",
+    "x": -2.13,
+    "y": 5.57,
+    "z": -9.62,
+    "scale": 0.05,
+    "color": "#e7a4de",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp632",
+    "shape": "sprite",
+    "x": -0.63,
+    "y": 7.68,
+    "z": -12.06,
+    "scale": 0.05,
+    "color": "#d8a0eb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp633",
+    "shape": "sprite",
+    "x": -0.82,
+    "y": 0.59,
+    "z": -3.48,
+    "scale": 0.05,
+    "color": "#c9b1c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp634",
+    "shape": "sprite",
+    "x": 10.13,
+    "y": 3.47,
+    "z": -2.09,
+    "scale": 0.05,
+    "color": "#becbc9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp635",
+    "shape": "sprite",
+    "x": -11.34,
+    "y": 3.16,
+    "z": -8.4,
+    "scale": 0.05,
+    "color": "#efb8fe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp636",
+    "shape": "sprite",
+    "x": -2.55,
+    "y": 6.19,
+    "z": -8.33,
+    "scale": 0.05,
+    "color": "#b4a1e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp637",
+    "shape": "sprite",
+    "x": 5.86,
+    "y": 4.0,
+    "z": -7.17,
+    "scale": 0.05,
+    "color": "#d8b7e2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp638",
+    "shape": "sprite",
+    "x": 3.19,
+    "y": 1.11,
+    "z": -7.68,
+    "scale": 0.05,
+    "color": "#dbe2f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp639",
+    "shape": "sprite",
+    "x": -7.77,
+    "y": 2.51,
+    "z": -9.8,
+    "scale": 0.05,
+    "color": "#ece3c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp640",
+    "shape": "sprite",
+    "x": 8.08,
+    "y": 5.11,
+    "z": 3.18,
+    "scale": 0.05,
+    "color": "#dad0d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp641",
+    "shape": "sprite",
+    "x": -6.19,
+    "y": 2.6,
+    "z": 5.55,
+    "scale": 0.05,
+    "color": "#a9c8b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp642",
+    "shape": "sprite",
+    "x": 3.94,
+    "y": 3.75,
+    "z": 0.98,
+    "scale": 0.05,
+    "color": "#d3b0a8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp643",
+    "shape": "sprite",
+    "x": -10.03,
+    "y": 2.67,
+    "z": 3.12,
+    "scale": 0.05,
+    "color": "#f4fbf6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp644",
+    "shape": "sprite",
+    "x": 5.7,
+    "y": 3.96,
+    "z": 0.02,
+    "scale": 0.05,
+    "color": "#c0d9d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp645",
+    "shape": "sprite",
+    "x": -10.0,
+    "y": 2.04,
+    "z": -6.33,
+    "scale": 0.05,
+    "color": "#b5b8b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp646",
+    "shape": "sprite",
+    "x": 11.1,
+    "y": 7.52,
+    "z": -13.66,
+    "scale": 0.05,
+    "color": "#b7bcf3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp647",
+    "shape": "sprite",
+    "x": 4.63,
+    "y": 1.84,
+    "z": -11.09,
+    "scale": 0.05,
+    "color": "#acf4b3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp648",
+    "shape": "sprite",
+    "x": 8.14,
+    "y": 7.16,
+    "z": -9.7,
+    "scale": 0.05,
+    "color": "#e4aefe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp649",
+    "shape": "sprite",
+    "x": -1.29,
+    "y": 3.82,
+    "z": 4.31,
+    "scale": 0.05,
+    "color": "#a0d2f1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp650",
+    "shape": "sprite",
+    "x": 9.07,
+    "y": 4.2,
+    "z": 5.45,
+    "scale": 0.05,
+    "color": "#d2f6bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp651",
+    "shape": "sprite",
+    "x": -7.88,
+    "y": 5.26,
+    "z": 2.56,
+    "scale": 0.05,
+    "color": "#f6afdd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp652",
+    "shape": "sprite",
+    "x": 9.14,
+    "y": 4.38,
+    "z": 3.0,
+    "scale": 0.05,
+    "color": "#c5a5e4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp653",
+    "shape": "sprite",
+    "x": 4.41,
+    "y": 1.79,
+    "z": -7.96,
+    "scale": 0.05,
+    "color": "#afc7d5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp654",
+    "shape": "sprite",
+    "x": -3.34,
+    "y": 2.65,
+    "z": -10.27,
+    "scale": 0.05,
+    "color": "#f5e6d6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp655",
+    "shape": "sprite",
+    "x": -1.16,
+    "y": 4.12,
+    "z": 2.59,
+    "scale": 0.05,
+    "color": "#b7c1ce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp656",
+    "shape": "sprite",
+    "x": 1.22,
+    "y": 1.85,
+    "z": 1.64,
+    "scale": 0.05,
+    "color": "#c1cdb1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp657",
+    "shape": "sprite",
+    "x": -1.75,
+    "y": 6.78,
+    "z": -1.19,
+    "scale": 0.05,
+    "color": "#b3f6f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp658",
+    "shape": "sprite",
+    "x": 4.67,
+    "y": 0.58,
+    "z": -11.36,
+    "scale": 0.05,
+    "color": "#bfbef8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp659",
+    "shape": "sprite",
+    "x": 4.51,
+    "y": 0.56,
+    "z": 3.8,
+    "scale": 0.05,
+    "color": "#feeddb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp660",
+    "shape": "sprite",
+    "x": -8.32,
+    "y": 1.4,
+    "z": 2.8,
+    "scale": 0.05,
+    "color": "#afdecf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp661",
+    "shape": "sprite",
+    "x": 5.79,
+    "y": 2.77,
+    "z": -9.76,
+    "scale": 0.05,
+    "color": "#a3a3bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp662",
+    "shape": "sprite",
+    "x": 10.25,
+    "y": 4.15,
+    "z": -5.25,
+    "scale": 0.05,
+    "color": "#cbdff5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp663",
+    "shape": "sprite",
+    "x": 0.46,
+    "y": 4.94,
+    "z": -4.57,
+    "scale": 0.05,
+    "color": "#a8a2ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp664",
+    "shape": "sprite",
+    "x": -11.91,
+    "y": 3.54,
+    "z": -5.26,
+    "scale": 0.05,
+    "color": "#f3e3c1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp665",
+    "shape": "sprite",
+    "x": 3.79,
+    "y": 7.23,
+    "z": -7.61,
+    "scale": 0.05,
+    "color": "#afdfdf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp666",
+    "shape": "sprite",
+    "x": -9.61,
+    "y": 5.06,
+    "z": -9.42,
+    "scale": 0.05,
+    "color": "#efa8ad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp667",
+    "shape": "sprite",
+    "x": 9.59,
+    "y": 6.77,
+    "z": -7.94,
+    "scale": 0.05,
+    "color": "#bbb6ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp668",
+    "shape": "sprite",
+    "x": -5.36,
+    "y": 7.07,
+    "z": -11.35,
+    "scale": 0.05,
+    "color": "#cdf3d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp669",
+    "shape": "sprite",
+    "x": 8.69,
+    "y": 5.22,
+    "z": 5.71,
+    "scale": 0.05,
+    "color": "#b2d5f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp670",
+    "shape": "sprite",
+    "x": -5.89,
+    "y": 1.13,
+    "z": 2.2,
+    "scale": 0.05,
+    "color": "#a7a9bf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp671",
+    "shape": "sprite",
+    "x": 7.15,
+    "y": 2.95,
+    "z": -11.2,
+    "scale": 0.05,
+    "color": "#b6a3fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp672",
+    "shape": "sprite",
+    "x": 2.58,
+    "y": 2.97,
+    "z": -2.14,
+    "scale": 0.05,
+    "color": "#d5f0a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp673",
+    "shape": "sprite",
+    "x": 11.69,
+    "y": 1.04,
+    "z": -1.55,
+    "scale": 0.05,
+    "color": "#f2dafc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp674",
+    "shape": "sprite",
+    "x": -11.05,
+    "y": 5.96,
+    "z": -10.58,
+    "scale": 0.05,
+    "color": "#e4f0c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp675",
+    "shape": "sprite",
+    "x": -8.39,
+    "y": 1.49,
+    "z": -3.71,
+    "scale": 0.05,
+    "color": "#bfa3f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp676",
+    "shape": "sprite",
+    "x": -6.59,
+    "y": 1.16,
+    "z": -8.01,
+    "scale": 0.05,
+    "color": "#b8c0b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp677",
+    "shape": "sprite",
+    "x": 11.43,
+    "y": 7.89,
+    "z": -0.43,
+    "scale": 0.05,
+    "color": "#a6d4e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp678",
+    "shape": "sprite",
+    "x": -2.42,
+    "y": 2.58,
+    "z": -6.3,
+    "scale": 0.05,
+    "color": "#f2bef9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp679",
+    "shape": "sprite",
+    "x": 5.82,
+    "y": 8.72,
+    "z": -3.7,
+    "scale": 0.05,
+    "color": "#f4aaa3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp680",
+    "shape": "sprite",
+    "x": -1.81,
+    "y": 2.02,
+    "z": -4.45,
+    "scale": 0.05,
+    "color": "#dff5b2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp681",
+    "shape": "sprite",
+    "x": -8.52,
+    "y": 1.05,
+    "z": 4.61,
+    "scale": 0.05,
+    "color": "#c2ecd1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp682",
+    "shape": "sprite",
+    "x": 6.84,
+    "y": 1.9,
+    "z": -3.36,
+    "scale": 0.05,
+    "color": "#acb5ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp683",
+    "shape": "sprite",
+    "x": -2.54,
+    "y": 5.86,
+    "z": -13.22,
+    "scale": 0.05,
+    "color": "#f8dafd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp684",
+    "shape": "sprite",
+    "x": 7.49,
+    "y": 2.36,
+    "z": 5.64,
+    "scale": 0.05,
+    "color": "#debfbb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp685",
+    "shape": "sprite",
+    "x": 8.14,
+    "y": 5.56,
+    "z": 4.11,
+    "scale": 0.05,
+    "color": "#e6d9b9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp686",
+    "shape": "sprite",
+    "x": 0.75,
+    "y": 1.06,
+    "z": -7.73,
+    "scale": 0.05,
+    "color": "#aaa9d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp687",
+    "shape": "sprite",
+    "x": -8.78,
+    "y": 2.35,
+    "z": 3.3,
+    "scale": 0.05,
+    "color": "#d4b8b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp688",
+    "shape": "sprite",
+    "x": 3.08,
+    "y": 6.45,
+    "z": -13.96,
+    "scale": 0.05,
+    "color": "#bca2dd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp689",
+    "shape": "sprite",
+    "x": 7.89,
+    "y": 2.96,
+    "z": -11.66,
+    "scale": 0.05,
+    "color": "#b5b1e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp690",
+    "shape": "sprite",
+    "x": 7.19,
+    "y": 3.2,
+    "z": -13.4,
+    "scale": 0.05,
+    "color": "#cec4d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp691",
+    "shape": "sprite",
+    "x": -1.23,
+    "y": 1.44,
+    "z": -13.92,
+    "scale": 0.05,
+    "color": "#e1dfb8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp692",
+    "shape": "sprite",
+    "x": -8.46,
+    "y": 3.64,
+    "z": 1.07,
+    "scale": 0.05,
+    "color": "#e8caa1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp693",
+    "shape": "sprite",
+    "x": -2.73,
+    "y": 0.43,
+    "z": -1.68,
+    "scale": 0.05,
+    "color": "#e3a0f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp694",
+    "shape": "sprite",
+    "x": -6.87,
+    "y": 3.09,
+    "z": 0.77,
+    "scale": 0.05,
+    "color": "#aed7c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp695",
+    "shape": "sprite",
+    "x": -7.23,
+    "y": 2.07,
+    "z": 1.28,
+    "scale": 0.05,
+    "color": "#e8d1b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp696",
+    "shape": "sprite",
+    "x": -3.03,
+    "y": 3.95,
+    "z": -1.17,
+    "scale": 0.05,
+    "color": "#eef0e2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp697",
+    "shape": "sprite",
+    "x": 6.81,
+    "y": 2.05,
+    "z": 0.96,
+    "scale": 0.05,
+    "color": "#a8b5fc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp698",
+    "shape": "sprite",
+    "x": -1.79,
+    "y": 5.86,
+    "z": -5.6,
+    "scale": 0.05,
+    "color": "#e4f9a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp699",
+    "shape": "sprite",
+    "x": -6.12,
+    "y": 1.73,
+    "z": 0.36,
+    "scale": 0.05,
+    "color": "#a5cfec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp700",
+    "shape": "sprite",
+    "x": -7.36,
+    "y": 3.88,
+    "z": -6.63,
+    "scale": 0.05,
+    "color": "#cbd4a4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp701",
+    "shape": "sprite",
+    "x": -3.63,
+    "y": 1.25,
+    "z": -12.59,
+    "scale": 0.05,
+    "color": "#b8bdfe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp702",
+    "shape": "sprite",
+    "x": 3.61,
+    "y": 1.57,
+    "z": 3.67,
+    "scale": 0.05,
+    "color": "#c4f2c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp703",
+    "shape": "sprite",
+    "x": 8.51,
+    "y": 6.63,
+    "z": -12.85,
+    "scale": 0.05,
+    "color": "#bfc3c9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp704",
+    "shape": "sprite",
+    "x": 0.03,
+    "y": 4.42,
+    "z": 5.21,
+    "scale": 0.05,
+    "color": "#b6dfa0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp705",
+    "shape": "sprite",
+    "x": -2.87,
+    "y": 7.94,
+    "z": -11.13,
+    "scale": 0.05,
+    "color": "#bbc5c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp706",
+    "shape": "sprite",
+    "x": 8.84,
+    "y": 3.86,
+    "z": -9.76,
+    "scale": 0.05,
+    "color": "#fdaeb1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp707",
+    "shape": "sprite",
+    "x": -9.77,
+    "y": 8.48,
+    "z": 5.09,
+    "scale": 0.05,
+    "color": "#defbad",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp708",
+    "shape": "sprite",
+    "x": -7.37,
+    "y": 0.76,
+    "z": -0.86,
+    "scale": 0.05,
+    "color": "#e6c5fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp709",
+    "shape": "sprite",
+    "x": -0.67,
+    "y": 4.66,
+    "z": -5.6,
+    "scale": 0.05,
+    "color": "#e7ccce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp710",
+    "shape": "sprite",
+    "x": 10.44,
+    "y": 8.73,
+    "z": -11.0,
+    "scale": 0.05,
+    "color": "#bcd0e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp711",
+    "shape": "sprite",
+    "x": -8.07,
+    "y": 6.71,
+    "z": 5.83,
+    "scale": 0.05,
+    "color": "#bcb1b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp712",
+    "shape": "sprite",
+    "x": 8.55,
+    "y": 5.78,
+    "z": -8.08,
+    "scale": 0.05,
+    "color": "#e3a0c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp713",
+    "shape": "sprite",
+    "x": 7.61,
+    "y": 8.13,
+    "z": -8.44,
+    "scale": 0.05,
+    "color": "#dbdfca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp714",
+    "shape": "sprite",
+    "x": 5.19,
+    "y": 6.56,
+    "z": 3.5,
+    "scale": 0.05,
+    "color": "#e2e9b9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp715",
+    "shape": "sprite",
+    "x": -10.03,
+    "y": 2.32,
+    "z": -1.86,
+    "scale": 0.05,
+    "color": "#a2f7d4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp716",
+    "shape": "sprite",
+    "x": -6.05,
+    "y": 6.95,
+    "z": 2.64,
+    "scale": 0.05,
+    "color": "#e1ddb8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp717",
+    "shape": "sprite",
+    "x": 9.91,
+    "y": 8.19,
+    "z": 3.59,
+    "scale": 0.05,
+    "color": "#f0e6f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp718",
+    "shape": "sprite",
+    "x": 3.79,
+    "y": 6.65,
+    "z": -13.66,
+    "scale": 0.05,
+    "color": "#f0bfcb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp719",
+    "shape": "sprite",
+    "x": 3.72,
+    "y": 6.93,
+    "z": -11.43,
+    "scale": 0.05,
+    "color": "#a8a1fb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp720",
+    "shape": "sprite",
+    "x": -5.6,
+    "y": 8.18,
+    "z": 1.64,
+    "scale": 0.05,
+    "color": "#efedcb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp721",
+    "shape": "sprite",
+    "x": -9.51,
+    "y": 1.59,
+    "z": -0.63,
+    "scale": 0.05,
+    "color": "#c0b8c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp722",
+    "shape": "sprite",
+    "x": 2.91,
+    "y": 0.68,
+    "z": -9.72,
+    "scale": 0.05,
+    "color": "#dce2c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp723",
+    "shape": "sprite",
+    "x": 2.6,
+    "y": 7.14,
+    "z": -2.52,
+    "scale": 0.05,
+    "color": "#bdd1fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp724",
+    "shape": "sprite",
+    "x": 6.9,
+    "y": 7.61,
+    "z": -1.08,
+    "scale": 0.05,
+    "color": "#eed6cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp725",
+    "shape": "sprite",
+    "x": 8.97,
+    "y": 6.65,
+    "z": -4.9,
+    "scale": 0.05,
+    "color": "#c6b9c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp726",
+    "shape": "sprite",
+    "x": 8.77,
+    "y": 1.75,
+    "z": -6.39,
+    "scale": 0.05,
+    "color": "#cdd8cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp727",
+    "shape": "sprite",
+    "x": 10.71,
+    "y": 5.17,
+    "z": 0.07,
+    "scale": 0.05,
+    "color": "#a8f4e0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp728",
+    "shape": "sprite",
+    "x": -7.45,
+    "y": 6.71,
+    "z": -8.66,
+    "scale": 0.05,
+    "color": "#b9e6fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp729",
+    "shape": "sprite",
+    "x": -10.86,
+    "y": 5.76,
+    "z": -7.27,
+    "scale": 0.05,
+    "color": "#c0cdf8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp730",
+    "shape": "sprite",
+    "x": -6.83,
+    "y": 4.41,
+    "z": 4.06,
+    "scale": 0.05,
+    "color": "#cfb1b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp731",
+    "shape": "sprite",
+    "x": 2.92,
+    "y": 1.47,
+    "z": -10.69,
+    "scale": 0.05,
+    "color": "#cca2d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp732",
+    "shape": "sprite",
+    "x": 0.79,
+    "y": 0.88,
+    "z": 2.31,
+    "scale": 0.05,
+    "color": "#cbe8f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp733",
+    "shape": "sprite",
+    "x": -11.13,
+    "y": 6.89,
+    "z": 0.02,
+    "scale": 0.05,
+    "color": "#a7e6d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp734",
+    "shape": "sprite",
+    "x": -5.03,
+    "y": 0.33,
+    "z": -11.82,
+    "scale": 0.05,
+    "color": "#c9c0f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp735",
+    "shape": "sprite",
+    "x": 6.76,
+    "y": 3.26,
+    "z": -7.95,
+    "scale": 0.05,
+    "color": "#a2b1e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp736",
+    "shape": "sprite",
+    "x": -11.82,
+    "y": 8.05,
+    "z": 0.28,
+    "scale": 0.05,
+    "color": "#b7aac5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp737",
+    "shape": "sprite",
+    "x": -4.1,
+    "y": 5.19,
+    "z": -4.4,
+    "scale": 0.05,
+    "color": "#aba3cd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp738",
+    "shape": "sprite",
+    "x": -3.38,
+    "y": 2.07,
+    "z": -0.61,
+    "scale": 0.05,
+    "color": "#bbc2cc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp739",
+    "shape": "sprite",
+    "x": 9.65,
+    "y": 4.74,
+    "z": -7.2,
+    "scale": 0.05,
+    "color": "#d1c2cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp740",
+    "shape": "sprite",
+    "x": 8.22,
+    "y": 4.58,
+    "z": 3.41,
+    "scale": 0.05,
+    "color": "#dfbfee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp741",
+    "shape": "sprite",
+    "x": 2.05,
+    "y": 8.56,
+    "z": -9.82,
+    "scale": 0.05,
+    "color": "#e9fdf6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp742",
+    "shape": "sprite",
+    "x": 9.96,
+    "y": 5.13,
+    "z": 5.66,
+    "scale": 0.05,
+    "color": "#b8b7e7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp743",
+    "shape": "sprite",
+    "x": 0.18,
+    "y": 8.41,
+    "z": -7.81,
+    "scale": 0.05,
+    "color": "#c3f6bc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp744",
+    "shape": "sprite",
+    "x": 2.53,
+    "y": 8.1,
+    "z": 5.38,
+    "scale": 0.05,
+    "color": "#bcebd3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp745",
+    "shape": "sprite",
+    "x": 4.62,
+    "y": 8.85,
+    "z": -2.27,
+    "scale": 0.05,
+    "color": "#cafdb4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp746",
+    "shape": "sprite",
+    "x": 11.08,
+    "y": 5.04,
+    "z": -9.39,
+    "scale": 0.05,
+    "color": "#b0b8f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp747",
+    "shape": "sprite",
+    "x": 10.38,
+    "y": 5.47,
+    "z": -11.68,
+    "scale": 0.05,
+    "color": "#add6ba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp748",
+    "shape": "sprite",
+    "x": 7.39,
+    "y": 8.01,
+    "z": -3.38,
+    "scale": 0.05,
+    "color": "#ccf2b8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp749",
+    "shape": "sprite",
+    "x": 8.34,
+    "y": 6.87,
+    "z": -2.87,
+    "scale": 0.05,
+    "color": "#cfa3ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp750",
+    "shape": "sprite",
+    "x": 5.82,
+    "y": 2.47,
+    "z": -8.31,
+    "scale": 0.05,
+    "color": "#d0b6fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp751",
+    "shape": "sprite",
+    "x": 1.19,
+    "y": 3.25,
+    "z": -13.21,
+    "scale": 0.05,
+    "color": "#d8fac8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp752",
+    "shape": "sprite",
+    "x": -7.73,
+    "y": 4.17,
+    "z": -9.29,
+    "scale": 0.05,
+    "color": "#c3ecb2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp753",
+    "shape": "sprite",
+    "x": 9.82,
+    "y": 6.02,
+    "z": -8.9,
+    "scale": 0.05,
+    "color": "#b7d1c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp754",
+    "shape": "sprite",
+    "x": 6.29,
+    "y": 7.84,
+    "z": 3.51,
+    "scale": 0.05,
+    "color": "#a3b4f7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp755",
+    "shape": "sprite",
+    "x": -0.16,
+    "y": 7.83,
+    "z": -9.73,
+    "scale": 0.05,
+    "color": "#dee4c8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp756",
+    "shape": "sprite",
+    "x": 2.66,
+    "y": 7.85,
+    "z": 3.86,
+    "scale": 0.05,
+    "color": "#e1bbef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp757",
+    "shape": "sprite",
+    "x": -10.03,
+    "y": 6.17,
+    "z": -6.67,
+    "scale": 0.05,
+    "color": "#bcf3c8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp758",
+    "shape": "sprite",
+    "x": -7.83,
+    "y": 6.07,
+    "z": 2.52,
+    "scale": 0.05,
+    "color": "#fec1f9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp759",
+    "shape": "sprite",
+    "x": -0.73,
+    "y": 5.58,
+    "z": -10.79,
+    "scale": 0.05,
+    "color": "#b5cdc6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp760",
+    "shape": "sprite",
+    "x": -7.58,
+    "y": 8.06,
+    "z": -5.02,
+    "scale": 0.05,
+    "color": "#f7bcd0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp761",
+    "shape": "sprite",
+    "x": 2.21,
+    "y": 5.93,
+    "z": -4.48,
+    "scale": 0.05,
+    "color": "#bcd2a7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp762",
+    "shape": "sprite",
+    "x": 0.25,
+    "y": 5.87,
+    "z": 5.62,
+    "scale": 0.05,
+    "color": "#a3e0cf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp763",
+    "shape": "sprite",
+    "x": 1.14,
+    "y": 6.03,
+    "z": 1.64,
+    "scale": 0.05,
+    "color": "#eda0fd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp764",
+    "shape": "sprite",
+    "x": -2.82,
+    "y": 2.56,
+    "z": -8.49,
+    "scale": 0.05,
+    "color": "#efd0e5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp765",
+    "shape": "sprite",
+    "x": -5.84,
+    "y": 6.26,
+    "z": -11.67,
+    "scale": 0.05,
+    "color": "#cac4d5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp766",
+    "shape": "sprite",
+    "x": -10.89,
+    "y": 5.6,
+    "z": -2.97,
+    "scale": 0.05,
+    "color": "#b8fdd4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp767",
+    "shape": "sprite",
+    "x": 11.34,
+    "y": 1.34,
+    "z": -2.97,
+    "scale": 0.05,
+    "color": "#b4f9fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp768",
+    "shape": "sprite",
+    "x": -5.09,
+    "y": 2.95,
+    "z": -12.67,
+    "scale": 0.05,
+    "color": "#bfc2ee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp769",
+    "shape": "sprite",
+    "x": -6.36,
+    "y": 1.62,
+    "z": 0.58,
+    "scale": 0.05,
+    "color": "#e3e1d7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp770",
+    "shape": "sprite",
+    "x": 3.19,
+    "y": 3.85,
+    "z": -8.73,
+    "scale": 0.05,
+    "color": "#f7e9fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp771",
+    "shape": "sprite",
+    "x": -3.65,
+    "y": 8.8,
+    "z": -4.16,
+    "scale": 0.05,
+    "color": "#d5b2e0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp772",
+    "shape": "sprite",
+    "x": 5.02,
+    "y": 6.78,
+    "z": 3.85,
+    "scale": 0.05,
+    "color": "#cbd8bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp773",
+    "shape": "sprite",
+    "x": -11.66,
+    "y": 8.18,
+    "z": -9.12,
+    "scale": 0.05,
+    "color": "#a3a7d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp774",
+    "shape": "sprite",
+    "x": -11.52,
+    "y": 7.32,
+    "z": -11.46,
+    "scale": 0.05,
+    "color": "#bcb0d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp775",
+    "shape": "sprite",
+    "x": 9.23,
+    "y": 4.16,
+    "z": -2.01,
+    "scale": 0.05,
+    "color": "#a7bfcb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp776",
+    "shape": "sprite",
+    "x": 4.41,
+    "y": 3.26,
+    "z": 1.58,
+    "scale": 0.05,
+    "color": "#cadba9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp777",
+    "shape": "sprite",
+    "x": -3.38,
+    "y": 4.22,
+    "z": -9.46,
+    "scale": 0.05,
+    "color": "#bcc1c3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp778",
+    "shape": "sprite",
+    "x": -7.6,
+    "y": 2.21,
+    "z": 5.26,
+    "scale": 0.05,
+    "color": "#ecd3b1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp779",
+    "shape": "sprite",
+    "x": -10.29,
+    "y": 1.77,
+    "z": -1.63,
+    "scale": 0.05,
+    "color": "#f4eed3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp780",
+    "shape": "sprite",
+    "x": -8.77,
+    "y": 8.99,
+    "z": 3.2,
+    "scale": 0.05,
+    "color": "#b5f1e3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp781",
+    "shape": "sprite",
+    "x": 8.76,
+    "y": 8.26,
+    "z": 3.01,
+    "scale": 0.05,
+    "color": "#e4a3e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp782",
+    "shape": "sprite",
+    "x": -1.62,
+    "y": 5.67,
+    "z": 5.94,
+    "scale": 0.05,
+    "color": "#e5b2c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp783",
+    "shape": "sprite",
+    "x": 4.07,
+    "y": 6.02,
+    "z": 4.3,
+    "scale": 0.05,
+    "color": "#fbe1e1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp784",
+    "shape": "sprite",
+    "x": 3.02,
+    "y": 3.62,
+    "z": 0.56,
+    "scale": 0.05,
+    "color": "#d8f7a3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp785",
+    "shape": "sprite",
+    "x": -11.26,
+    "y": 0.75,
+    "z": -1.67,
+    "scale": 0.05,
+    "color": "#b7afba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp786",
+    "shape": "sprite",
+    "x": -2.49,
+    "y": 2.53,
+    "z": -12.25,
+    "scale": 0.05,
+    "color": "#d0c5a4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp787",
+    "shape": "sprite",
+    "x": -7.04,
+    "y": 1.35,
+    "z": 4.57,
+    "scale": 0.05,
+    "color": "#e4e5df",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp788",
+    "shape": "sprite",
+    "x": 3.31,
+    "y": 5.02,
+    "z": -9.69,
+    "scale": 0.05,
+    "color": "#b3c1c2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp789",
+    "shape": "sprite",
+    "x": -9.65,
+    "y": 2.71,
+    "z": -12.59,
+    "scale": 0.05,
+    "color": "#d2aeef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp790",
+    "shape": "sprite",
+    "x": 7.26,
+    "y": 7.98,
+    "z": 2.07,
+    "scale": 0.05,
+    "color": "#a5d7c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp791",
+    "shape": "sprite",
+    "x": 5.97,
+    "y": 3.35,
+    "z": -11.04,
+    "scale": 0.05,
+    "color": "#f8b8d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp792",
+    "shape": "sprite",
+    "x": 11.34,
+    "y": 5.09,
+    "z": 3.37,
+    "scale": 0.05,
+    "color": "#cbd0ec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp793",
+    "shape": "sprite",
+    "x": 2.06,
+    "y": 8.33,
+    "z": 5.06,
+    "scale": 0.05,
+    "color": "#d4e9be",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp794",
+    "shape": "sprite",
+    "x": -2.95,
+    "y": 0.67,
+    "z": -11.85,
+    "scale": 0.05,
+    "color": "#f5bae1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp795",
+    "shape": "sprite",
+    "x": 10.93,
+    "y": 5.7,
+    "z": 3.61,
+    "scale": 0.05,
+    "color": "#d6eba4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp796",
+    "shape": "sprite",
+    "x": 10.81,
+    "y": 7.59,
+    "z": 5.61,
+    "scale": 0.05,
+    "color": "#dbacc8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp797",
+    "shape": "sprite",
+    "x": 4.22,
+    "y": 2.27,
+    "z": 3.06,
+    "scale": 0.05,
+    "color": "#c9e8c7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp798",
+    "shape": "sprite",
+    "x": 11.93,
+    "y": 2.47,
+    "z": -1.22,
+    "scale": 0.05,
+    "color": "#c9cec7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp799",
+    "shape": "sprite",
+    "x": 4.0,
+    "y": 0.63,
+    "z": 4.53,
+    "scale": 0.05,
+    "color": "#f1acd6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp800",
+    "shape": "sprite",
+    "x": -10.22,
+    "y": 3.47,
+    "z": -13.66,
+    "scale": 0.05,
+    "color": "#f2dff3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp801",
+    "shape": "sprite",
+    "x": 4.85,
+    "y": 4.69,
+    "z": -4.42,
+    "scale": 0.05,
+    "color": "#deb9d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp802",
+    "shape": "sprite",
+    "x": -1.79,
+    "y": 1.68,
+    "z": -2.31,
+    "scale": 0.05,
+    "color": "#d0faa6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp803",
+    "shape": "sprite",
+    "x": 6.09,
+    "y": 7.6,
+    "z": -4.39,
+    "scale": 0.05,
+    "color": "#cbc9ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp804",
+    "shape": "sprite",
+    "x": -10.13,
+    "y": 7.05,
+    "z": -9.99,
+    "scale": 0.05,
+    "color": "#aefdc0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp805",
+    "shape": "sprite",
+    "x": 3.55,
+    "y": 3.43,
+    "z": -2.78,
+    "scale": 0.05,
+    "color": "#b3badd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp806",
+    "shape": "sprite",
+    "x": 1.04,
+    "y": 3.31,
+    "z": 3.63,
+    "scale": 0.05,
+    "color": "#edc0e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp807",
+    "shape": "sprite",
+    "x": 0.61,
+    "y": 5.94,
+    "z": 2.04,
+    "scale": 0.05,
+    "color": "#c7a4bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp808",
+    "shape": "sprite",
+    "x": -0.81,
+    "y": 8.99,
+    "z": -1.44,
+    "scale": 0.05,
+    "color": "#f7e8ba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp809",
+    "shape": "sprite",
+    "x": -5.19,
+    "y": 5.67,
+    "z": -3.16,
+    "scale": 0.05,
+    "color": "#a3a3f5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp810",
+    "shape": "sprite",
+    "x": 4.09,
+    "y": 4.31,
+    "z": 1.22,
+    "scale": 0.05,
+    "color": "#e4b4d4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp811",
+    "shape": "sprite",
+    "x": 1.06,
+    "y": 2.53,
+    "z": -2.34,
+    "scale": 0.05,
+    "color": "#dbc1a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp812",
+    "shape": "sprite",
+    "x": -5.73,
+    "y": 4.46,
+    "z": 2.25,
+    "scale": 0.05,
+    "color": "#cfc4c3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp813",
+    "shape": "sprite",
+    "x": -1.45,
+    "y": 3.98,
+    "z": 1.75,
+    "scale": 0.05,
+    "color": "#a2a8f3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp814",
+    "shape": "sprite",
+    "x": -3.73,
+    "y": 8.25,
+    "z": 5.09,
+    "scale": 0.05,
+    "color": "#bfbbce",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp815",
+    "shape": "sprite",
+    "x": -4.78,
+    "y": 3.21,
+    "z": -1.94,
+    "scale": 0.05,
+    "color": "#b5c1f0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp816",
+    "shape": "sprite",
+    "x": 0.28,
+    "y": 6.3,
+    "z": -6.99,
+    "scale": 0.05,
+    "color": "#e0afbd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp817",
+    "shape": "sprite",
+    "x": -5.17,
+    "y": 6.41,
+    "z": -2.26,
+    "scale": 0.05,
+    "color": "#b1baaf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp818",
+    "shape": "sprite",
+    "x": 2.81,
+    "y": 8.98,
+    "z": 3.22,
+    "scale": 0.05,
+    "color": "#ade9ef",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp819",
+    "shape": "sprite",
+    "x": -9.66,
+    "y": 2.19,
+    "z": -2.81,
+    "scale": 0.05,
+    "color": "#a7a5c8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp820",
+    "shape": "sprite",
+    "x": 9.76,
+    "y": 6.33,
+    "z": -6.11,
+    "scale": 0.05,
+    "color": "#bae8fc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp821",
+    "shape": "sprite",
+    "x": -6.8,
+    "y": 8.02,
+    "z": 4.75,
+    "scale": 0.05,
+    "color": "#cfc7a6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp822",
+    "shape": "sprite",
+    "x": -3.48,
+    "y": 8.05,
+    "z": -0.62,
+    "scale": 0.05,
+    "color": "#a7e4ac",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp823",
+    "shape": "sprite",
+    "x": 0.8,
+    "y": 6.04,
+    "z": -8.41,
+    "scale": 0.05,
+    "color": "#a8e3d4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp824",
+    "shape": "sprite",
+    "x": 3.3,
+    "y": 1.86,
+    "z": 1.22,
+    "scale": 0.05,
+    "color": "#b1e1b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp825",
+    "shape": "sprite",
+    "x": 0.68,
+    "y": 7.63,
+    "z": -12.38,
+    "scale": 0.05,
+    "color": "#bea5a0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp826",
+    "shape": "sprite",
+    "x": -7.5,
+    "y": 7.59,
+    "z": -13.5,
+    "scale": 0.05,
+    "color": "#d7a8a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp827",
+    "shape": "sprite",
+    "x": 1.52,
+    "y": 2.93,
+    "z": -12.06,
+    "scale": 0.05,
+    "color": "#c2fabd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp828",
+    "shape": "sprite",
+    "x": -2.0,
+    "y": 5.45,
+    "z": -3.32,
+    "scale": 0.05,
+    "color": "#b2b3b5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp829",
+    "shape": "sprite",
+    "x": -1.92,
+    "y": 4.79,
+    "z": -9.22,
+    "scale": 0.05,
+    "color": "#bab4c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp830",
+    "shape": "sprite",
+    "x": -6.48,
+    "y": 8.25,
+    "z": -4.79,
+    "scale": 0.05,
+    "color": "#bbb1e9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp831",
+    "shape": "sprite",
+    "x": -3.43,
+    "y": 1.11,
+    "z": -3.34,
+    "scale": 0.05,
+    "color": "#a7c3c6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp832",
+    "shape": "sprite",
+    "x": -2.09,
+    "y": 8.86,
+    "z": 5.59,
+    "scale": 0.05,
+    "color": "#b1fead",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp833",
+    "shape": "sprite",
+    "x": 6.28,
+    "y": 3.22,
+    "z": -1.07,
+    "scale": 0.05,
+    "color": "#a9cbb5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp834",
+    "shape": "sprite",
+    "x": -9.81,
+    "y": 8.57,
+    "z": -8.15,
+    "scale": 0.05,
+    "color": "#e3bfc1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp835",
+    "shape": "sprite",
+    "x": -11.88,
+    "y": 2.45,
+    "z": -13.28,
+    "scale": 0.05,
+    "color": "#ebe9e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp836",
+    "shape": "sprite",
+    "x": -2.47,
+    "y": 7.3,
+    "z": 1.98,
+    "scale": 0.05,
+    "color": "#a4a6eb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp837",
+    "shape": "sprite",
+    "x": 6.93,
+    "y": 6.94,
+    "z": -5.02,
+    "scale": 0.05,
+    "color": "#e2fed8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp838",
+    "shape": "sprite",
+    "x": -1.99,
+    "y": 0.92,
+    "z": -10.65,
+    "scale": 0.05,
+    "color": "#b4cffb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp839",
+    "shape": "sprite",
+    "x": -8.88,
+    "y": 8.63,
+    "z": 2.52,
+    "scale": 0.05,
+    "color": "#b2a3dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp840",
+    "shape": "sprite",
+    "x": -8.93,
+    "y": 1.97,
+    "z": -9.64,
+    "scale": 0.05,
+    "color": "#bdcfe8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp841",
+    "shape": "sprite",
+    "x": 1.2,
+    "y": 1.51,
+    "z": 2.47,
+    "scale": 0.05,
+    "color": "#c5b9c7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp842",
+    "shape": "sprite",
+    "x": 6.15,
+    "y": 7.32,
+    "z": -11.2,
+    "scale": 0.05,
+    "color": "#adaeee",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp843",
+    "shape": "sprite",
+    "x": 0.73,
+    "y": 0.4,
+    "z": 1.84,
+    "scale": 0.05,
+    "color": "#baa8a8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp844",
+    "shape": "sprite",
+    "x": -4.39,
+    "y": 3.27,
+    "z": -11.52,
+    "scale": 0.05,
+    "color": "#eadac2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp845",
+    "shape": "sprite",
+    "x": 7.55,
+    "y": 7.4,
+    "z": -2.86,
+    "scale": 0.05,
+    "color": "#eaa4ca",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp846",
+    "shape": "sprite",
+    "x": 2.35,
+    "y": 7.8,
+    "z": -5.43,
+    "scale": 0.05,
+    "color": "#f1f1dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp847",
+    "shape": "sprite",
+    "x": -6.2,
+    "y": 2.52,
+    "z": -9.56,
+    "scale": 0.05,
+    "color": "#aaa8bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp848",
+    "shape": "sprite",
+    "x": -10.98,
+    "y": 8.81,
+    "z": -3.25,
+    "scale": 0.05,
+    "color": "#dea8ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp849",
+    "shape": "sprite",
+    "x": -8.04,
+    "y": 2.9,
+    "z": -4.43,
+    "scale": 0.05,
+    "color": "#a1a4bd",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp850",
+    "shape": "sprite",
+    "x": 8.27,
+    "y": 8.11,
+    "z": -3.54,
+    "scale": 0.05,
+    "color": "#b3ddb7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp851",
+    "shape": "sprite",
+    "x": 5.39,
+    "y": 0.86,
+    "z": 3.28,
+    "scale": 0.05,
+    "color": "#c9fcb6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp852",
+    "shape": "sprite",
+    "x": 10.61,
+    "y": 5.81,
+    "z": -11.6,
+    "scale": 0.05,
+    "color": "#f1e7cb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp853",
+    "shape": "sprite",
+    "x": -11.45,
+    "y": 2.33,
+    "z": -12.14,
+    "scale": 0.05,
+    "color": "#f5d6b0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp854",
+    "shape": "sprite",
+    "x": -7.31,
+    "y": 8.17,
+    "z": -7.61,
+    "scale": 0.05,
+    "color": "#ecbaf7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp855",
+    "shape": "sprite",
+    "x": 10.6,
+    "y": 0.62,
+    "z": -6.79,
+    "scale": 0.05,
+    "color": "#eaa9ae",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp856",
+    "shape": "sprite",
+    "x": -7.36,
+    "y": 7.37,
+    "z": -13.26,
+    "scale": 0.05,
+    "color": "#c1adf0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp857",
+    "shape": "sprite",
+    "x": -0.21,
+    "y": 3.6,
+    "z": 5.6,
+    "scale": 0.05,
+    "color": "#ecf5f6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp858",
+    "shape": "sprite",
+    "x": 4.86,
+    "y": 4.22,
+    "z": -0.36,
+    "scale": 0.05,
+    "color": "#d5f1d2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp859",
+    "shape": "sprite",
+    "x": -5.46,
+    "y": 0.93,
+    "z": -11.5,
+    "scale": 0.05,
+    "color": "#f5c5ed",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp860",
+    "shape": "sprite",
+    "x": -8.73,
+    "y": 2.77,
+    "z": -4.95,
+    "scale": 0.05,
+    "color": "#f0eef2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp861",
+    "shape": "sprite",
+    "x": 11.75,
+    "y": 4.33,
+    "z": -6.75,
+    "scale": 0.05,
+    "color": "#a6b3c8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp862",
+    "shape": "sprite",
+    "x": -8.03,
+    "y": 4.96,
+    "z": -8.38,
+    "scale": 0.05,
+    "color": "#aeddea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp863",
+    "shape": "sprite",
+    "x": -11.5,
+    "y": 7.57,
+    "z": -6.05,
+    "scale": 0.05,
+    "color": "#d7eea2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp864",
+    "shape": "sprite",
+    "x": -8.96,
+    "y": 2.74,
+    "z": -12.67,
+    "scale": 0.05,
+    "color": "#d7c9b1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp865",
+    "shape": "sprite",
+    "x": -12.0,
+    "y": 8.56,
+    "z": -2.17,
+    "scale": 0.05,
+    "color": "#aefdba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp866",
+    "shape": "sprite",
+    "x": -10.69,
+    "y": 6.2,
+    "z": -9.34,
+    "scale": 0.05,
+    "color": "#e5a4c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp867",
+    "shape": "sprite",
+    "x": -11.03,
+    "y": 0.87,
+    "z": -4.05,
+    "scale": 0.05,
+    "color": "#faced8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp868",
+    "shape": "sprite",
+    "x": 9.69,
+    "y": 7.17,
+    "z": -8.71,
+    "scale": 0.05,
+    "color": "#f3bcc8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp869",
+    "shape": "sprite",
+    "x": 7.56,
+    "y": 4.64,
+    "z": -0.09,
+    "scale": 0.05,
+    "color": "#e0b3a5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp870",
+    "shape": "sprite",
+    "x": -4.63,
+    "y": 1.27,
+    "z": -2.57,
+    "scale": 0.05,
+    "color": "#f2cfec",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp871",
+    "shape": "sprite",
+    "x": 11.42,
+    "y": 1.52,
+    "z": -4.83,
+    "scale": 0.05,
+    "color": "#e5d1b6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp872",
+    "shape": "sprite",
+    "x": -5.52,
+    "y": 7.95,
+    "z": -2.8,
+    "scale": 0.05,
+    "color": "#fae9d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp873",
+    "shape": "sprite",
+    "x": 2.24,
+    "y": 1.6,
+    "z": 1.36,
+    "scale": 0.05,
+    "color": "#c0f9db",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp874",
+    "shape": "sprite",
+    "x": -3.86,
+    "y": 6.38,
+    "z": 1.43,
+    "scale": 0.05,
+    "color": "#eba0b4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp875",
+    "shape": "sprite",
+    "x": 8.43,
+    "y": 5.59,
+    "z": -9.77,
+    "scale": 0.05,
+    "color": "#a1b8f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp876",
+    "shape": "sprite",
+    "x": 6.31,
+    "y": 4.9,
+    "z": -5.41,
+    "scale": 0.05,
+    "color": "#f6eaa3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp877",
+    "shape": "sprite",
+    "x": -4.83,
+    "y": 4.47,
+    "z": -11.85,
+    "scale": 0.05,
+    "color": "#bddecb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp878",
+    "shape": "sprite",
+    "x": -1.46,
+    "y": 5.39,
+    "z": 3.68,
+    "scale": 0.05,
+    "color": "#cea3e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp879",
+    "shape": "sprite",
+    "x": -2.21,
+    "y": 5.38,
+    "z": -5.56,
+    "scale": 0.05,
+    "color": "#b9a0b9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp880",
+    "shape": "sprite",
+    "x": 10.15,
+    "y": 2.49,
+    "z": -11.25,
+    "scale": 0.05,
+    "color": "#aba3c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp881",
+    "shape": "sprite",
+    "x": 3.9,
+    "y": 6.64,
+    "z": -2.79,
+    "scale": 0.05,
+    "color": "#eedbf8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp882",
+    "shape": "sprite",
+    "x": 8.98,
+    "y": 1.45,
+    "z": -12.21,
+    "scale": 0.05,
+    "color": "#ccbcc0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp883",
+    "shape": "sprite",
+    "x": -5.67,
+    "y": 0.63,
+    "z": -9.21,
+    "scale": 0.05,
+    "color": "#b0acc3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp884",
+    "shape": "sprite",
+    "x": 3.02,
+    "y": 7.97,
+    "z": 3.05,
+    "scale": 0.05,
+    "color": "#f6dca1",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp885",
+    "shape": "sprite",
+    "x": 1.83,
+    "y": 1.94,
+    "z": 1.53,
+    "scale": 0.05,
+    "color": "#b2c9d9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp886",
+    "shape": "sprite",
+    "x": 4.17,
+    "y": 1.78,
+    "z": -6.35,
+    "scale": 0.05,
+    "color": "#c4cbc9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp887",
+    "shape": "sprite",
+    "x": -6.47,
+    "y": 4.75,
+    "z": -2.31,
+    "scale": 0.05,
+    "color": "#ecbccf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp888",
+    "shape": "sprite",
+    "x": 5.68,
+    "y": 3.16,
+    "z": -12.81,
+    "scale": 0.05,
+    "color": "#e0edfe",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp889",
+    "shape": "sprite",
+    "x": 7.79,
+    "y": 3.69,
+    "z": 1.44,
+    "scale": 0.05,
+    "color": "#d4d9d3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp890",
+    "shape": "sprite",
+    "x": -11.24,
+    "y": 3.73,
+    "z": -13.06,
+    "scale": 0.05,
+    "color": "#a1b5f2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp891",
+    "shape": "sprite",
+    "x": 9.78,
+    "y": 1.13,
+    "z": -13.42,
+    "scale": 0.05,
+    "color": "#e0b4b4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp892",
+    "shape": "sprite",
+    "x": 6.49,
+    "y": 5.36,
+    "z": 5.56,
+    "scale": 0.05,
+    "color": "#b5e7bc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp893",
+    "shape": "sprite",
+    "x": -3.18,
+    "y": 8.45,
+    "z": 3.59,
+    "scale": 0.05,
+    "color": "#bdbcf4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp894",
+    "shape": "sprite",
+    "x": 6.13,
+    "y": 7.74,
+    "z": -9.36,
+    "scale": 0.05,
+    "color": "#faf7d5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp895",
+    "shape": "sprite",
+    "x": 3.85,
+    "y": 8.69,
+    "z": 5.66,
+    "scale": 0.05,
+    "color": "#e0d0f3",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp896",
+    "shape": "sprite",
+    "x": 3.9,
+    "y": 3.96,
+    "z": -12.19,
+    "scale": 0.05,
+    "color": "#ecbbb7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp897",
+    "shape": "sprite",
+    "x": 4.0,
+    "y": 2.01,
+    "z": 0.6,
+    "scale": 0.05,
+    "color": "#d6c8ea",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp898",
+    "shape": "sprite",
+    "x": -3.62,
+    "y": 4.27,
+    "z": 4.17,
+    "scale": 0.05,
+    "color": "#fef7d8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp899",
+    "shape": "sprite",
+    "x": -11.82,
+    "y": 8.0,
+    "z": -0.13,
+    "scale": 0.05,
+    "color": "#decdd5",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp900",
+    "shape": "sprite",
+    "x": -3.23,
+    "y": 8.56,
+    "z": -5.02,
+    "scale": 0.05,
+    "color": "#bbdaf6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp901",
+    "shape": "sprite",
+    "x": 5.66,
+    "y": 3.98,
+    "z": -7.47,
+    "scale": 0.05,
+    "color": "#a3b6c0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp902",
+    "shape": "sprite",
+    "x": 3.93,
+    "y": 2.68,
+    "z": 1.16,
+    "scale": 0.05,
+    "color": "#a9f4c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp903",
+    "shape": "sprite",
+    "x": 9.37,
+    "y": 1.37,
+    "z": 2.99,
+    "scale": 0.05,
+    "color": "#e8f7fa",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp904",
+    "shape": "sprite",
+    "x": 2.8,
+    "y": 0.31,
+    "z": -8.33,
+    "scale": 0.05,
+    "color": "#b8fba7",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp905",
+    "shape": "sprite",
+    "x": 9.34,
+    "y": 1.75,
+    "z": 2.45,
+    "scale": 0.05,
+    "color": "#d7ddcf",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp906",
+    "shape": "sprite",
+    "x": 10.68,
+    "y": 5.08,
+    "z": -11.64,
+    "scale": 0.05,
+    "color": "#cbf0e6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp907",
+    "shape": "sprite",
+    "x": -3.51,
+    "y": 5.39,
+    "z": -1.23,
+    "scale": 0.05,
+    "color": "#f7fcba",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp908",
+    "shape": "sprite",
+    "x": 1.89,
+    "y": 5.89,
+    "z": -7.19,
+    "scale": 0.05,
+    "color": "#a4ace0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp909",
+    "shape": "sprite",
+    "x": 4.2,
+    "y": 5.67,
+    "z": -4.11,
+    "scale": 0.05,
+    "color": "#efe3d0",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp910",
+    "shape": "sprite",
+    "x": 6.93,
+    "y": 0.65,
+    "z": -7.86,
+    "scale": 0.05,
+    "color": "#e5e8f6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp911",
+    "shape": "sprite",
+    "x": -6.1,
+    "y": 7.86,
+    "z": -13.99,
+    "scale": 0.05,
+    "color": "#f0fbde",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp912",
+    "shape": "sprite",
+    "x": -0.35,
+    "y": 8.34,
+    "z": 1.83,
+    "scale": 0.05,
+    "color": "#c6e1c4",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp913",
+    "shape": "sprite",
+    "x": -6.3,
+    "y": 0.77,
+    "z": -11.5,
+    "scale": 0.05,
+    "color": "#e6d8a2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp914",
+    "shape": "sprite",
+    "x": 6.53,
+    "y": 7.14,
+    "z": -9.82,
+    "scale": 0.05,
+    "color": "#dbaed9",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp915",
+    "shape": "sprite",
+    "x": 4.39,
+    "y": 3.41,
+    "z": -9.52,
+    "scale": 0.05,
+    "color": "#d0e1f8",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp916",
+    "shape": "sprite",
+    "x": -8.13,
+    "y": 5.15,
+    "z": 2.68,
+    "scale": 0.05,
+    "color": "#f9c4bb",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp917",
+    "shape": "sprite",
+    "x": 1.01,
+    "y": 5.06,
+    "z": 2.07,
+    "scale": 0.05,
+    "color": "#faaea6",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp918",
+    "shape": "sprite",
+    "x": -1.06,
+    "y": 2.06,
+    "z": -4.61,
+    "scale": 0.05,
+    "color": "#cfeaa2",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   },
+   {
+    "id": "sp919",
+    "shape": "sprite",
+    "x": -6.87,
+    "y": 7.31,
+    "z": -2.65,
+    "scale": 0.05,
+    "color": "#dbf9dc",
+    "texture": "models/3d/sets/bakelite/disc.png"
+   }
+  ],
+  "camera": {
+   "x": -0.0047,
+   "y": 7.0042,
+   "z": 16.0,
+   "look_x": 0.0076,
+   "look_y": 0.6095,
+   "look_z": 0.0,
+   "fov": 56
+  },
+  "fog": {
+   "color": "#d0e0f0",
+   "near": 24,
+   "far": 60
+  }
+ }
+}

@@ -480,10 +480,8 @@ void MainWindow::getScreenShaders()
     const QUrl url(QStringLiteral("https://github.com/libretro/glsl-shaders/archive/refs/heads/master.zip"));
     const bool again = retro::installed();
     if (QMessageBox::question(this, tr("Get Screen Shaders"),
-                              tr("%1 the screen shaders from RetroArch, the retro games app (CRT screens, scanlines, handheld LCDs, NTSC "
-                                 "and VHS looks, pixel-art upscalers...), from GitHub (about 30 MB):\n%2\n\nEach shader is under its own "
-                                 "licence (in its file). They go into %3 and show as effects under Retro Shaders (the GPU renderer runs "
-                                 "them).")
+                              tr("%1 RetroArch's screen shaders (CRT, scanlines, LCD, VHS, pixel-art upscalers) from GitHub (about 30 "
+                                 "MB):\n%2\n\nEach has its own licence. They go into %3 and show under Effects > Retro Shaders.")
                                   .arg(again ? tr("Download again") : tr("Download"), url.toString(), QDir::toNativeSeparators(retro::folder())))
         != QMessageBox::Yes)
         return;
@@ -594,8 +592,8 @@ void MainWindow::showWelcome()
                                            "&nbsp;&nbsp;<span style='color:@dim;'>%1</span>"))
                                  .arg(QApplication::applicationVersion()));
     layout->addWidget(title);
-    auto* intro = new QLabel(tr("A video editor (the <b>Editor</b> tab) and a live effects workspace for cameras, screens and "
-                                "videos (the <b>Live</b> tab)."));
+    auto* intro = new QLabel(tr("A video editor (<b>Editor</b>) and a live effects workspace for cameras, screens and videos "
+                                "(<b>Live</b>)."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
 
@@ -659,8 +657,7 @@ void MainWindow::showWelcome()
     QPushButton* keys = button(tr("Keyboard Shortcuts"));
     for (QPushButton* b : {firstEdit, tutorials, guide, live, keys})
         learn->addWidget(b);
-    auto* tip = new QLabel(tr("Tip: Shift+F1 opens the help for the part of the window you are in, and every dialog has a "
-                              "Help button."));
+    auto* tip = new QLabel(tr("Tip: Shift+F1 opens help for whatever you're looking at."));
     tip->setWordWrap(true);
     theme::style(tip, QStringLiteral("color: @dim;"));
     learn->addWidget(tip);

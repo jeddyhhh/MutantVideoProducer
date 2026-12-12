@@ -145,8 +145,7 @@ void MainWindow::autoCaptions()
     auto* translate = new QCheckBox(tr("Translate into English"));
     translate->setChecked(settings.value(QStringLiteral("captions/translate"), false).toBool());
     form->addRow(QString(), translate);
-    auto* note = new QLabel(tr("Listens to %1 (%2 s) on this computer and adds the captions on a new Captions track. "
-                               "Models are downloaded once from huggingface.co.")
+    auto* note = new QLabel(tr("Transcribes %1 (%2 s) on this computer onto a new Captions track. Speech models download once.")
                                 .arg(m_timeline->hasRegion() ? tr("the time selection") : tr("the whole timeline"))
                                 .arg(double(to - from) / kUsPerSecond, 0, 'f', 1));
     note->setWordWrap(true);

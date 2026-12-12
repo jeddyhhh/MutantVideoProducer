@@ -444,9 +444,8 @@ void TimelineWidget::paintEvent(QPaintEvent* e)
     if (std::all_of(tracks.begin(), tracks.end(), [](const Track& t) { return t.clips.empty(); })) {
         p.setPen(theme::c().faint);
         p.drawText(QRect(kHeaderWidth, kTopH, W - kHeaderWidth, H - kTopH).adjusted(20, 20, -20, -20), Qt::AlignCenter | Qt::TextWordWrap,
-                   tr("Drag video, music or pictures here, or press Ctrl+I to import them.\n"
-                      "Ctrl+T adds a title; Effects > Generators has backgrounds.\n"
-                      "New here? Help > Tutorials, or Shift+F1 for help on any part of the window."));
+                   tr("Drag video, music or pictures here, or press Ctrl+I.\nCtrl+T adds a title. New here? Help > "
+                      "Tutorials."));
     }
     p.restore();
 

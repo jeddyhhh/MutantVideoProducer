@@ -337,9 +337,8 @@ void MainWindow::createLayout()
     m_proxyAction->setCheckable(true);
     m_proxyAction->setChecked(QSettings().value(QStringLiteral("proxy/enabled"), true).toBool());
     proxy::setEnabled(m_proxyAction->isChecked());
-    m_proxyAction->setToolTip(tr("Play proxies (light copies of heavy files) in the preview where there are any.\n"
-                                 "Make them: right-click files in Project Media > Create Proxy, or Tools > Create Proxies.\n"
-                                 "Renders always use the original files."));
+    m_proxyAction->setToolTip(tr("Play light proxy copies of heavy files in the preview (make them with Tools > Create Proxies). "
+                                 "Renders use the originals."));
     connect(m_proxyAction, &QAction::toggled, this, [this](bool on) {
         proxy::setEnabled(on);
         QSettings().setValue(QStringLiteral("proxy/enabled"), on);
@@ -1009,8 +1008,7 @@ void MainWindow::createActions()
     QAction* hitsOnBeat = tools->addAction(tr("Hits on the Beat"));
     hitsOnBeat->setObjectName(QStringLiteral("hitsOnBeat"));
     hitsOnBeat->setCheckable(true);
-    hitsOnBeat->setToolTip(tr("Hits within 35 ms of the tempo map's 16ths or triplets sit exactly on them (the ruler, snapping, "
-                              "Shift+[ ] and Follow Audio); off: where they were heard"));
+    hitsOnBeat->setToolTip(tr("Hits within 35 ms of the grid snap onto it; off: exactly where heard"));
     connect(hitsOnBeat, &QAction::triggered, this, [this](bool on) {
         if (editorActive())
             m_timeline->setHitsOnBeat(on);
@@ -1261,8 +1259,7 @@ void MainWindow::createActions()
     m_tempoAction = new QAction(tr("Enable &Tempo Map"), this);
     m_tempoAction->setObjectName(QStringLiteral("tempoEnabled"));
     m_tempoAction->setCheckable(true);
-    m_tempoAction->setToolTip(tr("A tempo map for this project: bars and beats on the ruler, a tempo lane, and a beat grid "
-                                 "and snapping that follow it. Off, the map is kept but not used"));
+    m_tempoAction->setToolTip(tr("Use a tempo map: bars and beats on the ruler, and a beat grid to snap to"));
     connect(m_tempoAction, &QAction::triggered, this, [this](bool on) {
         Timeline tl = m_project->timeline();
         if (tl.tempo.active() == on)
@@ -1450,8 +1447,8 @@ void MainWindow::createActions()
     QAction* preRender = options->addAction(tr("&Pre-render Heavy Parts in the Background"));
     preRender->setObjectName(QStringLiteral("preRender"));
     preRender->setCheckable(true);
-    preRender->setToolTip(tr("While stopped, the parts of the timeline too slow to play smoothly near the cursor are rendered\n"
-                             "ahead (a green bar under the ruler when done, orange until then), and play from there"));
+    preRender->setToolTip(tr("When stopped, slow parts near the cursor render ahead so they play smoothly (green bar under the "
+                             "ruler when ready)"));
     preRender->setChecked(QSettings().value(QStringLiteral("play/preRender"), true).toBool());
     m_engine->setPreRender(preRender->isChecked());
     connect(preRender, &QAction::toggled, this, [this](bool on) {
@@ -1472,10 +1469,8 @@ void MainWindow::createActions()
         dlg.setWindowTitle(tr("Audio Sync with Picture"));
         dlg.setObjectName(QStringLiteral("audioSyncDialog"));
         auto* form = new QFormLayout(&dlg);
-        auto* note = new QLabel(tr("If voices come after mouths move, or hits after the picture, while playing in the editor "
-                                   "(common with TV, HDMI or monitor speakers and Bluetooth headphones), the picture can wait "
-                                   "for the sound. Try 100 ms for HDMI or monitor speakers and 200 ms for Bluetooth, and adjust "
-                                   "while playing. Exported videos are always in sync and don't change."));
+        auto* note = new QLabel(tr("Delays the picture to match slow speakers while playing. Try 100 ms for HDMI or monitor speakers, "
+                                   "200 ms for Bluetooth. Exports aren't affected."));
         note->setWordWrap(true);
         form->addRow(note);
         auto* delay = new QSpinBox(&dlg);
@@ -1542,15 +1537,19 @@ void MainWindow::createActions()
                                           [](bool on) { QSettings().setValue(QStringLiteral("updates/check"), on); });
     updates->setCheckable(true);
     updates->setChecked(QSettings().value(QStringLiteral("updates/check"), true).toBool());
-    updates->setToolTip(tr("Once a day, ask GitHub whether a newer Mutant Video Producer is out (the request carries only the version number)"));
+    updates->setToolTip(tr("Once a day, check GitHub for a newer version (sends only the version number)"));
+    QAction* director = options->addAction(tr("Director Mode in the Animation Editor"), this,
+                                           [](bool on) { QSettings().setValue(QStringLiteral("graphics/director"), on); });
+    director->setObjectName(QStringLiteral("directorModeSetting"));
+    director->setCheckable(true);
+    director->setChecked(QSettings().value(QStringLiteral("graphics/director"), false).toBool());
+    director->setToolTip(tr("Write an animation like a script (characters, lines, actions) as well as editing its layers"));
     // Music analysis (Detect Beats, Tempo From the Music, Find Hits): settings only read when they run.
     QAction* drumStem = act(tr("Analyse the Drums Alone (Stem Separation)"), QKeySequence(),
                             [](bool on) { QSettings().setValue(QStringLiteral("analysis/drumStem"), on); });
     drumStem->setCheckable(true);
     drumStem->setChecked(QSettings().value(QStringLiteral("analysis/drumStem"), false).toBool());
-    drumStem->setToolTip(tr("Before finding the beat, the tempo or the hits, separate the song's drums (the Stem Separation engine, "
-                            "Tools > AI Components) and listen to those alone: steadier in busy mixes. Each song is separated "
-                            "once and kept"));
+    drumStem->setToolTip(tr("Find beats, tempo and hits from the separated drums (needs Stem Separation): steadier on busy mixes."));
     QAction* perBar = act(tr("Tempo From the Music Follows a Live Drummer (a Point Every Bar)"), QKeySequence(),
                           [](bool on) { QSettings().setValue(QStringLiteral("analysis/perBar"), on); });
     perBar->setCheckable(true);
@@ -1583,7 +1582,7 @@ void MainWindow::createActions()
         {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct}},
         {tr("Music analysis"), {drumStem, perBar}},
         {tr("Projects"), {autosaveMenu->menuAction(), reopen}},
-        {tr("Program"), {liveLayout->menuAction(), updates}}};
+        {tr("Program"), {liveLayout->menuAction(), director, updates}}};
     QAction* preferences = options->addAction(tr("&Preferences..."), this, [this, preferenceSections] {
         QDialog dlg(this);
         dlg.setWindowTitle(tr("Preferences"));
@@ -1635,7 +1634,7 @@ void MainWindow::createActions()
     });
     preferences->setObjectName(QStringLiteral("preferences"));
     preferences->setShortcut(QKeySequence(QStringLiteral("Ctrl+,")));
-    preferences->setToolTip(tr("Speed (pre-rendering, the graphics card), music analysis, autosave, reopening the last project, the Live tab's layout and updates"));
+    preferences->setToolTip(tr("Speed, music analysis, autosave, the Live tab's layout, the animation Director and updates"));
     for (const auto& [title, actions] : preferenceSections)
         for (QAction* a : actions)
             addAction(a); // (still the window's: shortcuts and Find a Command)

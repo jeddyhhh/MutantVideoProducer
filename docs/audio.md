@@ -232,6 +232,8 @@ Then:
 
 ## Find Hits
 
+![Kicks (orange), snares (blue) and hi-hats (grey) along the bottom of the ruler](screenshots/hits.png)
+
 **Tools > Find Hits** (or right-click the ruler, or an audio event's Audio menu) listens to the whole timeline for the
 drums: every **kick**, **snare** or clap, **hi-hat** and **crash**, each with how hard it hits, and the **drops**.
 

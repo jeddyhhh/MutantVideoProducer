@@ -56,4 +56,6 @@ undo any of them, or click an earlier step in History.
 ## Next
 
 - [AI Control (MCP)](../ai-control.md) in the guide lists every tool.
+- [Quick start for AI assistants](../ai-quickstart.md): what the assistant reads first (recipes for music videos, 3D
+  scenes, cartoons and documentaries).
 - Back to the [Tutorials](README.md).

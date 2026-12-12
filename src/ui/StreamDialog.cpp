@@ -113,8 +113,7 @@ StreamDialog::StreamDialog(QWidget* parent) : QDialog(parent)
     m_hint->setWordWrap(true);
     theme::style(m_hint, QStringLiteral("color: @dim;"));
     layout->addWidget(m_hint);
-    auto* note = new QLabel(tr("The stream is the Live output with its effects and overlays, at the Live tab's size and frame rate,\n"
-                               "with the Audio input as its sound (silence if there is none)."));
+    auto* note = new QLabel(tr("Streams the Live output with its effects and overlays, with the Audio input as sound."));
     theme::style(note, QStringLiteral("color: @dim;"));
     layout->addWidget(note);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);

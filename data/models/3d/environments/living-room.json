@@ -1,0 +1,228 @@
+{
+ "version": 1,
+ "name": "Living room",
+ "layer": {
+  "camera": {
+   "fov": 70,
+   "look_x": -0.1021,
+   "look_y": 0.803,
+   "look_z": -0.6,
+   "x": -1.3982,
+   "y": 2.2889,
+   "z": 2.6
+  },
+  "fog": {
+   "color": "#f4f4f0",
+   "far": 30,
+   "near": 8
+  },
+  "light": {
+   "ambient": 0.9,
+   "color": "#ffffff",
+   "x": 0.3,
+   "y": -0.7,
+   "z": -0.6
+  },
+  "objects": [
+   {
+    "color": "#cfc6b4",
+    "floor": true,
+    "id": "fl",
+    "scale": 12,
+    "shape": "plane"
+   },
+   {
+    "id": "bw",
+    "rx": 90,
+    "shape": "plane",
+    "sx": 8,
+    "sz": 3.2,
+    "texture": "models/3d/sets/bakelite/drywall.png",
+    "tile": 2,
+    "y": 1.6,
+    "z": -2.2
+   },
+   {
+    "id": "lw",
+    "rx": 90,
+    "ry": 90,
+    "shape": "plane",
+    "sx": 8,
+    "sz": 3.2,
+    "texture": "models/3d/sets/bakelite/drywall.png",
+    "tile": 2,
+    "x": -3.4,
+    "y": 1.6,
+    "z": 1
+   },
+   {
+    "id": "rw",
+    "rx": 90,
+    "ry": -90,
+    "shape": "plane",
+    "sx": 8,
+    "sz": 3.2,
+    "texture": "models/3d/sets/bakelite/drywall.png",
+    "tile": 2,
+    "x": 3.4,
+    "y": 1.6,
+    "z": 1
+   },
+   {
+    "color": "#f4fbff",
+    "id": "wn",
+    "rx": 90,
+    "shape": "plane",
+    "sx": 1.6,
+    "sz": 1,
+    "unlit": true,
+    "x": -0.4,
+    "y": 1.9,
+    "z": -2.18
+   },
+   {
+    "color": "#ffffff",
+    "id": "wf0",
+    "shape": "cube",
+    "sx": 1.7,
+    "sy": 0.06,
+    "sz": 0.06,
+    "x": -0.4,
+    "y": 2.42,
+    "z": -2.15
+   },
+   {
+    "color": "#ffffff",
+    "id": "wf1",
+    "shape": "cube",
+    "sx": 1.7,
+    "sy": 0.06,
+    "sz": 0.06,
+    "x": -0.4,
+    "y": 1.38,
+    "z": -2.15
+   },
+   {
+    "color": "#ffffff",
+    "id": "wf2",
+    "shape": "cube",
+    "sx": 0.06,
+    "sy": 1.1,
+    "sz": 0.06,
+    "x": -1.22,
+    "y": 1.9,
+    "z": -2.15
+   },
+   {
+    "color": "#ffffff",
+    "id": "wf3",
+    "shape": "cube",
+    "sx": 0.06,
+    "sy": 1.1,
+    "sz": 0.06,
+    "x": 0.42,
+    "y": 1.9,
+    "z": -2.15
+   },
+   {
+    "color": "#ffffff",
+    "id": "wf4",
+    "shape": "cube",
+    "sx": 0.04,
+    "sy": 1,
+    "sz": 0.06,
+    "x": -0.4,
+    "y": 1.9,
+    "z": -2.15
+   },
+   {
+    "id": "mt",
+    "shape": "cube",
+    "sx": 2,
+    "sy": 0.34,
+    "sz": 1.7,
+    "texture": "models/3d/sets/bakelite/mattress.png",
+    "x": -0.2,
+    "y": 0.17,
+    "z": -1.2
+   },
+   {
+    "color": "#f6f6f2",
+    "id": "pw0",
+    "segments": 8,
+    "shape": "sphere",
+    "sx": 0.8,
+    "sy": 0.25,
+    "sz": 0.45,
+    "x": -0.75,
+    "y": 0.42,
+    "z": -1.85
+   },
+   {
+    "color": "#f6f6f2",
+    "id": "pw1",
+    "segments": 8,
+    "shape": "sphere",
+    "sx": 0.8,
+    "sy": 0.25,
+    "sz": 0.45,
+    "x": 0.2,
+    "y": 0.42,
+    "z": -1.85
+   },
+   {
+    "id": "bag",
+    "rz": 8,
+    "shape": "cube",
+    "sx": 0.7,
+    "sy": 0.28,
+    "sz": 0.5,
+    "texture": "models/3d/sets/bakelite/camo.png",
+    "x": 0.55,
+    "y": 0.46,
+    "z": -1.5
+   },
+   {
+    "id": "rfw",
+    "model": "models/3d/sets/bakelite/rifle.glb",
+    "rx": -78,
+    "ry": 90,
+    "scale": 0.95,
+    "shape": "model",
+    "x": 1.35,
+    "y": 0.5,
+    "z": -2.05
+   },
+   {
+    "color": "#f0f0f0",
+    "id": "fan",
+    "ry": -30,
+    "shape": "cube",
+    "sx": 0.5,
+    "sy": 0.5,
+    "sz": 0.15,
+    "x": 1.9,
+    "y": 0.25,
+    "z": -1.6
+   },
+   {
+    "color": "#ffffff",
+    "id": "rl",
+    "intensity": 1.6,
+    "kind": "point",
+    "range": 6,
+    "shape": "light",
+    "x": 0,
+    "y": 1.6,
+    "z": 1.8
+   }
+  ],
+  "resolution": 360,
+  "sky": {
+   "horizon": "#ffffff",
+   "top": "#ffffff"
+  },
+  "style": "n64",
+  "type": "scene3d"
+ }
+}

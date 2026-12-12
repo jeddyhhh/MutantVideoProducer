@@ -1,0 +1,306 @@
+{
+ "version": 1,
+ "name": "Pool villa",
+ "layer": {
+  "camera": {
+   "fov": 48,
+   "look_x": 12.001,
+   "look_y": 1.2046,
+   "look_z": 4.6,
+   "x": 12.0119,
+   "y": 1.5839,
+   "z": 10
+  },
+  "fog": {
+   "color": "#c4bfe8",
+   "far": 220,
+   "near": 40
+  },
+  "light": {
+   "ambient": 0.5,
+   "color": "#fff2e0",
+   "x": -0.5,
+   "y": -0.75,
+   "z": -0.45
+  },
+  "objects": [
+   {
+    "color": "#d8c8b4",
+    "floor": true,
+    "id": "tg",
+    "shape": "plane",
+    "sx": 200,
+    "sz": 200,
+    "y": 0
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl0",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 357.93976907163835,
+    "scale": 28.80034211283015,
+    "shape": "model",
+    "x": -113.731,
+    "y": 0,
+    "z": -75.254
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl1",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 59.840903838680156,
+    "scale": 19.80446656333311,
+    "shape": "model",
+    "x": -68.984,
+    "y": 0,
+    "z": -73.821
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl2",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 151.37395941047413,
+    "scale": 23.126119693947658,
+    "shape": "model",
+    "x": -18.741,
+    "y": 0,
+    "z": -68.273
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl3",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 171.98177610117642,
+    "scale": 22.069357895269444,
+    "shape": "model",
+    "x": 12.923,
+    "y": 0,
+    "z": -92.007
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl4",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 143.3872940068698,
+    "scale": 25.389620863839678,
+    "shape": "model",
+    "x": 66.969,
+    "y": 0,
+    "z": -67.365
+   },
+   {
+    "color": "#7a8a5a",
+    "fit": false,
+    "id": "hl5",
+    "model": "models/3d/kits/castle/ground-hills.glb",
+    "ry": 146.73640643470986,
+    "scale": 22.98915247436969,
+    "shape": "model",
+    "x": 111.775,
+    "y": 0,
+    "z": -83.077
+   },
+   {
+    "fit": false,
+    "id": "pm0",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 185.95698833114636,
+    "scale": 10.924638729487903,
+    "shape": "model",
+    "x": -8.997,
+    "y": 0,
+    "z": -13.967
+   },
+   {
+    "fit": false,
+    "id": "pm1",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 202.06239726466936,
+    "scale": 8.304757827541874,
+    "shape": "model",
+    "x": -4.991,
+    "y": 0,
+    "z": -17.977
+   },
+   {
+    "fit": false,
+    "id": "pm2",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 200.79139985291238,
+    "scale": 9.912156136493037,
+    "shape": "model",
+    "x": 6.011,
+    "y": 0,
+    "z": -15.972
+   },
+   {
+    "fit": false,
+    "id": "pm3",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 328.8341543268236,
+    "scale": 10.65699792003556,
+    "shape": "model",
+    "x": 11.017,
+    "y": 0,
+    "z": -12.027
+   },
+   {
+    "fit": false,
+    "id": "pm4",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 320.6408983074194,
+    "scale": 8.548116243615128,
+    "shape": "model",
+    "x": 16.016,
+    "y": 0,
+    "z": -20.02
+   },
+   {
+    "fit": false,
+    "id": "pm5",
+    "model": "models/3d/kits/nature-k/tree_palmTall.glb",
+    "ry": 10.101670486632361,
+    "scale": 9.628610232184045,
+    "shape": "model",
+    "x": -15.005,
+    "y": 0,
+    "z": -10.028
+   },
+   {
+    "color": "#3a6a32",
+    "id": "hg",
+    "shape": "cube",
+    "sx": 40,
+    "sy": 1.8,
+    "sz": 1.2,
+    "x": 0,
+    "y": 0.9,
+    "z": -11
+   },
+   {
+    "color": "#f4f2ee",
+    "id": "vh",
+    "shape": "cube",
+    "sx": 8,
+    "sy": 5,
+    "sz": 6,
+    "x": -14,
+    "y": 2.5,
+    "z": -14
+   },
+   {
+    "floor": true,
+    "id": "pw",
+    "shape": "plane",
+    "sx": 18,
+    "sz": 7,
+    "texture": "models/3d/sets/heyladies/water.png",
+    "tile": 3,
+    "x": 0,
+    "y": 0.02,
+    "z": -3
+   },
+   {
+    "color": "#f0ece4",
+    "floor": true,
+    "id": "pc",
+    "shape": "plane",
+    "sx": 19.4,
+    "sz": 8.4,
+    "x": 0,
+    "y": 0.01,
+    "z": -3
+   },
+   {
+    "color": "#ffffff",
+    "id": "ch0",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.12,
+    "sz": 2,
+    "x": -8,
+    "y": 0.25,
+    "z": 2.3
+   },
+   {
+    "color": "#ffffff",
+    "id": "ch1",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.12,
+    "sz": 2,
+    "x": -4,
+    "y": 0.25,
+    "z": 2.3
+   },
+   {
+    "color": "#ffffff",
+    "id": "ch2",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.12,
+    "sz": 2,
+    "x": 0,
+    "y": 0.25,
+    "z": 2.3
+   },
+   {
+    "color": "#ffffff",
+    "id": "ch3",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.12,
+    "sz": 2,
+    "x": 4,
+    "y": 0.25,
+    "z": 2.3
+   },
+   {
+    "color": "#ffffff",
+    "id": "ch4",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.12,
+    "sz": 2,
+    "x": 8,
+    "y": 0.25,
+    "z": 2.3
+   },
+   {
+    "fit": false,
+    "id": "bt",
+    "model": "models/3d/kits/pirate/boat-row-small.glb",
+    "ry": 0,
+    "scale": 0.8,
+    "shape": "model",
+    "x": -3,
+    "y": 0.04,
+    "z": -4
+   },
+   {
+    "double_sided": true,
+    "id": "sg",
+    "rx": 90,
+    "shape": "plane",
+    "sx": 1,
+    "sz": 1,
+    "texture": "models/3d/sets/heyladies/sign.png",
+    "x": 5.5,
+    "y": 1.6,
+    "z": 6.4
+   }
+  ],
+  "resolution": 300,
+  "sky": {
+   "horizon": "#c4bff0",
+   "top": "#4c5ad8"
+  },
+  "style": "n64",
+  "type": "scene3d"
+ }
+}

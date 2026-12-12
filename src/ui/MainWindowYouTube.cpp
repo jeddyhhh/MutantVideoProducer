@@ -141,13 +141,13 @@ void MainWindow::createClipFromYouTube()
         if (!path.isEmpty()) cookies->setText(path);
     });
     const QString runtime = youtubeJsRuntime();
-    auto* runtimeNote = new QLabel(runtime.isEmpty() ? tr("Some YouTube videos may not download: installing Deno (2.3 or later) or Node.js (22 or later), both free, lets the downloader answer YouTube's checks.")
+    auto* runtimeNote = new QLabel(runtime.isEmpty() ? tr("Some videos need Deno (2.3+) or Node.js (22+) installed to download.")
                                                     : tr("YouTube's checks: answered with %1").arg(runtime.section(QLatin1Char(':'), 0, 0).replace(0, 1, runtime.left(1).toUpper())));
     runtimeNote->setWordWrap(true); form->addRow(runtimeNote);
-    auto* sessionNote = new QLabel(tr("If YouTube asks to verify you're not a bot, open the video in your browser first, then choose that browser here (Firefox works best; Chrome and Edge may need a cookies file instead). Nothing about your sign-in is saved in the project."));
+    auto* sessionNote = new QLabel(tr("If YouTube asks you to prove you're not a bot, open the video in that browser first, then pick it "
+                                      "here (Firefox works best)."));
     sessionNote->setWordWrap(true); form->addRow(sessionNote);
-    auto* note = new QLabel(tr("Saved in %1 and placed on the timeline at the cursor. Only use videos you have the right to "
-                               "use (your own, Creative Commons, or with permission).").arg(QDir::toNativeSeparators(folder)));
+    auto* note = new QLabel(tr("Saved in %1 and placed at the cursor. Only use videos you have the right to use.").arg(QDir::toNativeSeparators(folder)));
     note->setWordWrap(true);
     theme::style(note, QStringLiteral("color: @dim;"));
     form->addRow(note);

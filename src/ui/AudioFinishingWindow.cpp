@@ -43,7 +43,7 @@ void showAudioFinishing(QWidget* parent, Project* project) {
     if (parent && parent->testAttribute(Qt::WA_DontShowOnScreen)) dialog.setAttribute(Qt::WA_DontShowOnScreen);
     dialog.setWindowTitle(QObject::tr("Audio Finishing")); dialog.setObjectName("audioFinishingWindow"); dialog.resize(760, 630);
     auto* layout = new QVBoxLayout(&dialog);
-    auto* hint = new QLabel(QObject::tr("Measures how loud the whole final mix is (after fades, ducking, envelopes, Track FX and Master FX), then sets it to the level the place you publish to expects."));
+    auto* hint = new QLabel(QObject::tr("Measures the whole final mix and sets it to the loudness your platform expects."));
     hint->setWordWrap(true); layout->addWidget(hint);
     auto* preset = new QComboBox; preset->setObjectName("audioFinishingPreset");
     for (const auto& target : finishing::targets()) preset->addItem(target.name);
@@ -64,9 +64,8 @@ void showAudioFinishing(QWidget* parent, Project* project) {
     auto* row = new QHBoxLayout;
     auto* scan = new QPushButton(QObject::tr("Measure Mix")); scan->setObjectName("audioFinishingAnalyze");
     auto* apply = new QPushButton(QObject::tr("Set to Target")); apply->setObjectName("audioFinishingApply"); apply->setEnabled(false);
-    apply->setToolTip(QObject::tr("Adds a volume change to Master FX (Undo takes it away) to reach the loudness target without going over "
-                                  "the peak ceiling. If Master FX has a Limiter, it goes in front of it, so the limiter holds the peaks "
-                                  "and the target can be reached. Measure again afterwards."));
+    apply->setToolTip(QObject::tr("Adds a volume change to Master FX (undoable) to reach the target without passing the peak ceiling. "
+                                  "Measure again afterwards."));
     auto* save = new QPushButton(QObject::tr("Save Report...")); save->setEnabled(false);
     auto* close = new QPushButton(QObject::tr("Close"));
     for (auto* b : {scan,apply,save,close}) row->addWidget(b); layout->addLayout(row);

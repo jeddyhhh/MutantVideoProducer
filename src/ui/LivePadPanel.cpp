@@ -128,8 +128,8 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     setRow->setSpacing(4);
     auto* title = new QLabel(tr("Pads"));
     title->setStyleSheet(QStringLiteral("font-weight: bold;"));
-    title->setToolTip(tr("Press a pad to switch its effect chain on (on top of the Live FX), press it again to switch it off.\n"
-                         "Drop effects or presets on a pad, or right-click it to edit, rename, lock or clear it."));
+    title->setToolTip(tr("Press a pad to switch its effects on, again to switch off. Drop effects on a pad, or right-click to "
+                         "edit it."));
     setRow->addWidget(title);
     auto* prev = new QToolButton;
     prev->setText(QStringLiteral("◀"));
@@ -203,8 +203,7 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     form->addWidget(m_edit, 1, 1);
     m_follow = new QCheckBox(tr("Follow"));
     m_follow->setObjectName(QStringLiteral("livePadFollow"));
-    m_follow->setToolTip(tr("Show the effects of the pad you switch on (click, key, MIDI, scene), and the Live FX again\n"
-                            "when it goes off. Auto switch and momentary pads don't move it."));
+    m_follow->setToolTip(tr("Show the effects of the pad you switch on."));
     m_follow->setChecked(QSettings().value(QStringLiteral("live/editFollows"), true).toBool());
     connect(m_follow, &QCheckBox::toggled, this, [](bool on) { QSettings().setValue(QStringLiteral("live/editFollows"), on); });
     form->addWidget(m_follow, 1, 2);
@@ -246,13 +245,11 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     tempo->addWidget(new QLabel(tr("Auto")), 0, 0);
     m_auto = new QComboBox;
     m_auto->addItems({tr("Off"), tr("Tempo"), tr("Follow music"), tr("MIDI clock"), tr("Timeline tempo map")});
-    m_auto->setToolTip(tr("Switch pads by themselves while capturing.\n"
-                          "Tempo: on the BPM typed, tapped or found (Find Tempo Again); kept in time with the music on the\n"
-                          "Audio input while it plays.\n"
-                          "Follow music: on the beats heard on the Audio input, its tempo changes and all.\n"
-                          "Timeline tempo map: on the beats of the Editor timeline's tempo map while the Editor plays\n"
-                          "(offered when the timeline has a tempo map).\n"
-                          "Uses the transition above; empty pads are skipped."));
+    m_auto->setToolTip(tr("Switch pads by themselves.\nTempo: on the BPM set or tapped.\nFollow music: on the beats heard on "
+                          "the Audio input.\nTimeline tempo map: on the Editor's tempo map while it plays.\nEmpty pads are "
+                          "skipped."));
+    m_auto->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // (its longest item widened the pads)
+    m_auto->setMinimumContentsLength(10);
     tempo->addWidget(m_auto, 0, 1);
     m_every = new QComboBox;
     for (int n : {1, 2, 4, 8, 16})
@@ -287,8 +284,7 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     };
     m_half = tool(tr("÷2"), tr("Half the tempo (the music heard twice as fast: 120 for a 60 BPM song)"), [this] { scaleTempo(0.5); });
     m_double = tool(tr("×2"), tr("Double the tempo (the music heard twice as slow)"), [this] { scaleTempo(2.0); });
-    m_downbeat = tool(tr("Set 1"), tr("Press on the 1, the first beat of a bar (shortcut: B): switches land on bars from there.\n"
-                                       "If the beats are off the music (on the off-beats), this also moves them to where you pressed."),
+    m_downbeat = tool(tr("Set 1"), tr("Tap on the first beat of a bar (shortcut: B) so switches land on bars."),
                       [this] { setDownbeat(); });
     auto* shortcut = new QShortcut(QKeySequence(Qt::Key_B), this);
     connect(shortcut, &QShortcut::activated, this, [this] { setDownbeat(); });
@@ -309,24 +305,21 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     beatRow->addWidget(m_random);
     m_tune = new QToolButton;
     m_tune->setText(tr("Tune..."));
-    m_tune->setToolTip(tr("Beat detection settings (Follow music, Find Tempo Again, Tempo kept in time): what to listen to, sensitivity, tempo range, "
-                          "stability, latency, with a live view of what it hears"));
+    m_tune->setToolTip(tr("Beat detection settings: what to listen to, sensitivity, tempo range and latency, with a live view."));
     connect(m_tune, &QToolButton::clicked, this, &LivePadPanel::showBeatTuner);
     beatRow->addWidget(m_tune);
     m_lockBpm = new QToolButton;
     m_lockBpm->setText(tr("Lock BPM"));
     m_lockBpm->setCheckable(true);
-    m_lockBpm->setToolTip(tr("Keep the tempo heard on the Audio input: it stops changing, while the beats still follow the music.\n"
-                             "While it is locked you can also type or tap the tempo yourself."));
+    m_lockBpm->setToolTip(tr("Stop the tempo changing while beats still follow the music. You can then type or tap the tempo."));
     connect(m_lockBpm, &QToolButton::toggled, this, &LivePadPanel::setTempoLocked);
-    tempoRow->addWidget(m_lockBpm);
+    beatRow->addWidget(m_lockBpm); // (beside the tempo it made the pads too wide for a 1366 screen)
     m_linkButton = new QToolButton;
     m_linkButton->setObjectName(QStringLiteral("liveLink"));
     m_linkButton->setText(tr("Link"));
     m_linkButton->setCheckable(true);
-    m_linkButton->setToolTip(tr("Ableton Link: share the tempo and beat with music apps on the network (Ableton Live, Traktor,\n"
-                                "phone apps...). The beat clock follows the session's beats and bars, and typing, tapping,\n"
-                                "x2 or /2 change the tempo for every app. The number is how many other apps are in it."));
+    m_linkButton->setToolTip(tr("Ableton Link: share tempo and beat with music apps on the network. The number is how many apps are "
+                                "connected."));
     m_linkButton->setVisible(AbletonLink::available());
     adjustRow->insertWidget(adjustRow->count() - 1, m_linkButton); // (before the stretch)
     tempoRow->addStretch(1);
@@ -336,9 +329,7 @@ LivePadPanel::LivePadPanel(Project* project, QWidget* parent)
     tempo->addWidget(new QLabel(tr("Launch")), 4, 0);
     m_launch = new QComboBox;
     m_launch->addItems({tr("At once"), tr("On the next beat"), tr("On the next bar (the 1)")});
-    m_launch->setToolTip(tr("With Auto on, when a pressed pad switches: straight away, or on the next beat or bar of the beat\n"
-                            "clock, so switches land in time even if you press a little early. With Auto off pads switch at\n"
-                            "once (momentary pads always do)."));
+    m_launch->setToolTip(tr("When an Auto switch lands: straight away, or on the next beat or bar."));
     tempo->addWidget(m_launch, 4, 1, 1, 2);
     for (QGridLayout* g : {form, tempo}) {
         g->setColumnStretch(1, 1);

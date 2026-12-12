@@ -173,8 +173,7 @@ StoryPanel::StoryPanel(Project* project, TimelineWidget* timeline, Speak speak, 
             m_speak({Caption{at, at + length, c["script"].toString()}}, QJsonObject{{"chapter_id", currentId()}});
         }
     });
-    auto* note = new QLabel(tr("Duration changes ripple following chapters and assigned material together. Drafts are retained when "
-                               "switching chapters; Save changes commits them to the project."));
+    auto* note = new QLabel(tr("Changing a length moves the chapters after it. Save changes to keep your drafts."));
     note->setWordWrap(true);
     layout->addWidget(note);
     connect(project, &Project::changed, this, [this] { refresh(); });

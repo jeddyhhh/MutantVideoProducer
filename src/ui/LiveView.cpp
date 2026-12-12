@@ -452,10 +452,8 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         m_size->addItem(QString::fromLatin1(c.label), c.size);
         m_size->setItemData(m_size->count() - 1, true, Qt::UserRole + 1); // a fixed output shape
     }
-    m_size->setToolTip(tr("The output's size, which the effects work at (smaller is faster). It stays that size and shape\n"
-                          "whatever the source is; Framing says how a picture of another shape goes in.\n"
-                          "Source size follows the source instead. Portrait and square sizes are for phones (TikTok, Reels,\n"
-                          "Shorts, Stories)."));
+    m_size->setToolTip(tr("The output size the effects work at (smaller is faster). Source size follows the source. Portrait "
+                          "and square are for phones."));
     m_size->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // shares its row with Framing
     m_size->setMinimumContentsLength(6);
     m_framing = new QComboBox;
@@ -495,8 +493,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     full->setToolTip(tr("Show the live output full screen (double-click the picture; Esc closes it)"));
     m_popOutButton = new QPushButton(tr("Pop Out"));
     m_popOutButton->setCheckable(true);
-    m_popOutButton->setToolTip(tr("Move the picture into its own window, \"Mutant Video Producer Live Output\" (e.g. to capture it in OBS\n"
-                                  "with a Window Capture). Right-click that window for exact sizes; close it to bring the picture back."));
+    m_popOutButton->setToolTip(tr("Move the picture into its own window (e.g. to capture in OBS). Close it to bring the picture back."));
     m_status = new QLabel;
     theme::style(m_status, QStringLiteral("color: @dim;"));
     m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // long messages don't widen the window
@@ -511,8 +508,8 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_layer->setObjectName(QStringLiteral("liveLayer"));
     m_layer->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_layer->setMinimumContentsLength(12);
-    m_layer->setToolTip(tr("A source laid over the first: a camera over a screen, a video loop over a camera...\n"
-                           "Give it its own effects (a Chroma Keyer for a green screen) in the pads' Edit list > Layer FX."));
+    m_layer->setToolTip(tr("A second source over the first (a camera over a screen). Give it its own effects in the pads' Edit "
+                           "list > Layer FX."));
     for (int k = 0; k < LiveEngine::kMaxInputs; ++k) {
         auto* c = new QComboBox;
         c->setObjectName(QStringLiteral("liveInput%1").arg(k + 2));
@@ -647,15 +644,13 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_saveReplay = new QPushButton(tr("Save Replay"));
     m_saveReplay->setToolTip(tr("Save the replay buffer as a clip (it appears in the Editor's From Live tab). Right-click: Learn MIDI"));
     m_velocity = new QCheckBox(tr("Velocity sets pad strength"));
-    m_velocity->setToolTip(tr("Hit a MIDI pad softly and less of its chain shows, hard and all of it (times the pad's Mix).\n"
-                              "Off: every hit plays the pad in full. Keys and the mouse always do."));
+    m_velocity->setToolTip(tr("Soft MIDI hits show less of the pad, hard hits all of it. Off: every hit is full."));
     m_velocity->setChecked(QSettings().value(QStringLiteral("live/midiVelocity"), false).toBool());
     connect(m_velocity, &QCheckBox::toggled, this, [](bool on) { QSettings().setValue(QStringLiteral("live/midiVelocity"), on); });
     m_oscBox = new QCheckBox(tr("Listen on port"));
     m_oscBox->setObjectName(QStringLiteral("liveOsc"));
-    m_oscBox->setToolTip(tr("Control the Live tab from a phone or tablet app (TouchOSC, Lemur...) on the same network: point it at this\n"
-                            "computer's address and this port, then right-click a pad or button > Learn MIDI and move a control.\n"
-                            "(The messages it understands: Help > Live, OSC.)"));
+    m_oscBox->setToolTip(tr("Control the Live tab from a phone or tablet OSC app (TouchOSC, Lemur): point it at this computer "
+                            "and port, then right-click a pad > Learn MIDI."));
     m_oscBox->setChecked(QSettings().value(QStringLiteral("live/osc"), false).toBool());
     m_oscPort = new QSpinBox;
     m_oscPort->setRange(1024, 65535);
@@ -667,8 +662,8 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_midi = new QComboBox;
     m_midi->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_midi->setMinimumContentsLength(12);
-    m_midi->setToolTip(tr("A MIDI or Xbox controller. To use a button on it: right-click a pad or button here > Learn MIDI, then press it.\n"
-                          "A knob, fader or stick can move an effect setting: right-click the setting's knob > Modulate > MIDI."));
+    m_midi->setToolTip(tr("A MIDI or Xbox controller. Right-click a pad or button > Learn MIDI, then press a button to assign "
+                          "it."));
     for (int i = 0; i < kLiveScenes; ++i) {
         auto* b = new QToolButton;
         b->setText(QString::number(i + 1));
@@ -731,12 +726,11 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_spoutBox = new QCheckBox(tr("Spout"));
     m_spoutBox->setObjectName(QStringLiteral("liveSpout"));
     m_spoutBox->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_spoutBox->setToolTip(tr("Share the output (with effects and overlays) as a Spout sender, for OBS (Spout2 plugin),\n"
-                              "Resolume, TouchDesigner, MadMapper, SpoutCam... Right-click: the sender's name"));
+    m_spoutBox->setToolTip(tr("Share the output as a Spout sender (OBS, Resolume, TouchDesigner...). Right-click: sender name"));
     m_cameraBox = new QCheckBox(tr("Virtual camera"));
     m_cameraBox->setObjectName(QStringLiteral("liveVirtualCamera"));
-    m_cameraBox->setToolTip(tr("Show the output through the \"OBS Virtual Camera\" webcam, so Zoom, Discord, Teams or a\n"
-                               "browser can pick it as a camera (OBS doesn't need to be running; its own virtual camera must be off)"));
+    m_cameraBox->setToolTip(tr("Send the output to the \"OBS Virtual Camera\" webcam for Zoom, Discord, Teams or a browser (OBS "
+                               "needn't run)"));
     if (!SpoutSender::available()) {
         m_spoutBox->setEnabled(false);
         m_spoutBox->setToolTip(tr("Spout needs Windows with Direct3D 11"));
@@ -976,9 +970,8 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         resetFrame->setToolTip(tr("Back to the whole source, as framed"));
         connect(resetFrame, &QToolButton::clicked, this, [this] { setPanZoom({}); });
         auto* frameRow = row({m_panZoomLabel, resetFrame});
-        frameRow->setToolTip(tr("Pan and zoom the source in the output: drag the picture to move it, scroll on it to zoom\n"
-                                "(up to 8x), right-click it for set zooms. With a portrait size it picks the part of the source\n"
-                                "that fills the frame. Recordings, streams and everything sent out get it too."));
+        frameRow->setToolTip(tr("Drag to pan, scroll to zoom (up to 8x), right-click for preset zooms. Applies to recordings and "
+                                "streams too."));
         m_panZoomLabel->setToolTip(frameRow->toolTip());
         f->addRow(tr("Frame"), frameRow);
         sv->addWidget(new LiveSection(tr("Input"), QStringLiteral("input"), f));
@@ -999,8 +992,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
         auto* f = form();
         for (int k = 0; k < LiveEngine::kMaxInputs; ++k)
             f->addRow(tr("Input %1").arg(k + 2), m_inputs[size_t(k)]);
-        auto* hint = new QLabel(tr("Input 1 is the Source. With more inputs, a switcher appears under the picture: "
-                                   "click one to preview it, then Cut or Auto."));
+        auto* hint = new QLabel(tr("More inputs add a switcher under the picture: click one to preview, then Cut or Auto."));
         hint->setWordWrap(true);
         theme::style(hint, QStringLiteral("color: @dim;"));
         f->addRow(hint);

@@ -107,8 +107,7 @@ void MainWindow::directorsDice()
     dlg.setWindowTitle(tr("Director's Dice"));
     dlg.resize(520, 340);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* intro = new QLabel(tr("Roll a new visual treatment for the selected footage. Keep the rhythm and sound; vary motion and accents. "
-                                "Preview, reroll, or cancel to restore the original."));
+    auto* intro = new QLabel(tr("Try a new visual treatment for the selected footage, keeping its rhythm and sound."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto* form = new QFormLayout;

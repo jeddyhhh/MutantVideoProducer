@@ -6,7 +6,7 @@ on every beat, a picture shattering and flying back together.
 
 - **Add one**: drag it onto a video event, or select events and double-click it. Its settings are in the event's
   effects (the device chain), like any effect's, and every number can be keyframed.
-- **On the beat**: the times are in beats from the project's [tempo map](editing.md#tempo-map) (Timeline > Tempo). With no tempo
+- **On the beat**: the times are in beats from the project's [tempo map](editing.md#tempo-map) (Options > Grid > Tempo Map). With no tempo
   map, **Tempo without a tempo map** sets the beat. A move starts when its event starts, and every move lands on a beat:
   a turn, flip, swap or glide happens just before the beat and is done on it; an arrival lands on the beat nearest its
   own length (a 2-beat slide that starts on a beat lands two beats later). To land something on a bar, start its event

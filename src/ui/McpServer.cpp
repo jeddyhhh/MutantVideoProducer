@@ -40,6 +40,7 @@
 #include "core/AudioSync.h"
 #include "core/Multicam.h"
 #include "core/ColorMatch.h"
+#include "core/Retro3D.h"
 #include "core/RetroShaders.h"
 #include "core/NodeGraph.h"
 #include "core/Presets.h"
@@ -226,6 +227,19 @@ QJsonObject imageResult(const QImage& img, const QString& caption)
                                    {QStringLiteral("mimeType"), QStringLiteral("image/jpeg")}},
                        QJsonObject{{QStringLiteral("type"), QStringLiteral("text")}, {QStringLiteral("text"), caption}}};
     return QJsonObject{{QStringLiteral("content"), content}};
+}
+
+// Scenes that are refused (drawn as nothing) and why: all of them, or those playing at `at`.
+QJsonArray refusedScenes(const Timeline& tl, TimeUs at = -1)
+{
+    QJsonArray out;
+    for (size_t ti = 0; ti < tl.tracks.size(); ++ti)
+        for (const Clip& c : tl.tracks[ti].clips)
+            if (graphics::isScene(c.generator.type) && (at < 0 || (at >= c.start && at < c.start + c.length)))
+                if (const QString e = graphics::validateScene(c.generator.data); !e.isEmpty())
+                    out.append(QJsonObject{{QStringLiteral("event_id"), c.id}, {QStringLiteral("track"), int(ti)},
+                                           {QStringLiteral("start"), double(c.start) / kUsPerSecond}, {QStringLiteral("error"), e}});
+    return out;
 }
 
 // ---- Effects ----------------------------------------------------------------------
@@ -525,8 +539,9 @@ QJsonObject paramDefJson(const ParamDef& d)
 
 const char* kInstructions = "Mutant Video Producer is a video editor with an animation studio (cartoon characters with lip sync, "
                             "sets, a speaker camera), voices, captions, audio finishing, a Deliver tab and a Live tab for real-time "
-                            "effects. Times are in seconds. To make a whole video (an animated episode, a documentary, a music video), "
-                            "first read user_guide page ai-workflow.md: the order of the work, the tools for each step and the checks; "
+                            "effects. Times are in seconds. Before making anything, read user_guide page ai-quickstart.md (recipes for music "
+                            "videos, 3D scenes, cartoons and documentaries, and the habits that save time); ai-workflow.md has every step in "
+                            "detail; "
                             "user_guide lists every other page (animation-scenes.md for scenes). "
                             "Start with get_project to see the media, tracks, events (clips) and markers. "
                             "Event ids, effect ids and media ids come from get_project. Effects are found with list_effects "
@@ -930,7 +945,7 @@ QJsonArray McpServer::toolList()
         "graphics_overlay",
         "Native scene graph and animation engine, for Graphics Overlay events (version 1 scenes: text and graphics) and Animation "
         "events (version 2 scenes; create with a motion_ preset or a v2 scene makes one; every action takes both). Actions "
-        "capabilities/presets/validate/create/get/update/keyframe/bind_audio/export_template/import_template/layout/lock/brand. layout "
+        "capabilities/presets/validate/preview/create/get/update/keyframe/bind_audio/export_template/import_template/layout/lock/brand. layout "
         "arranges selected layer_ids by operation and reference, preserving animation offsets. lock protects layer edits and descendants. "
         "brand applies a reusable font/palette kit to tagged static brand_role fills and static text fonts; locked/animated styles are "
         "preserved. v1 scenes retain their appearance; v2 adds paths (M/L/Q/C/Z commands), parented groups, symbols/instances, particles, "
@@ -955,8 +970,9 @@ QJsonArray McpServer::toolList()
         "user_guide page animation-scenes.md for limits and examples. All edits are saved and undoable.",
         {{"action",
           prop("string",
-               "capabilities, presets, validate, create, get, update, keyframe, bind_audio, export_template, import_template, layout, "
-               "lock, brand, move, characters, add_character, save_character, expression, sets, add_set, props, add_prop, patch, batch, dance")},
+               "capabilities, presets, validate, preview (scene drawn at time, width; nothing added), create, get, update, keyframe, bind_audio, export_template, import_template, layout, "
+               "lock, brand, move, characters, add_character, save_character, expression, sets, add_set, props, add_prop, patch, batch, dance, "
+               "environments, add_environment, models (3D)")},
          {"event_id", prop("integer", "Existing graphics event")},
          {"preset",
           prop("string", "Existing broadcast layouts or motion_race/titles/chart/route/particles/morph/audio/reusable (motion_ prefix)")},
@@ -967,7 +983,8 @@ QJsonArray McpServer::toolList()
          {"track", prop("integer", "Preferred video track index")},
          {"layer_id", prop("string", "Layer ID for keyframe, or $camera/$variables")},
          {"property", prop("string", "Property path, e.g. x, fill, follow.progress")},
-         {"time", prop("number", "Keyframe event-local seconds")},
+         {"time", prop("number", "Keyframe (or preview) event-local seconds")},
+         {"width", prop("number", "preview: picture width (640)")},
          {"value", prop("any", "Keyframe value")},
          {"easing", prop("any", "Curve name or [x1,y1,x2,y2]")},
          {"binding", prop("string", "Audio binding name (default source)")},
@@ -996,6 +1013,8 @@ QJsonArray McpServer::toolList()
          {"every", prop("integer", "dance: a move every this many beats (default 1)")},
          {"from", prop("number", "dance: event-local seconds to start from (default 0)")},
          {"set", prop("string", "add_set: a name or file from action sets")},
+         {"environment", prop("string", "add_environment: a name from action environments (a ready-made 3D world for a scene3d layer)")},
+         {"search", prop("string", "models: only paths containing this")},
          {"prop", prop("string", "add_prop: a name or file from action props, put in character layer_id's hand")},
          {"hand", prop("string", "add_prop: R (default) or L")},
          {"amount", prop("number", "move: how big (default 1)")},
@@ -1231,7 +1250,8 @@ QJsonArray McpServer::toolList()
               {QStringLiteral("path"), prop("string", "import / export: the .srt or .vtt file")},
               {QStringLiteral("model"),
                enumProp({QStringLiteral("tiny"), QStringLiteral("base"), QStringLiteral("small"), QStringLiteral("speakers")},
-                        "auto: the speech model (default base; speakers = English, marks who is speaking)")},
+                        "auto: the speech model (default base; speakers = English, marks each change of speaker)")},
+              {QStringLiteral("turns"), prop("boolean", "export: start each caption with [turn n], n going up at each change of speaker (from the speakers model)")},
               {QStringLiteral("language"), prop("string", "auto: \"auto\" (default), \"en\", \"de\"...")},
               {QStringLiteral("translate"), prop("boolean", "auto: into English")},
               {QStringLiteral("style"),
@@ -1291,9 +1311,9 @@ QJsonArray McpServer::toolList()
     }
     t.append(tool("user_guide",
                   "Mutant Video Producer's User Guide and tutorials (Markdown), the same pages as Help > User Guide. Without page: the "
-                  "list of pages with their titles. Read ai-workflow.md first to make a whole video (an animated episode, a "
-                  "documentary, a music video): the order of the work, the tools for each step and the checks.",
-                  {{QStringLiteral("page"), prop("string", "A page from the list, e.g. ai-workflow.md, animation-scenes.md, tutorials/17-animated-short.md")}},
+                  "list of pages with their titles. Read ai-quickstart.md first (recipes and habits), then ai-workflow.md for every "
+                  "step of a whole video.",
+                  {{QStringLiteral("page"), prop("string", "A page from the list, e.g. ai-quickstart.md, ai-workflow.md, animation-scenes.md, tutorials/17-animated-short.md")}},
                   {}, true));
     t.append(tool("list_sound_effects",
                   "The built-in sound effects library (whooshes, booms, dings, comedy stings...), all CC0: category, name and file path "
@@ -2242,6 +2262,18 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
         auto error = graphics::validateScene(a["scene"].toObject());
         return jsonResult({{"valid", error.isEmpty()}, {"error", error}});
     }
+    if (!wave && action == "preview") { // (a version 2 scene drawn at a time, without putting it on the timeline)
+        const QJsonObject scene = a["scene"].toObject();
+        if (scene["version"].toInt() != 2)
+            return errorResult("preview: a version 2 scene");
+        if (auto error = graphics::validateScene(scene); !error.isEmpty())
+            return errorResult(error);
+        const QSize size = sizeForWidth(std::clamp(integer("width", 640), 160, 1920), ps.width, ps.height, 1920);
+        QImage img(size, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::black);
+        motion::render(img, scene, has("time") ? num("time") : 0);
+        return imageResult(img, QStringLiteral("The scene at %1 s").arg(has("time") ? num("time") : 0));
+    }
     if (!wave && action == "presets") {
         QJsonArray out;
         for (auto id : graphics::presets())
@@ -2261,6 +2293,37 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
             out.append(QJsonObject{{"name", c.character["name"]}, {"path", c.path}, {"built_in", c.builtIn}});
         return jsonResult({{"props", out}});
     }
+    // 3D: the ready-made environments (whole worlds for a scene3d layer) and the models that come with the program.
+    const QDir bundled3d(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("models/3d")));
+    auto environmentFiles = [&] {
+        QList<std::pair<QString, QString>> out; // (name, file)
+        for (const QFileInfo& f : QDir(bundled3d.filePath(QStringLiteral("environments"))).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+            QFile file(f.absoluteFilePath());
+            const QString name = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object().value("name").toString() : QString();
+            out.append({name.isEmpty() ? f.completeBaseName() : name, f.absoluteFilePath()});
+        }
+        return out;
+    };
+    if (!wave && action == "environments") {
+        QJsonArray out;
+        for (const auto& [name, file] : environmentFiles())
+            out.append(QJsonObject{{"name", name}, {"file", QFileInfo(file).fileName()}});
+        return jsonResult({{"environments", out}, {"hint", "add_environment (event_id, environment, layer_id of a scene3d layer to replace, or none for a new one)"}});
+    }
+    if (!wave && action == "models") {
+        QJsonArray out;
+        const QString search = str("search");
+        for (QDirIterator it(bundled3d.path(), {QStringLiteral("*.glb"), QStringLiteral("*.gltf"), QStringLiteral("*.obj")}, QDir::Files,
+                             QDirIterator::Subdirectories);
+             it.hasNext();) {
+            const QString rel = QStringLiteral("models/3d/") + bundled3d.relativeFilePath(it.next());
+            if (search.isEmpty() || rel.contains(search, Qt::CaseInsensitive))
+                out.append(rel);
+        }
+        return jsonResult({{"models", out}, {"count", out.size()},
+                           {"hint", "a scene3d object {shape: model, model: <path>, animation, scale}; models/3d/characters are people (their "
+                                    "animations: idle, walk, sprint, sit, drive, emote-yes...; mouth: false hides the drawn mouth for a lip-sync one)"}});
+    }
     if (!wave && action == "sets") {
         QJsonArray out;
         for (const auto& c : graphics::setLibrary())
@@ -2268,11 +2331,11 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
         return jsonResult({{"sets", out}});
     }
     if (!QStringList{"create", "get", "update", "refresh", "keyframe", "bind_audio", "export_template", "import_template", "layout",
-                     "lock", "brand", "move", "add_character", "save_character", "expression", "add_set", "add_prop", "patch", "batch", "dance"}
+                     "lock", "brand", "move", "add_character", "save_character", "expression", "add_set", "add_environment", "add_prop", "patch", "batch", "dance"}
              .contains(action)
         || (wave
             && QStringList{"keyframe", "bind_audio", "export_template", "import_template", "layout", "lock", "brand", "move", "add_character",
-                           "save_character", "expression", "add_set", "add_prop", "patch", "batch", "dance"}.contains(action))
+                           "save_character", "expression", "add_set", "add_environment", "add_prop", "patch", "batch", "dance"}.contains(action))
         || (!wave && action == "refresh"))
         return errorResult("Unsupported graphics action.");
     Timeline tl = project->timeline();
@@ -2291,7 +2354,7 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
     QJsonObject data = c ? c->generator.data : QJsonObject{};
     double at = has("at") ? num("at") : sec(w->m_timeline->cursorTime()), length = has("length") ? num("length") : 10;
     double rate = 1;
-    if (!wave && QStringList{"move", "add_character", "save_character", "expression", "add_set", "add_prop", "patch", "batch", "dance"}.contains(action)) {
+    if (!wave && QStringList{"move", "add_character", "save_character", "expression", "add_set", "add_environment", "add_prop", "patch", "batch", "dance"}.contains(action)) {
         QString error;
         QJsonObject changed;
         if (action == "move") {
@@ -2401,6 +2464,50 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
             if (it == library.end())
                 return errorResult("Unknown prop: action props lists the library.");
             changed = motion::withProp(data, it->character, str("layer_id"), has("hand") ? str("hand") : QStringLiteral("R"), &error);
+        } else if (action == "add_environment") {
+            // A whole 3D world into a scene3d layer (the layer keeps its id and place), or a new full-frame one at the bottom.
+            const QString wanted = str("environment");
+            QString file;
+            for (const auto& [name, f] : environmentFiles())
+                if (name.compare(wanted, Qt::CaseInsensitive) == 0 || QFileInfo(f).completeBaseName().compare(wanted, Qt::CaseInsensitive) == 0)
+                    file = f;
+            QFile in(file);
+            QJsonObject next = !file.isEmpty() && in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.readAll()).object().value("layer").toObject() : QJsonObject{};
+            if (next.isEmpty())
+                return errorResult("Unknown environment: action environments lists them.");
+            QJsonArray layers = data.value("layers").toArray();
+            int at3d = -1;
+            for (int i = 0; i < layers.size() && has("layer_id"); ++i)
+                if (layers[i].toObject().value("id").toString() == str("layer_id"))
+                    at3d = i;
+            if (has("layer_id") && (at3d < 0 || layers[at3d].toObject().value("type").toString() != "scene3d"))
+                return errorResult("layer_id must be a scene3d layer of this scene (or leave it out for a new one).");
+            const QJsonObject old = at3d >= 0 ? layers[at3d].toObject()
+                                              : QJsonObject{{"id", "world"}, {"x", 0}, {"y", 0}, {"width", 1}, {"height", 1}};
+            for (const char* k : {"id", "x", "y", "width", "height", "name", "parent", "visible", "opacity"})
+                if (old.contains(k))
+                    next[k] = old.value(k);
+                else
+                    next.remove(k);
+            next["type"] = "scene3d";
+            if (const QString why = retro3d::check(next); !why.isEmpty())
+                return errorResult(why);
+            if (at3d >= 0)
+                layers[at3d] = next;
+            else {
+                QStringList taken;
+                for (const QJsonValue v : layers)
+                    taken << v.toObject().value("id").toString();
+                for (int n = 2; taken.contains(next["id"].toString()); ++n)
+                    next["id"] = QStringLiteral("world%1").arg(n);
+                layers.insert(0, next);
+            }
+            data["version"] = 2;
+            data["layers"] = layers;
+            c->generator.data = data;
+            apply(tl, "Graphics / add environment");
+            return jsonResult({{"event_id", eventId}, {"layer_id", next["id"]}, {"objects", next["objects"].toArray().size()},
+                               {"hint", "patch layer_id's camera, objects... to change it; get_frame or action preview to look"}});
         } else if (action == "add_set") {
             const auto library = graphics::setLibrary();
             const QString wanted = str("set");
@@ -2626,6 +2733,8 @@ QJsonObject McpServer::ToolCall::tool_graphics_overlay()
             if (!a["scene"].isObject())
                 return errorResult("scene must be an object");
             data = a["scene"].toObject();
+            if (data["version"].toInt() == 2)
+                data = motion::tidyKeys(data);
         } else if (action == "create" || has("preset")) {
             QString preset = has("preset") ? str("preset") : "broadcast";
             if (!graphics::presets().contains(preset))
@@ -3272,7 +3381,10 @@ QJsonObject McpServer::ToolCall::tool_get_frame()
         saved = QStringLiteral(", saved to %1").arg(saveTo);
     }
     const QImage shown = img.width() > 1280 ? img.scaledToWidth(1280, Qt::SmoothTransformation) : img;
-    return imageResult(shown, QStringLiteral("The picture at %1 s (%2x%3)%4").arg(sec(t), 0, 'f', 2).arg(size.width()).arg(size.height()).arg(saved));
+    QString refused;
+    for (const QJsonValue v : refusedScenes(project->timeline(), t))
+        refused += QStringLiteral("\nScene event %1 isn't drawn: %2").arg(v[QStringLiteral("event_id")].toInt()).arg(v[QStringLiteral("error")].toString());
+    return imageResult(shown, QStringLiteral("The picture at %1 s (%2x%3)%4").arg(sec(t), 0, 'f', 2).arg(size.width()).arg(size.height()).arg(saved) + refused);
 }
 
 QJsonObject McpServer::ToolCall::tool_transport()
@@ -3565,7 +3677,12 @@ QJsonObject McpServer::ToolCall::tool_captions()
         return jsonResult({{QStringLiteral("captions"), int(caps.size())}});
     }
     if (action == QLatin1String("export")) {
-        const std::vector<Caption> caps = timelineCaptions(project->timeline());
+        std::vector<Caption> caps = timelineCaptions(project->timeline());
+        if (a.value(QStringLiteral("turns")).toBool()) // (each line marked with its speaker turn: from the speakers model's marks)
+            for (size_t i = 0, turn = 1; i < caps.size(); ++i) {
+                turn += i > 0 && caps[i].speaker != caps[i - 1].speaker;
+                caps[i].text = QStringLiteral("[turn %1] ").arg(turn) + caps[i].text;
+            }
         QSaveFile f(path);
         if (caps.empty())
             return errorResult(QStringLiteral("there are no text events to export"));
@@ -4152,8 +4269,11 @@ QJsonObject McpServer::ToolCall::tool_open_project()
     w->m_timeline->zoomToFit();
     w->refreshPreview();
     w->updateTitle();
-    return jsonResult({{QStringLiteral("opened"), path}, {QStringLiteral("missing"), QJsonArray::fromStringList(missing)},
-                       {QStringLiteral("seconds"), sec(project->timeline().duration())}});
+    QJsonObject r{{QStringLiteral("opened"), path}, {QStringLiteral("missing"), QJsonArray::fromStringList(missing)},
+                  {QStringLiteral("seconds"), sec(project->timeline().duration())}};
+    if (const QJsonArray refused = refusedScenes(project->timeline()); !refused.isEmpty())
+        r[QStringLiteral("refused_scenes")] = refused; // (drawn as nothing until fixed)
+    return jsonResult(r);
 }
 
 QJsonObject McpServer::ToolCall::tool_delete_track()

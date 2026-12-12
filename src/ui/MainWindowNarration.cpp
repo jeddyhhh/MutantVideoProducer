@@ -343,8 +343,7 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
     auto* dictionaryLayout = new QVBoxLayout(dictionary);
     tabs->addTab(dictionary, tr("Pronunciation and pauses"));
 
-    auto* help = new QLabel(tr("Keep the spelling in your script. Enter one pronunciation per line: Necrophagist = neck roff a "
-                               "gist\nInline pauses: [pause=0.5]. These create real silence in the generated audio."));
+    auto* help = new QLabel(tr("One pronunciation per line: Necrophagist = neck roff a gist\nPauses: [pause=0.5]."));
     help->setWordWrap(true);
     dictionaryLayout->addWidget(help);
 

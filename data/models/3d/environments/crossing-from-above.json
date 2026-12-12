@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "name": "Crossing from above",
+ "layer": {
+  "camera": {
+   "fov": 38,
+   "look_x": 0,
+   "look_y": 0,
+   "look_z": 0,
+   "x": 0,
+   "y": 7.5,
+   "z": 0.01
+  },
+  "fog": {
+   "color": "#dcdad4",
+   "far": 60,
+   "near": 10
+  },
+  "light": {
+   "ambient": 0.78,
+   "color": "#f2f0ea",
+   "x": -0.3,
+   "y": -0.85,
+   "z": -0.4
+  },
+  "objects": [
+   {
+    "floor": true,
+    "id": "cx0",
+    "shape": "plane",
+    "sx": 4.5,
+    "sz": 5.06,
+    "texture": "models/3d/sets/alig/crossing_0.png",
+    "x": -2.25,
+    "y": 0,
+    "z": 0
+   },
+   {
+    "floor": true,
+    "id": "cx1",
+    "shape": "plane",
+    "sx": 4.5,
+    "sz": 5.06,
+    "texture": "models/3d/sets/alig/crossing_1.png",
+    "x": 2.25,
+    "y": 0,
+    "z": 0
+   },
+   {
+    "id": "r5",
+    "model": "models/3d/sets/alig/r5.glb",
+    "ry": -90,
+    "scale": 1.7598,
+    "shape": "model",
+    "x": 1.6,
+    "y": 0.3444,
+    "z": -0.25
+   },
+   {
+    "id": "rc",
+    "model": "models/3d/sets/alig/rival.glb",
+    "ry": -90,
+    "scale": 1.6422,
+    "shape": "model",
+    "x": -1.4,
+    "y": 0.2782,
+    "z": 0.95
+   }
+  ],
+  "resolution": 360,
+  "sky": {
+   "horizon": "#e8e6e0",
+   "top": "#b4b8b8"
+  },
+  "style": "ps1",
+  "type": "scene3d"
+ }
+}

@@ -28,7 +28,8 @@ The quickest way to the voices: **Tools > Captions > Generate Dialogue from a Sc
 
 Keep every character on their own track: that is what the lip sync follows.
 
-**Or let the Director do it all.** In the composer's **Director** mode, write the scene as a script (`SET: Woods`,
+**Or let the Director do it all.** Turn on **Options > Preferences > Director Mode in the Animation Editor**, then in
+the composer's **Director** mode write the scene as a script (`SET: Woods`,
 `GUS walks in.`, `GUS: Did you guys hear?`), press **Make voices...**, and the characters, voices, lip sync, moves and
 faces are made for you ([Director](../animation-scenes.md#director)). The steps below do it by hand, with every
 setting in reach.

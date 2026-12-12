@@ -176,8 +176,7 @@ void ModulationDialog::updateRows()
     case S::Highs: m_help->setText(tr("Follows the highs (hi-hats, cymbals, \"s\" sounds) of the Audio input.")); break;
     case S::Mids: m_help->setText(tr("Follows the mids (snares, claps, voices, guitars) of the Audio input.")); break;
     case S::Midi:
-        m_help->setText(tr("A knob or fader on your MIDI controller (or a trigger or stick direction on an Xbox controller) sets the whole range "
-                           "of %1.").arg(m_def.name));
+        m_help->setText(tr("A knob or fader on your MIDI or Xbox controller sets the whole range of %1.").arg(m_def.name));
         break;
     }
 }

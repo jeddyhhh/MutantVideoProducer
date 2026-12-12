@@ -217,8 +217,7 @@ void MainWindow::detectBeats()
     auto* replace = new QCheckBox(tr("Replace the markers already there"));
     replace->setChecked(true);
     form->addRow(QString(), replace);
-    auto* note = new QLabel(tr("Looks at %1 (%2), listening to %3. Bars are numbered, the first beat counting as the 1; "
-                               "events snap to the markers, and Tools > Split at Markers cuts on them.")
+    auto* note = new QLabel(tr("Looks at %1 (%2), listening to %3. Events snap to the beats; Tools > Split at Markers cuts on them.")
                                 .arg(where)
                                 .arg(formatTimecode(to - from, m_project->settings().fps))
                                 .arg(audio.empty() ? tr("the whole mix") : tr("the selected audio events")));
@@ -298,8 +297,7 @@ void MainWindow::findHits()
     dlg.setWindowTitle(tr("Find Hits"));
     dlg.setObjectName(QStringLiteral("findHitsDialog"));
     auto* form = new QFormLayout(&dlg);
-    auto* intro = new QLabel(tr("The hits found are on the ruler. Move a slider right to find quieter ones too (and more false "
-                                "ones), left for only the clearest."));
+    auto* intro = new QLabel(tr("Hits found are on the ruler. Slide right for quieter ones too, left for only the clearest."));
     intro->setWordWrap(true);
     form->addRow(intro);
     QSettings settings;
@@ -362,8 +360,8 @@ void MainWindow::findHits()
     QString swing;
     if (hits.swing > 0.5f)
         swing = tr(", swung %1%").arg(std::lround(hits.swing * 100));
-    statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats, %4 crashes, %5 drops%6: on the ruler; events snap to the kicks "
-                                "and snares, Shift+[ and Shift+] jump between them, Follow Audio can punch a setting on them")
+    statusBar()->showMessage(tr("%1 kicks, %2 snares, %3 hi-hats, %4 crashes, %5 drops%6. Shown on the ruler; events snap to them; "
+                                "Shift+[ ] jumps between them.")
                                  .arg(hits.bands[MusicHits::Kick].size())
                                  .arg(hits.bands[MusicHits::Snare].size())
                                  .arg(hits.bands[MusicHits::Hats].size())
@@ -636,8 +634,8 @@ void MainWindow::showSpectrogram(int clipId)
     auto* row = new QHBoxLayout;
     auto* before = new QCheckBox(tr("Before the event's effects"));
     before->setToolTip(tr("Off: as it is heard (its effects and level). On: the sound as it was, to compare"));
-    auto* hint = new QLabel(tr("Hum: flat lines (50 or 60 Hz and above): De-hum. Clicks: thin upright lines: De-click. Hiss: a haze "
-                               "across the top: Noise Reduction. Click to move the cursor there."));
+    auto* hint = new QLabel(tr("Hum: flat lines: De-hum. Clicks: thin upright lines: De-click. Hiss: haze across the top: Noise "
+                               "Reduction. Click to jump there."));
     hint->setWordWrap(true);
     theme::style(hint, QStringLiteral("color: @dim;"));
     row->addWidget(before);
@@ -740,8 +738,7 @@ void MainWindow::makingOfReplay()
     stopPlayback(false);
     if (m_project->historySteps() == 0) {
         QMessageBox::information(this, tr("Making-of Replay"),
-                                 tr("There is nothing to replay yet. The replay plays back this session's undo history: "
-                                    "make some edits first (the history starts when the project is opened)."));
+                                 tr("Nothing to replay yet: make some edits first."));
         return;
     }
     const QString project = m_project->filePath();
@@ -922,8 +919,7 @@ void MainWindow::beatMontage()
     order->addItems({tr("In turn"), tr("Shuffled")});
     order->setCurrentIndex(1);
     form->addRow(tr("Clips"), order);
-    auto* note = new QLabel(tr("Makes a new video track on top with an event from %1 between the cuts, each from a random part of "
-                               "its file; %2 markers in %3.")
+    auto* note = new QLabel(tr("A new video track on top, filling each cut with a random part of %1; %2 markers in %3.")
                                 .arg(selected ? tr("the %n selected file(s)", nullptr, int(media.size())) : tr("all %1 video files").arg(media.size()))
                                 .arg(markers.size())
                                 .arg(m_timeline->hasRegion() ? tr("the time selection") : tr("the timeline")));
@@ -1102,8 +1098,8 @@ void MainWindow::separateStems(int clipId)
     four->setChecked(!two->isChecked());
     auto* best = new QCheckBox(tr("Best quality (about four times slower)"));
     best->setChecked(QSettings().value(QStringLiteral("stems/best"), false).toBool());
-    auto* note = new QLabel(tr("Each part goes on its own track under the event, which is muted (kept, to compare). The first "
-                               "separation downloads the model (about 80 MB)."));
+    auto* note = new QLabel(tr("Each part goes on its own track below; the original is muted. The first time downloads the model "
+                               "(about 80 MB)."));
     note->setWordWrap(true);
     theme::style(note, QStringLiteral("color: @dim;"));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

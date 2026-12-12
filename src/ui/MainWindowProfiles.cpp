@@ -24,7 +24,8 @@ void MainWindow::profilesDialog()
 {
     QDialog dlg(this); dlg.setWindowTitle(tr("Profiles & Home Folders")); dlg.setObjectName(QStringLiteral("profilesDialog")); dlg.resize(660, 320);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* explanation = new QLabel(tr("Choose a home for this profile's projects, downloads, live recordings and generated voices. Its media library is available in every project. Imported files stay where they are (they aren't copied)."));
+    auto* explanation = new QLabel(tr("Where this profile keeps projects, downloads, live recordings and voices. Imported files aren't "
+                                      "copied."));
     explanation->setWordWrap(true); layout->addWidget(explanation);
     auto* form = new QFormLayout; layout->addLayout(form);
     auto* choices = new QComboBox; choices->setObjectName(QStringLiteral("profileChoice"));
@@ -48,7 +49,7 @@ void MainWindow::profilesDialog()
         const QString path = QFileDialog::getExistingDirectory(&dlg, tr("Profile Home Folder"), home->text());
         if (!path.isEmpty()) home->setText(QDir::toNativeSeparators(path));
     });
-    auto* note = new QLabel(tr("Changing profiles closes the current project after resolving unsaved changes. Changing a home folder leaves existing files in their current location; choose the old home again to access them."));
+    auto* note = new QLabel(tr("Switching profiles closes the current project. Changing a home folder doesn't move existing files."));
     note->setWordWrap(true); layout->addWidget(note);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText(tr("Save && Use Profile")); layout->addWidget(buttons);
     help::addButton(buttons, QStringLiteral("profiles.md"));

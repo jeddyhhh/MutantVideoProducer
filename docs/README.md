@@ -12,7 +12,7 @@ guide, and **Help > Tutorials** to open the step-by-step tutorials and their exa
 
 - [Getting Started](getting-started.md): the window, a first edit from import to render.
 - [Project Format and Settings](rename.md): `.mvp` projects, profiles, settings and MCP clients.
-- [Tutorials](tutorials/README.md): eighteen step-by-step lessons, most with an example project to open.
+- [Tutorials](tutorials/README.md): twenty step-by-step lessons, most with an example project to open.
 - [Keyboard Shortcuts](shortcuts.md): every key, and how to change them.
 
 ## The Editor
@@ -32,7 +32,7 @@ guide, and **Help > Tutorials** to open the step-by-step tutorials and their exa
   distort; and the video scopes.
 - [PiP Effects](pip-effects.md): 32 picture-in-picture moves timed to the beat: polaroids, triptychs, panels,
   filmstrips, walls, orbits, a turning cube, shatter, vortex, infinite zoom and more.
-- [Transitions](transitions.md): crossfades, fades and the 27 transitions.
+- [Transitions](transitions.md): crossfades, fades and the 82 transitions (30 in 3D).
 - [Titles and Generators](titles-and-generators.md): text, titles, kinetic text, credits, animated
   backgrounds, overlays, shapes and test patterns.
 - [Animation Scenes](animation-scenes.md): the graphics composer's 2D animation: layers, groups, paths, keyframes,
@@ -57,6 +57,7 @@ guide, and **Help > Tutorials** to open the step-by-step tutorials and their exa
 - [Options](options.md): every setting in the Options menu.
 - [GPU Acceleration](gpu-acceleration.md): which parts of preview, effects and rendering use the graphics card.
 - [AI Control (MCP)](ai-control.md): letting an AI assistant on your computer edit with you.
+- [Quick start for AI assistants](ai-quickstart.md): recipes for music videos, 3D scenes, cartoons and documentaries.
 - [Making a whole video through AI control](ai-workflow.md): the workflow an assistant follows for an animated episode or a documentary.
 - [Plugins](plugins.md): the twenty-one that come with it (Tools > Plugins; turn them on in Manage Plugins), and how to write your own in JavaScript;
   [Plugin Commands](plugin-commands.md) lists every command a plugin can use.

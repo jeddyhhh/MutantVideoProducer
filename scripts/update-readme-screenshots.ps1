@@ -33,8 +33,9 @@ $seeks = @(5.63, 17.21, 30.87, 43.7, 48.66, 51.69)
 for ($i = 0; $i -lt $seeks.Count; $i++) {
     Capture @('--screenshot', "$work/frames/p$($i + 1).png", $demoArg, '--seek', "$($seeks[$i])", '--grab', 'PreviewWidget', '--theme', 'synthwave', '--delay', '10000')
 }
-# The animation composer's Director on the bundled example written as a script, a few seconds into playing it.
-Capture @('--screenshot', "$work/animation.png", 'data/examples/animated-scene.mvp', '--fx-editor', '--event', '1', '--trigger', 'composeGraphicsButton', '--trigger', 'graphicsDirectorMode', '--trigger', 'directorPlay', '--grab', 'graphicsComposer', '--theme', 'synthwave', '--delay', '11000')
+# The animation composer on the bundled example (the README's own animation.png is a title over a 3D layer: see
+# docs/developer/screenshots.md).
+Capture @('--screenshot', "$work/animation.png", 'data/examples/animated-scene.mvp', '--fx-editor', '--event', '1', '--trigger', 'composeGraphicsButton', '--grab', 'graphicsComposer', '--theme', 'synthwave', '--delay', '11000')
 Capture @('--screenshot', "$work/mixer.png", 'data/examples/audio-mixing.mvp', '--mixer', '--theme', 'synthwave', '--delay', '8000')
 # The Effect Builder on one of the Analogue Circuit Emu effects (its example clip: the demo's first film).
 Capture @('--screenshot', "$work/builder.png", $demoArg, '--seek', '30.87', '--trigger', 'effectBuilder', '--effect-file', '"data/effects/Analogue Circuit Emu/Kaleido Transmission.mvpfx"', '--graph-zoom', '1', '--grab', 'NodeEffectEditor', '--theme', 'nightcity', '--delay', '10000')

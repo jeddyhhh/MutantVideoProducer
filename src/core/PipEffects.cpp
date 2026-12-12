@@ -299,7 +299,7 @@ std::vector<ParamDef> pipParams(const Defaults& d, std::vector<ParamDef> own)
     ps.push_back(leave);
     ps.push_back(num("leaveBeats", "Leave over", 0.25, 8, 1, 2, " beats"));
     ParamDef bpm = num("bpm", "Tempo without a tempo map", 40, 300, 120, 1, " BPM");
-    bpm.tooltip = QStringLiteral("The beats follow the project's tempo map (Timeline > Tempo); with none, this tempo");
+    bpm.tooltip = QStringLiteral("The beats follow the project's tempo map (Options > Grid > Tempo Map); with none, this tempo");
     ps.push_back(bpm);
     return ps;
 }

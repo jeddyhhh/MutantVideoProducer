@@ -146,8 +146,7 @@ void MainWindow::editByTranscript()
     dlg.setWindowTitle(tr("Edit by Transcript"));
     dlg.resize(760, 520);
     auto* layout = new QVBoxLayout(&dlg);
-    layout->addWidget(new QLabel(tr("Select words and press Delete (or Cut Words) to take them out of the edit; "
-                                    "select struck words and press Backspace (or Keep Words) to keep them.")));
+    layout->addWidget(new QLabel(tr("Select words and press Delete to cut them; select struck words and press Backspace to keep them.")));
     auto* text = new QTextEdit;
     text->setReadOnly(true);
     text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);

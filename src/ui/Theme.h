@@ -36,8 +36,8 @@ struct Colors {
     QColor graphicsClip = QColor(0x7a4fd8); // graphics overlays and waveforms: violet in every theme
 };
 
-// Modern: Classic, Neon Grid, Night City, Synthwave Sunset, Arctic, Studio Light. Retro: Terminal, Amber Monitor, DOS Blue,
-// Teletext. Old desktops: Ninety-Five, Luna, Platinum, Workbench, Workstation, Tracker.
+// Modern: Classic, Neon Grid, Night City, Synthwave Sunset, Arctic, Studio Light, Deep Ocean, Sandstone. Retro: Terminal,
+// Amber Monitor, DOS Blue, Teletext, Plasma Display, Home Micro, Pocket LCD, Line Printer, Vector Arcade. Old desktops: Ninety-Five, Luna, Platinum, Workbench, Workstation, Tracker.
 const std::vector<Colors>& themes();
 // The theme in use.
 const Colors& c();

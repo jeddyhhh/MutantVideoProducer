@@ -116,9 +116,8 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     top->addRow(QString(), m_useGpu);
     m_smartRender = new QCheckBox(tr("Smart render: copy video that isn't changed (much faster, no quality lost)"));
     m_smartRender->setObjectName(QStringLiteral("smartRender"));
-    m_smartRender->setToolTip(tr("Where the picture is plain cuts of files already in this template's codec, size and frame rate, their\n"
-                                 "video is copied instead of encoded again (MP4 and MOV; each cut after the first on a keyframe).\n"
-                                 "Otherwise it renders as usual, and says why. The sound is always mixed and encoded."));
+    m_smartRender->setToolTip(tr("Copies the video of plain cuts already in this format instead of encoding it again (MP4 and MOV). "
+                                 "Sound is always encoded."));
     m_smartRender->setChecked(QSettings().value(QStringLiteral("export/smartRender"), false).toBool());
     top->addRow(QString(), m_smartRender);
     m_subtitles = new QCheckBox;
@@ -180,8 +179,7 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     m_quality = new QSpinBox;
     m_quality->setRange(-1, 63);
     m_quality->setSpecialValueText(tr("Encoder default"));
-    m_quality->setToolTip(tr("Quality: a lower number looks better and makes a bigger file (around 18-23 suits H.264 and HEVC; "
-                             "1-31 for MPEG formats). Left empty: the encoder's own choice"));
+    m_quality->setToolTip(tr("Quality: lower is better and bigger (18-23 for H.264 and HEVC). Empty: the encoder's default"));
     vf->addRow(tr("Quality:"), m_quality);
     m_videoBitrate = new QSpinBox;
     m_videoBitrate->setRange(0, 1000000);
@@ -200,8 +198,8 @@ ExportDialog::ExportDialog(const ProjectSettings& project, TimeUs projectDuratio
     for (const char* f : {"yuv420p", "yuv420p10le", "yuv422p", "yuv422p10le", "yuv444p", "yuv444p10le", "nv12", "rgb24", "rgb48be",
                           "bgr0", "gbrp", "gbrp10le"})
         m_pixFmt->addItem(QString::fromLatin1(f), QString::fromLatin1(f));
-    m_pixFmt->setToolTip(tr("How colour is stored. Automatic suits almost everything; 10-bit avoids banding in skies and gradients; 4:2:2 and 4:4:4 "
-                            "keep more colour detail (bigger files, for editing elsewhere)"));
+    m_pixFmt->setToolTip(tr("How colour is stored. Automatic suits most; 10-bit avoids banding; 4:2:2 and 4:4:4 keep more colour "
+                            "(bigger files)"));
     vf->addRow(tr("Pixel format:"), m_pixFmt);
     m_framing = new QComboBox;
     m_framing->addItem(tr("Fit (black bars)"), int(Framing::Fit));

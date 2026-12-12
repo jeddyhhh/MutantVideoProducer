@@ -93,8 +93,8 @@ void showCleanUp(QWidget* parent, const QString& prerenderDir, const std::functi
     dlg.setObjectName(QStringLiteral("cleanUpDialog"));
     dlg.resize(760, 420);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* intro = new QLabel(QObject::tr("What Mutant Video Producer keeps on the disk. Tick what to take away: nothing in your projects is "
-                                         "touched, and everything here is made again when it's needed."));
+    auto* intro = new QLabel(QObject::tr("Files Mutant Video Producer keeps on disk. Tick what to remove: your projects aren't touched, and "
+                                         "everything here is remade when needed."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto* list = new QTreeWidget;

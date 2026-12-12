@@ -46,8 +46,7 @@ EventPropertiesDialog::EventPropertiesDialog(Project* project, std::set<int> cli
     form->addRow(tr("Video:"), m_blend);
     m_flow = new QCheckBox(tr("Make in-between frames (optical flow: the smoothest slow motion)"));
     m_flow->setObjectName(QStringLiteral("opticalFlow"));
-    m_flow->setToolTip(tr("Follows how things move between two frames to make the ones in between, instead of fading one into the "
-                          "next. Slower to preview and render; fast motion or things passing in front of each other can smear."));
+    m_flow->setToolTip(tr("Makes in-between frames from motion instead of blending. Slower; fast motion can smear."));
     m_flow->setEnabled(anyVideo);
     form->addRow(QString(), m_flow);
     m_pitch = new QCheckBox(tr("Preserve pitch when the speed changes"));

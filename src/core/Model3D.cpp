@@ -42,6 +42,7 @@ struct Model::Data {
         QVector3D t{0, 0, 0}, s{1, 1, 1};
         QQuaternion r;
         int parent = -1, mesh = -1, skin = -1;
+        QString name;
     };
     struct Channel {
         int node = 0, path = 0; // (path 0 translation, 1 rotation, 2 scale)
@@ -72,7 +73,8 @@ struct Model::Data {
     QVector3D center;
     float size = 1;
 
-    std::vector<Triangle> pose(int anim, double t) const;
+    std::vector<Triangle> pose(int anim, double t, const Bend& bend) const;
+    std::vector<QMatrix4x4> worlds(int anim, double t, const Bend& bend = {}) const; // (every node's place)
 };
 
 namespace {
@@ -462,6 +464,7 @@ std::shared_ptr<Model::Data> loadGltf(const QString& path, std::vector<QImage>& 
     for (int i = 0; i < nodeCount; ++i) {
         const QJsonObject no = g.item("nodes", i);
         Model::Data::Node& n = d->nodes[size_t(i)];
+        n.name = no.value(QLatin1String("name")).toString();
         const QJsonArray m = no.value(QLatin1String("matrix")).toArray(), t = no.value(QLatin1String("translation")).toArray(),
                          r = no.value(QLatin1String("rotation")).toArray(), s = no.value(QLatin1String("scale")).toArray();
         if (m.size() == 16) {
@@ -561,7 +564,7 @@ std::shared_ptr<Model::Data> loadGltf(const QString& path, std::vector<QImage>& 
 
 } // namespace
 
-std::vector<Triangle> Model::Data::pose(int anim, double t) const
+std::vector<QMatrix4x4> Model::Data::worlds(int anim, double t, const Bend& bend) const
 {
     const size_t n = nodes.size();
     std::vector<QVector3D> T(n), S(n);
@@ -583,6 +586,10 @@ std::vector<Triangle> Model::Data::pose(int anim, double t) const
             else
                 S[size_t(c.node)] = v.toVector3D();
         }
+    std::vector<QQuaternion> turn(n); // (the pose: turned on top of where the animation has it)
+    for (const auto& [i, q] : bend)
+        if (i >= 0 && size_t(i) < n)
+            turn[size_t(i)] = turn[size_t(i)] * q;
     std::vector<QMatrix4x4> world(n);
     std::vector<char> done(n, 0);
     std::function<const QMatrix4x4&(int)> W = [&](int i) -> const QMatrix4x4& {
@@ -597,11 +604,22 @@ std::vector<Triangle> Model::Data::pose(int anim, double t) const
                 local.rotate(R[size_t(i)]);
                 local.scale(S[size_t(i)]);
             }
+            if (!turn[size_t(i)].isIdentity())
+                local.rotate(turn[size_t(i)]);
             world[size_t(i)] = nd.parent >= 0 ? W(nd.parent) * local : local;
         }
         return world[size_t(i)];
     };
 
+    for (size_t i = 0; i < n; ++i)
+        W(int(i));
+    return world;
+}
+
+std::vector<Triangle> Model::Data::pose(int anim, double t, const Bend& bend) const
+{
+    const std::vector<QMatrix4x4> world = worlds(anim, t, bend);
+    auto W = [&](int i) -> const QMatrix4x4& { return world[size_t(i)]; };
     std::vector<Triangle> out;
     for (int i : drawn) {
         const Node& nd = nodes[size_t(i)];
@@ -612,6 +630,9 @@ std::vector<Triangle> Model::Data::pose(int anim, double t) const
         if (skin)
             for (size_t k = 0; k < skin->joints.size(); ++k)
                 joint.push_back(skin->joints[k] >= 0 ? W(skin->joints[k]) * skin->inverseBind[k] : QMatrix4x4());
+        // ponytail: only Kenney's Mini Characters' drawn mouth (their head mesh, the dark mouth corner of the colour map,
+        // the front of the face, the middle, below the eyes); another model's stays
+        const bool head = nd.name == QLatin1String("head-mesh");
         for (const Prim& p : meshes[size_t(nd.mesh)]) {
             const Material* mat = p.material >= 0 && p.material < int(materials.size()) ? &materials[size_t(p.material)] : nullptr;
             const bool skinned = skin && p.joints.size() == p.pos.size();
@@ -649,6 +670,18 @@ std::vector<Triangle> Model::Data::pose(int anim, double t) const
                     std::swap(tr.c[1], tr.c[2]);
                 tr.texture = mat ? mat->texture : -1;
                 tr.twoSided = mat && mat->twoSided;
+                if (head && p.u.size() == p.pos.size() && p.nrm.size() == p.pos.size()) {
+                    float u = 0, v = 0, x = 0, y = 0, nz = 0;
+                    for (int c = 0; c < 3; ++c) {
+                        const uint32_t i = p.index[k + size_t(c)];
+                        u += p.u[i] / 3;
+                        v += p.v[i] / 3;
+                        x += p.pos[i].x() / 3;
+                        y += p.pos[i].y() / 3;
+                        nz += p.nrm[i].z() / 3;
+                    }
+                    tr.mouth = u >= 0.4375f && u < 0.5f && v >= 0.85f && v < 0.915f && nz > 0.9f && std::abs(x) < 0.06f && y < 0.445f;
+                }
                 out.push_back(tr);
             }
         }
@@ -656,16 +689,31 @@ std::vector<Triangle> Model::Data::pose(int anim, double t) const
     return out;
 }
 
-std::vector<Triangle> Model::pose(int animation, double seconds, bool fit) const
+std::vector<Triangle> Model::pose(int animation, double seconds, bool fit, const Bend& bend) const
 {
     if (!data)
         return {};
-    std::vector<Triangle> out = data->pose(animation, seconds);
+    std::vector<Triangle> out = data->pose(animation, seconds, bend);
     if (fit)
         for (Triangle& t : out)
             for (Corner& c : t.c)
                 c.p = (c.p - data->center) / data->size;
     return out;
+}
+
+QMatrix4x4 Model::nodeMotion(int animation, double seconds, bool fit, const QString& node, const Bend& bend) const
+{
+    const int i = data ? int(nodes.indexOf(node)) : -1;
+    if (i < 0 || node.isEmpty())
+        return {};
+    QMatrix4x4 m = data->worlds(animation, seconds, bend)[size_t(i)] * data->worlds(-1, 0)[size_t(i)].inverted();
+    if (fit) { // (into the unit box: moved there, the motion, moved back)
+        QMatrix4x4 f;
+        f.scale(1 / data->size);
+        f.translate(-data->center);
+        m = f * m * f.inverted();
+    }
+    return m;
 }
 
 double Model::duration(int animation) const
@@ -724,7 +772,7 @@ std::shared_ptr<const Model> load(const QString& given, QString* error)
     if (d && why.isEmpty()) {
         // Its size and middle standing as made, for fitting it into a unit box.
         QVector3D lo(1e30f, 1e30f, 1e30f), hi(-1e30f, -1e30f, -1e30f);
-        for (const Triangle& t : d->pose(-1, 0))
+        for (const Triangle& t : d->pose(-1, 0, {}))
             for (const Corner& c : t.c) {
                 lo = QVector3D(std::min(lo.x(), c.p.x()), std::min(lo.y(), c.p.y()), std::min(lo.z(), c.p.z()));
                 hi = QVector3D(std::max(hi.x(), c.p.x()), std::max(hi.y(), c.p.y()), std::max(hi.z(), c.p.z()));
@@ -732,6 +780,8 @@ std::shared_ptr<const Model> load(const QString& given, QString* error)
         d->center = (lo + hi) / 2;
         const QVector3D e = hi - lo;
         d->size = std::max({e.x(), e.y(), e.z(), 1e-6f});
+        for (const Model::Data::Node& nd : d->nodes)
+            model->nodes << nd.name;
         for (size_t a = 0; a < d->anims.size(); ++a)
             model->animations << (d->anims[a].name.isEmpty() ? QStringLiteral("Animation %1").arg(a + 1) : d->anims[a].name);
         model->data = d;

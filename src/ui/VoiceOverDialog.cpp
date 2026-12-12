@@ -51,8 +51,7 @@ VoiceOverDialog::VoiceOverDialog(const QString& folder, QWidget* parent) : QDial
 {
     setWindowTitle(tr("Record Voice-Over"));
     auto* layout = new QVBoxLayout(this);
-    auto* intro = new QLabel(tr("Talk over your edit: recording starts the edit playing from the cursor, and each take goes onto a "
-                                "Voice-over track where it started. Use headphones, or the speakers will be heard in the take."));
+    auto* intro = new QLabel(tr("Record over your edit from the cursor; each take lands on a Voice-over track. Use headphones."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto* form = new QFormLayout;

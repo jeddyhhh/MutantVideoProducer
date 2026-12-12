@@ -133,8 +133,8 @@ void MainWindow::generateVoice()
     auto refresh = [&] { fillVoicePicker(voice); };
     fillVoicePicker(voice, lastVoiceId());
     form->addRow(tr("Voice library"), voice);
-    auto* credit = new QLabel(tr("Kokoro voices (English, US and UK; by hexgrad, Apache-2.0 licence)\nEach voice is about 510 KB, plus the speech model "
-                                 "once: 92 MB, or 326 MB to run on an NVIDIA card.\nAn NVIDIA card is used when there is one, the CPU otherwise."),
+    auto* credit = new QLabel(tr("Kokoro voices (English, US and UK; hexgrad, Apache-2.0)\nAbout 510 KB a voice, plus the speech "
+                                 "model once (92 MB, or 326 MB for NVIDIA)."),
                               &dlg);
     credit->setWordWrap(true);
     form->addRow(QString(), credit);
@@ -159,8 +159,7 @@ void MainWindow::generateVoice()
     auto* group = new QCheckBox(tr("Join adjacent short captions into sentences"), &dlg);
     group->setChecked(settings.value(QStringLiteral("voice/group"), true).toBool());
     form->addRow(QString(), group);
-    auto* timingNote = new QLabel(tr("Speech keeps its pitch. Long or overlapping speech is flagged with a timing marker; later phrases "
-                                     "move forward to keep every word audible."),
+    auto* timingNote = new QLabel(tr("Long or overlapping lines get a timing marker; later lines move to keep every word audible."),
                                   &dlg);
     timingNote->setWordWrap(true);
     form->addRow(QString(), timingNote);
@@ -170,9 +169,8 @@ void MainWindow::generateVoice()
     rvcBox->setChecked(false);
     tabs->addTab(rvcBox, tr("Voice Conversion"));
     auto* rvcForm = new QFormLayout(rvcBox);
-    auto* rvcIntro = new QLabel(tr("Changes the generated speech into another voice, on this computer. Import a voice model: a .pth file, and its "
-                                   ".index file if it came with one. An NVIDIA card is used when there is one, the CPU otherwise; "
-                                   "nothing else needs installing."),
+    auto* rvcIntro = new QLabel(tr("Changes speech into another voice, on this computer. Import a voice model (.pth, plus its .index if "
+                                   "it has one)."),
                                 rvcBox);
     rvcIntro->setWordWrap(true);
     rvcForm->addRow(rvcIntro);
@@ -438,11 +436,9 @@ bool MainWindow::generateDialogue(const QString& lines, double startSeconds, QWi
     dlg.setObjectName(QStringLiteral("generateDialogueDialog"));
     dlg.resize(720, 640);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* intro = new QLabel(tr("One line per speech, \"Name: what they say\". Each character gets a voice, a speed and a pitch, and "
-                                "their own audio track named after them, ready for lip sync. A line without a name continues the "
-                                "one above; lines starting with # are notes. (pause 2) on a line of its own leaves two seconds; "
-                                "[radio], [phone], [megaphone], [echo], [hall], [dream] or [backwards] before a speech gives it "
-                                "that sound."),
+    auto* intro = new QLabel(tr("One line per speech: \"Name: what they say\". Each character gets their own voice and audio track. "
+                                "# starts a note; (pause 2) waits two seconds; [radio], [phone], [megaphone], [echo], [hall], "
+                                "[dream] or [backwards] before a line changes its sound."),
                              &dlg);
     intro->setWordWrap(true);
     layout->addWidget(intro);

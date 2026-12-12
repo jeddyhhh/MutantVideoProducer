@@ -41,10 +41,8 @@ ScopesWidget::ScopesWidget(QWidget* parent) : QWidget(parent)
     bar->addWidget(new QLabel(tr("Scope")));
     m_kind = new QComboBox;
     m_kind->addItems(scopes::names());
-    m_kind->setToolTip(tr("Waveform: brightness of each column of the picture (0-100%)\n"
-                          "RGB Parade: red, green and blue the same way, side by side\n"
-                          "Vectorscope: colour (angle = hue, distance = saturation), with the 75% bar targets and the skin tone line\n"
-                          "Histogram: how many pixels at each level"));
+    m_kind->setToolTip(tr("Waveform: brightness per column\nRGB Parade: red, green and blue side by side\nVectorscope: hue and "
+                          "saturation, with skin tone line\nHistogram: pixels per level"));
     m_kind->setCurrentIndex(std::clamp(QSettings().value(QStringLiteral("scopes/kind"), 0).toInt(), 0, m_kind->count() - 1));
     bar->addWidget(m_kind, 1);
     layout->addLayout(bar);

@@ -11,12 +11,12 @@
 
 namespace retro3d {
 
-constexpr int kMaxObjects = 512;    // objects in one 3D layer
-constexpr int kMaxTriangles = 8192; // triangles drawn per frame (the rest are left out; reflections, weather and the sky aside)
+constexpr int kMaxObjects = 1024;   // objects in one 3D layer
+constexpr int kMaxTriangles = 65536; // triangles drawn per frame (the rest are left out; reflections, weather and the sky aside)
 constexpr int kMaxLines = 480;      // the most lines of resolution (over the full picture's height)
 constexpr int kMaxSegments = 16;    // round shapes: sides at most
 constexpr int kMaxPlaneSegments = 32; // planes: squares across at most (finer floors catch lamps' light: it's worked out at corners)
-constexpr int kMaxLights = 8;       // lamps (point and spot lights) in a layer, besides the far light
+constexpr int kMaxLights = 8;       // lamps (point and spot lights) lighting a frame, besides the far light: the nearest the camera
 constexpr int kMaxWeather = 1024;   // rain drops, flakes and the like at amount 1
 constexpr int kTexturePs1 = 256, kTextureN64 = 64; // the largest texture side (a PS1 texture page; the N64's 4 KB TMEM)
 

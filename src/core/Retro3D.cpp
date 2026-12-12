@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonDocument>
 #include <QJsonArray>
 #include <QOpenGLContext>
 #include <QOpenGLExtraFunctions>
@@ -14,6 +15,7 @@
 #include <QVector3D>
 #include <QVector4D>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <mutex>
@@ -42,8 +44,8 @@ std::shared_ptr<const model3d::Model> modelOf(const QJsonObject& o, QString* err
 {
     return model3d::load(o.value(QLatin1String("model")).toString(), error);
 }
-// A model's triangles at the layer's time (or its own "anim_time"), in its animation (an index or a name; the first).
-Mesh modelMesh(const QJsonObject& o, const model3d::Model& model, double layerTime)
+// A model's animation (an index or a name; the first) and the moment in it: the layer's time (or its own "anim_time").
+std::pair<int, double> animOf(const QJsonObject& o, const model3d::Model& model, double layerTime)
 {
     const QJsonValue which = o.value(QLatin1String("animation"));
     int anim = which.isString() ? int(model.animations.indexOf(which.toString())) : which.toInt(0);
@@ -56,8 +58,32 @@ Mesh modelMesh(const QJsonObject& o, const model3d::Model& model, double layerTi
         t = 0;
     if (length > 0 && o.value(QLatin1String("anim_loop")).toBool(true))
         t = std::fmod(std::fmod(t, length) + length, length);
+    return {anim, t};
+}
+double num(const QJsonObject& o, const char* key, double fallback);
+// A model's pose: its parts turned on top of the animation, {"arm-left": {"rx", "ry", "rz"}} in degrees about the part's
+// own axes (turned y, then x, then z, as objects are), each part taking what hangs from it along.
+model3d::Bend bendOf(const QJsonObject& o, const model3d::Model& model)
+{
+    model3d::Bend bend;
+    const QJsonObject pose = o.value(QLatin1String("pose")).toObject();
+    for (auto it = pose.begin(); it != pose.end(); ++it)
+        if (const int i = int(model.nodes.indexOf(it.key())); i >= 0 && !it.key().isEmpty()) {
+            const QJsonObject a = it.value().toObject();
+            bend.push_back({i, QQuaternion::fromAxisAndAngle(0, 1, 0, float(num(a, "ry", 0))) * QQuaternion::fromAxisAndAngle(1, 0, 0, float(num(a, "rx", 0)))
+                                   * QQuaternion::fromAxisAndAngle(0, 0, 1, float(num(a, "rz", 0)))});
+        }
+    return bend;
+}
+// A model's triangles at that moment.
+Mesh modelMesh(const QJsonObject& o, const model3d::Model& model, double layerTime)
+{
+    const auto [anim, t] = animOf(o, model, layerTime);
     Mesh m;
-    for (const model3d::Triangle& tr : model.pose(anim, t, o.value(QLatin1String("fit")).toBool(true))) {
+    const bool mouth = o.value(QLatin1String("mouth")).toBool(true);
+    for (const model3d::Triangle& tr : model.pose(anim, t, o.value(QLatin1String("fit")).toBool(true), bendOf(o, model))) {
+        if (tr.mouth && !mouth)
+            continue;
         auto v = [](const model3d::Corner& c) { return Vtx{c.p, c.n, c.u, c.v, c.color}; };
         m.push_back({v(tr.c[0]), v(tr.c[1]), v(tr.c[2]), tr.texture, tr.twoSided});
     }
@@ -73,6 +99,45 @@ QColor col(const QJsonObject& o, const char* key, const char* fallback)
 {
     const QColor c(o.value(QLatin1String(key)).toString(QLatin1String(fallback)));
     return c.isValid() ? c : QColor(QLatin1String(fallback));
+}
+// A model's own texture with areas painted over ("recolor": [{"area": [left, top, right, bottom] as fractions of the
+// texture, "color"}]): its shading kept (the area's darker texels stay darker), the colour new. Kept, so the same
+// recolouring is the same picture (the GPU keeps one copy).
+QImage recolored(const QImage& own, const QJsonArray& recolor)
+{
+    if (recolor.isEmpty() || own.isNull())
+        return own;
+    static std::mutex mutex;
+    static QHash<QString, QImage> done;
+    const QString key = QString::number(own.cacheKey()) + QJsonDocument(recolor).toJson(QJsonDocument::Compact);
+    std::lock_guard lock(mutex);
+    if (const auto it = done.constFind(key); it != done.constEnd())
+        return *it;
+    QImage out = own.convertToFormat(QImage::Format_ARGB32);
+    for (const QJsonValue& v : recolor) {
+        const QJsonArray area = v.toObject().value(QLatin1String("area")).toArray();
+        const QColor c(v.toObject().value(QLatin1String("color")).toString());
+        if (area.size() != 4 || !c.isValid())
+            continue;
+        const int x0 = std::clamp(int(std::floor(area[0].toDouble() * out.width())), 0, out.width()),
+                  y0 = std::clamp(int(std::floor(area[1].toDouble() * out.height())), 0, out.height()),
+                  x1 = std::clamp(int(std::ceil(area[2].toDouble() * out.width())), x0, out.width()),
+                  y1 = std::clamp(int(std::ceil(area[3].toDouble() * out.height())), y0, out.height());
+        int brightest = 1;
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x)
+                brightest = std::max(brightest, qGray(out.pixel(x, y)));
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x) {
+                const QRgb p = out.pixel(x, y);
+                const double k = 0.7 + 0.3 * qGray(p) / brightest;
+                out.setPixel(x, y, qRgba(int(c.red() * k), int(c.green() * k), int(c.blue() * k), qAlpha(p)));
+            }
+    }
+    if (done.size() > 64)
+        done.clear();
+    done.insert(key, out);
+    return out;
 }
 int segmentsOf(const QJsonObject& o, int fallback) { return std::clamp(o.value(QLatin1String("segments")).toInt(fallback), 3, kMaxSegments); }
 
@@ -218,6 +283,7 @@ struct Frame {
     QColor fogColor;
     std::vector<QImage> textures; // (Format_ARGB32)
     std::vector<Draw> draws;
+    float focus = 0, focusRange = 0, focusBlur = 0; // (depth of field: sharp at focus, ± range/2; blur pixels at most)
 };
 bool solidOf(const Draw& d) { return d.rank == MirrorFloor || (d.alpha >= 1 && d.rank != Shadow && d.rank != Sky); } // (what hides what's behind it)
 float biasOf(const Draw& d) { return d.rank == Shadow ? 1.002f : 1.0f; }  // (a shadow lies just on the floor)
@@ -401,7 +467,7 @@ QString check(const QJsonObject& layer)
             return QStringLiteral("3D weather: %1.").arg(weathers().join(QStringLiteral(", ")));
     }
     const QJsonObject full = withBiome(layer);
-    int count = full.value(QLatin1String("ground_plane")).toBool(false) ? kGroundTriangles : 0, lamps = 0;
+    int count = full.value(QLatin1String("ground_plane")).toBool(false) ? kGroundTriangles : 0;
     QHash<QString, QString> parentOf;
     for (const QJsonValue& v : objects.toArray()) {
         const QJsonObject o = v.toObject();
@@ -421,10 +487,19 @@ QString check(const QJsonObject& layer)
                     .arg(m->triangles)
                     .arg(kMaxTriangles);
         }
+        if (const QJsonValue r = o.value(QLatin1String("recolor")); !r.isUndefined()) {
+            bool ok = r.isArray() && r.toArray().size() <= 64;
+            for (const QJsonValue& v : r.toArray()) {
+                const QJsonArray area = v.toObject().value(QLatin1String("area")).toArray();
+                ok = ok && area.size() == 4 && QColor(v.toObject().value(QLatin1String("color")).toString()).isValid();
+                for (const QJsonValue& n : area)
+                    ok = ok && n.isDouble() && n.toDouble() >= 0 && n.toDouble() <= 1;
+            }
+            if (!ok)
+                return QStringLiteral("3D \"recolor\": up to 64 [{\"area\": [left, top, right, bottom] (0-1 of the texture), \"color\"}].");
+        }
         if (const QJsonValue sh = o.value(QLatin1String("shadow")); sh.isString() && sh.toString() != QLatin1String("cast") && sh.toString() != QLatin1String("blob"))
             return QStringLiteral("3D shadows: true (round, under it), \"blob\" (the same) or \"cast\" (its shape, along the light).");
-        if (o.value(QLatin1String("shape")).toString() == QLatin1String("light") && ++lamps > kMaxLights)
-            return QStringLiteral("3D layers: up to %1 lights.").arg(kMaxLights);
         count += triangles(o);
         const QString id = o.value(QLatin1String("id")).toString();
         if (!id.isEmpty() && parentOf.contains(id))
@@ -432,9 +507,37 @@ QString check(const QJsonObject& layer)
         if (!id.isEmpty())
             parentOf.insert(id, o.value(QLatin1String("parent")).toString());
     }
+    QHash<QString, QJsonObject> byId;
+    for (const QJsonValue& v : objects.toArray())
+        if (const QString id = v.toObject().value(QLatin1String("id")).toString(); !id.isEmpty())
+            byId.insert(id, v.toObject());
     for (const QJsonValue& v : objects.toArray()) {
         if (const QString t = v.toObject().value(QLatin1String("target")).toString(); !t.isEmpty() && !parentOf.contains(t))
             return QStringLiteral("3D light target \"%1\" isn't an object id in this layer.").arg(t);
+        if (const QJsonValue bone = v.toObject().value(QLatin1String("bone")); !bone.isUndefined() && !bone.toString().isEmpty()) {
+            const QJsonObject parent = byId.value(v.toObject().value(QLatin1String("parent")).toString());
+            if (!bone.isString() || !isModel(parent))
+                return QStringLiteral("3D \"bone\": the name of a part of the model that is the object's parent.");
+            if (const auto m = modelOf(parent); m && !m->nodes.contains(bone.toString())) {
+                QStringList parts = m->nodes;
+                parts.removeAll(QString());
+                return QStringLiteral("%1 has no part \"%2\" (its parts: %3).")
+                    .arg(QFileInfo(parent.value(QLatin1String("model")).toString()).fileName(), bone.toString(), parts.join(QStringLiteral(", ")));
+            }
+        }
+        if (const QJsonValue pose = v.toObject().value(QLatin1String("pose")); !pose.isUndefined()) {
+            if (!pose.isObject() || !isModel(v.toObject()))
+                return QStringLiteral("3D \"pose\": on a model, {part: {rx, ry, rz}} with its parts' names.");
+            const QJsonObject turns = pose.toObject();
+            if (const auto m = modelOf(v.toObject()))
+                for (auto it = turns.begin(); it != turns.end(); ++it)
+                    if (!m->nodes.contains(it.key()) || it.key().isEmpty() || !it.value().isObject()) {
+                        QStringList parts = m->nodes;
+                        parts.removeAll(QString());
+                        return QStringLiteral("3D pose: %1 has no part \"%2\" (its parts: %3), or its turn isn't {rx, ry, rz}.")
+                            .arg(QFileInfo(v.toObject().value(QLatin1String("model")).toString()).fileName(), it.key(), parts.join(QStringLiteral(", ")));
+                    }
+        }
         QString p = v.toObject().value(QLatin1String("parent")).toString();
         for (int depth = 0; !p.isEmpty(); ++depth, p = parentOf.value(p)) {
             if (!parentOf.contains(p))
@@ -443,12 +546,17 @@ QString check(const QJsonObject& layer)
                 return QStringLiteral("3D parents: 16 deep at most, and never round in a circle.");
         }
     }
+    if (const QString id = layer.value(QLatin1String("focus")).toObject().value(QLatin1String("target")).toString(); !id.isEmpty() && !parentOf.contains(id))
+        return QStringLiteral("3D focus target \"%1\" isn't an object id in this layer.").arg(id);
     const QJsonObject cam = layer.value(QLatin1String("camera")).toObject();
     for (const char* key : {"target", "follow"}) {
         const QString id = cam.value(QLatin1String(key)).toString();
         if (!id.isEmpty() && !parentOf.contains(id))
             return QStringLiteral("The 3D camera's %1 \"%2\" isn't an object id in this layer.").arg(QLatin1String(key), id);
     }
+    if (const QJsonValue fr = cam.value(QLatin1String("frame")); !fr.isUndefined() && !fr.isObject() // (keyed: as keyed)
+        && !(fr.isDouble() ? fr.toDouble() > 0 : QStringList{QStringLiteral("close"), QStringLiteral("medium"), QStringLiteral("wide")}.contains(fr.toString())))
+        return QStringLiteral("The 3D camera's frame: close, medium, wide or how many units high (with a target to frame).");
     if (count > kMaxTriangles)
         return QStringLiteral("3D layers: up to %1 triangles (these objects make %2; use fewer segments).").arg(kMaxTriangles).arg(count);
     return {};
@@ -466,6 +574,7 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
     f.dither = L.value(QLatin1String("dither")).toBool(true);
     const QJsonArray objects = L.value(QLatin1String("objects")).toArray();
     const int count = std::min<int>(objects.size(), kMaxObjects);
+    const double layerTime = num(L, "time", 0); // (models' animations play by it, and the weather)
 
     // Where each object is: its parent's place, moved and turned (a parent's size doesn't stretch its children).
     QHash<QString, int> index;
@@ -487,6 +596,20 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
             place(p, depth + 1);
             f = frames[size_t(p)];
             visible = visible && shown[size_t(p)];
+            // On a part of a model ("bone"): placed against the model as made, it moves as that part moves.
+            const QJsonObject po = objects[p].toObject();
+            if (const QString bone = o.value(QLatin1String("bone")).toString(); !bone.isEmpty() && isModel(po))
+                if (const auto m = modelOf(po)) {
+                    const float s = float(num(po, "scale", 1)), sx = s * float(num(po, "sx", 1)), sy = s * float(num(po, "sy", 1)),
+                                sz = s * float(num(po, "sz", 1));
+                    if (std::abs(sx) > 1e-6f && std::abs(sy) > 1e-6f && std::abs(sz) > 1e-6f) {
+                        QMatrix4x4 g; // (the model's own size and joint, as it's drawn)
+                        g.scale(sx, sy, sz);
+                        g.translate(-float(num(po, "pivot_x", 0)), -float(num(po, "pivot_y", 0)), -float(num(po, "pivot_z", 0)));
+                        const auto [anim, t] = animOf(po, *m, layerTime);
+                        f = f * g * m->nodeMotion(anim, t, po.value(QLatin1String("fit")).toBool(true), bone, bendOf(po, *m)) * g.inverted();
+                    }
+                }
         }
         f.translate(float(num(o, "x", 0)), float(num(o, "y", 0)), float(num(o, "z", 0)));
         f.rotate(float(num(o, "ry", 0)), 0, 1, 0);
@@ -508,14 +631,42 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
         eye += worldOf(id);
     if (const QString id = cam.value(QLatin1String("target")).toString(); !id.isEmpty())
         look += worldOf(id);
+    const float fov = float(std::clamp(num(cam, "fov", 60), 10.0, 150.0));
+    // "frame": the target shown close (head and shoulders), medium (from the waist), wide (all of it, room round it) or
+    // a number of units high: the camera keeps its direction from the target, at the distance that frames it.
+    if (const int k = index.value(cam.value(QLatin1String("target")).toString(), -1); k >= 0 && cam.contains(QLatin1String("frame"))) {
+        const QJsonObject t = objects[k].toObject();
+        const QJsonValue fr = cam.value(QLatin1String("frame"));
+        const float s = float(num(t, "scale", 1)), h = std::max(0.01f, std::abs(s * float(num(t, "sy", 1))));
+        const QVector3D middle = frames[size_t(k)].map(QVector3D(-s * float(num(t, "sx", 1) * num(t, "pivot_x", 0)), -h * float(num(t, "pivot_y", 0)),
+                                                                 -s * float(num(t, "sz", 1) * num(t, "pivot_z", 0))));
+        const QString kind = fr.toString();
+        const float shown = fr.isDouble() ? float(std::max(0.01, fr.toDouble())) : kind == QLatin1String("close") ? 0.45f * h : kind == QLatin1String("medium") ? 0.9f * h : 1.8f * h;
+        const float up = kind == QLatin1String("close") ? 0.28f * h : kind == QLatin1String("medium") ? 0.12f * h : 0;
+        look += middle - frames[size_t(k)].map(QVector3D()) + QVector3D(0, up, 0);
+        const QVector3D away = (eye - look).lengthSquared() > 1e-8f ? (eye - look).normalized() : QVector3D(0, 0, 1);
+        eye = look + away * (shown / 2 / std::tan(fov * kPi / 360));
+    }
     if ((look - eye).lengthSquared() < 1e-8f)
         look = eye + QVector3D(0, 0, -1);
     QMatrix4x4 view, proj;
     view.lookAt(eye, look, std::abs(QVector3D::dotProduct((look - eye).normalized(), {0, 1, 0})) > 0.999f ? QVector3D(0, 0, -1) : QVector3D(0, 1, 0));
-    const float fov = float(std::clamp(num(cam, "fov", 60), 10.0, 150.0));
+    if (const float roll = float(num(cam, "roll", 0)); roll != 0) { // (the camera tipped sideways: the picture turns the other way)
+        QMatrix4x4 r;
+        r.rotate(roll, 0, 0, 1);
+        view = r * view;
+    }
     proj.perspective(fov, float(W) / H, 0.05f, 1000.0f);
     const QMatrix4x4 viewProj = proj * view;
     const float focal = H * 0.5f / std::tan(fov * kPi / 360); // (pixels a thing 1 across, 1 away, takes)
+
+    // Depth of field: sharp at a distance (or on an object), blurring further from it.
+    const QJsonObject focusO = L.value(QLatin1String("focus")).toObject();
+    f.focusBlur = float(std::clamp(num(focusO, "blur", 0), 0.0, 8.0));
+    f.focusRange = float(std::max(0.0, num(focusO, "range", 1)));
+    f.focus = float(std::max(0.05, num(focusO, "distance", 5)));
+    if (const QString id = focusO.value(QLatin1String("target")).toString(); !id.isEmpty() && index.contains(id))
+        f.focus = std::max(0.05f, -view.map(worldOf(id)).z());
 
     // One light from far away, the light everywhere (lightning in a storm brightens it), and the lamps.
     const QJsonObject light = L.value(QLatin1String("light")).toObject();
@@ -533,7 +684,6 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
     const float ground = float(num(L, "ground", 0));
     const float shadowAlpha = float(std::clamp(num(L, "shadow_opacity", 0.5), 0.0, 1.0));
     const float corrupt = float(std::clamp(num(L, "corrupt_models", 0), 0.0, 1.0)); // (models torn, the badly decimated look)
-    const double layerTime = num(L, "time", 0); // (models' animations play by it, and the weather)
     const QJsonObject weatherO = weatherOf(L);
     const Weather* weather = nullptr;
     for (const Weather& w : kWeather)
@@ -551,7 +701,7 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
         bool spot;
     };
     std::vector<Lamp> lamps;
-    for (int k = 0; k < count && int(lamps.size()) < kMaxLights; ++k) {
+    for (int k = 0; k < count; ++k) {
         const QJsonObject o = objects[k].toObject();
         if (o.value(QLatin1String("shape")).toString() != QLatin1String("light") || !shown[size_t(k)])
             continue;
@@ -568,6 +718,10 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
         l.cosOuter = float(std::cos(angle * kPi / 180));
         l.cosInner = std::max(l.cosOuter + 1e-4f, float(std::cos(angle * (1 - soft) * kPi / 180)));
         lamps.push_back(l);
+    }
+    if (int(lamps.size()) > kMaxLights) { // (more than the console could: the nearest the camera light the picture)
+        std::stable_sort(lamps.begin(), lamps.end(), [&](const Lamp& a, const Lamp& b) { return (a.at - eye).lengthSquared() < (b.at - eye).lengthSquared(); });
+        lamps.resize(kMaxLights);
     }
     auto lightAt = [&](const QVector3D& w, const QVector3D& n) {
         QVector3D sum = QVector3D(ambient, ambient, ambient) + sun * (std::max(0.0f, QVector3D::dotProduct(n, toLight)) * (1 - ambient));
@@ -803,8 +957,11 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
             lk.texture = int(textures.size()) - 1;
         } else if (loaded) { // (a model's own textures, unless the object gives it one)
             lk.modelBase = int(textures.size());
-            for (const QImage& own : loaded->textures)
-                textures.push_back(own.width() > cap || own.height() > cap ? own.scaled(cap, cap, Qt::KeepAspectRatio, Qt::FastTransformation) : own);
+            const QJsonArray recolor = o.value(QLatin1String("recolor")).toArray();
+            for (const QImage& own : loaded->textures) {
+                const QImage mine = recolored(own, recolor);
+                textures.push_back(mine.width() > cap || mine.height() > cap ? mine.scaled(cap, cap, Qt::KeepAspectRatio, Qt::FastTransformation) : mine);
+            }
         }
         lk.color = col(o, "color", lk.texture >= 0 || loaded ? "#ffffff" : "#c0c0c0");
         lk.unlit = o.value(QLatin1String("unlit")).toBool(sprite);
@@ -1399,23 +1556,130 @@ Gpu* gpuHere()
 }
 } // namespace
 
+// Depth of field after drawing: how far each pixel is (the nearest solid thing on it; the sky and empty pixels far),
+// and the picture mixed from copies blurred 1, 2, 4 and 8 pixels by how far each pixel is from the focus. Sharp pixels
+// are left out of the blurred copies, so what's in focus doesn't bleed into the blur round it.
+static void applyFocus(QImage& img, const Frame& f)
+{
+    if (f.focusBlur <= 0 || img.isNull())
+        return;
+    img = img.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    const int W = img.width(), H = img.height();
+    const size_t N = size_t(W) * H;
+    std::vector<float> iwAt(N, 0.0f); // (1 / distance; 0: far)
+    for (const Draw& d : f.draws) {
+        if (d.rank == Sky || d.rank == Shadow || d.alpha < 1)
+            continue;
+        const SV &a = d.a, &b = d.b, &c = d.c;
+        const float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if (area == 0)
+            continue;
+        const int x0 = std::max(0, int(std::floor(std::min({a.x, b.x, c.x})))), x1 = std::min(W - 1, int(std::ceil(std::max({a.x, b.x, c.x}))));
+        const int y0 = std::max(0, int(std::floor(std::min({a.y, b.y, c.y})))), y1 = std::min(H - 1, int(std::ceil(std::max({a.y, b.y, c.y}))));
+        for (int y = y0; y <= y1; ++y)
+            for (int x = x0; x <= x1; ++x) {
+                const float px = x + 0.5f, py = y + 0.5f;
+                const float w0 = ((c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x)) / area;
+                const float w1 = ((a.x - c.x) * (py - c.y) - (a.y - c.y) * (px - c.x)) / area;
+                const float w2 = 1 - w0 - w1;
+                if (w0 < 0 || w1 < 0 || w2 < 0)
+                    continue;
+                float& z = iwAt[size_t(y) * W + x];
+                z = std::max(z, w0 * a.iw + w1 * b.iw + w2 * c.iw);
+            }
+    }
+    std::vector<float> blurAt(N);
+    for (size_t i = 0; i < N; ++i) {
+        const float dist = iwAt[i] > 0 ? 1 / iwAt[i] : 1e6f;
+        blurAt[i] = f.focusBlur * std::clamp((std::abs(dist - f.focus) - f.focusRange / 2) / std::max(f.focus, 0.5f), 0.0f, 1.0f);
+    }
+    // The channels (premultiplied) of the pixels that blur, and which they are; box-blurred along rows, then columns.
+    std::vector<std::array<float, 5>> src(N);
+    for (int y = 0; y < H; ++y) {
+        const QRgb* line = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+        for (int x = 0; x < W; ++x) {
+            const size_t i = size_t(y) * W + x;
+            const float w = blurAt[i] >= 0.5f ? 1.0f : 0.0f;
+            src[i] = {qRed(line[x]) * w, qGreen(line[x]) * w, qBlue(line[x]) * w, qAlpha(line[x]) * w, w};
+        }
+    }
+    auto boxBlur = [&](int r) {
+        std::vector<std::array<float, 5>> tmp(N), out(N);
+        auto pass = [&](const std::vector<std::array<float, 5>>& from, std::vector<std::array<float, 5>>& to, bool across) {
+            const int n = across ? W : H, lines = across ? H : W;
+            for (int l = 0; l < lines; ++l) {
+                auto at = [&](int i) { i = std::clamp(i, 0, n - 1); return across ? size_t(l) * W + i : size_t(i) * W + l; };
+                std::array<float, 5> sum{};
+                for (int i = -r; i <= r; ++i)
+                    for (int c = 0; c < 5; ++c)
+                        sum[size_t(c)] += from[at(i)][size_t(c)];
+                for (int i = 0; i < n; ++i) {
+                    to[at(i)] = sum;
+                    for (int c = 0; c < 5; ++c)
+                        sum[size_t(c)] += from[at(i + r + 1)][size_t(c)] - from[at(i - r)][size_t(c)];
+                }
+            }
+        };
+        pass(src, tmp, true);
+        pass(tmp, out, false);
+        return out;
+    };
+    const int radii[] = {0, 1, 2, 4, 8};
+    std::vector<std::vector<std::array<float, 5>>> level(1);
+    for (int i = 1; i < 5 && radii[i - 1] < f.focusBlur; ++i)
+        level.push_back(boxBlur(radii[i]));
+    for (int y = 0; y < H; ++y) {
+        QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(y));
+        for (int x = 0; x < W; ++x) {
+            const size_t i = size_t(y) * W + x;
+            const float blur = blurAt[i];
+            if (blur < 0.5f)
+                continue;
+            const QRgb own = line[x];
+            auto colourOf = [&](int k, int c) { // (level k's channel c: the average of the blurring pixels near, or its own)
+                if (k == 0)
+                    return float(c == 0 ? qRed(own) : c == 1 ? qGreen(own) : c == 2 ? qBlue(own) : qAlpha(own));
+                const auto& v = level[size_t(k)][i];
+                return v[4] > 0 ? v[size_t(c)] / v[4] : float(c == 0 ? qRed(own) : c == 1 ? qGreen(own) : c == 2 ? qBlue(own) : qAlpha(own));
+            };
+            int k = 0;
+            while (k + 1 < int(level.size()) && radii[k + 1] <= blur)
+                ++k;
+            const float t = k + 1 < int(level.size()) ? (blur - radii[k]) / float(radii[k + 1] - radii[k]) : 0.0f;
+            int ch[4];
+            for (int c = 0; c < 4; ++c) {
+                const float lo = colourOf(k, c), hi = k + 1 < int(level.size()) ? colourOf(k + 1, c) : lo;
+                ch[c] = std::clamp(int(std::lround(lo + (hi - lo) * t)), 0, 255);
+            }
+            ch[0] = std::min(ch[0], ch[3]), ch[1] = std::min(ch[1], ch[3]), ch[2] = std::min(ch[2], ch[3]); // (premultiplied)
+            line[x] = qRgba(ch[0], ch[1], ch[2], ch[3]);
+        }
+    }
+}
+
 GpuScope::GpuScope() : previous(gpuAllowed) { gpuAllowed = !qEnvironmentVariableIsSet("MVP_CPU_3D"); }
 GpuScope::~GpuScope() { gpuAllowed = previous; }
 
 QImage render(const QJsonObject& L, QSize pixels, const std::function<QImage(const QJsonObject&)>& texture, Seen* seen)
 {
     const Frame f = prepare(L, pixels, texture, seen);
+    QImage out;
     if (!seen)
         if (Gpu* gpu = gpuHere())
             if (const GLuint tex = gpu->draw(f))
-                return gpu->read(f, tex);
-    return rasterCpu(f, seen);
+                out = gpu->read(f, tex);
+    if (out.isNull())
+        out = rasterCpu(f, seen);
+    applyFocus(out, f);
+    return out;
 }
 
 unsigned renderTexture(const QJsonObject& L, QSize pixels, const std::function<QImage(const QJsonObject&)>& texture)
 {
     Gpu* gpu = gpuHere();
-    return gpu ? gpu->draw(prepare(L, pixels, texture, nullptr)) : 0;
+    if (!gpu || num(L.value(QLatin1String("focus")).toObject(), "blur", 0) > 0) // (depth of field is drawn after, on the picture: render())
+        return 0;
+    return gpu->draw(prepare(L, pixels, texture, nullptr));
 }
 
 void drawOver(QImage& onto, const QJsonObject& layer, int lines, const std::vector<QImage>& pictures)

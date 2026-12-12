@@ -11,7 +11,8 @@ layer and setting). It opens in the one you used last.
 
 ## Director
 
-Write the scene like a screenplay, one beat a line, and watch it on the stage:
+Turn it on in **Options > Preferences > Director Mode in the Animation Editor** (off by default); the composer then
+has **Director** and **Expert** buttons. Write the scene like a screenplay, one beat a line, and watch it on the stage:
 
 ```
 SET: Mission control
@@ -209,6 +210,8 @@ A `scene3d` layer draws a small 3D world in its box, the way the first 3D consol
 triangles, small textures, 15-bit colour. It is limited on purpose. Choose **scene3d** in the layer picker for a
 turning box on a checked floor, then pick it and press **Edit 3D...** (or change it in Layer data).
 
+![The 3D editor: the objects, the view with its tools, the Scene tab's lens and framing buttons, and the limits line](screenshots/edit-3d.png)
+
 **The 3D editor** (**Edit 3D...** under the layer list, with a 3D layer picked) shows the world from a view of its
 own, with the objects listed on the left and the picked one's settings on the right:
 
@@ -226,13 +229,29 @@ own, with the objects listed on the left and the picked one's settings on the ri
   **Grid** shows a line every unit on the ground (red along x, blue along z). **Look through the scene's camera**
   shows what the animation will show; **Use this view for the scene's camera** puts the camera where the view is
   (from the object it follows or watches, if it does).
+- Shots, on the Scene tab: **Lens** is the scene camera's lens in mm, as on a 35 mm camera (18-24 wide, 35-50
+  normal, 85-135 for faces and over-the-shoulder shots); it sets `fov`. **Frame the picked: Close, Medium, Wide**
+  puts the camera in front of the picked object (a little to its right), head and shoulders, from the waist or all of
+  it, by the lens. **Over the shoulder of** (someone) **Left** / **Right** puts it behind them looking at the picked
+  one, their shoulder at that edge of the picture; long lenses (85 mm and up) work best, with the two about a unit
+  apart. Each sets the camera at this time (a key if it has keys).
+- **Reference...** fades a picture or a video over the view, to line a shot up with one you're copying (a video
+  follows the time bar); the slider beside it sets how much shows, ✕ takes it away. Nothing of it is kept.
+- The line under the view shows how much of the limits the scene uses: objects, triangles drawn and its size,
+  yellow, orange then red as it nears each.
 - The time bar (and **Play**) shows the animation at any moment. A setting with keys is marked ◆: changing it, by
   dragging or in its field, sets the key at that moment; a setting without keys just changes, unless **Record
   keyframes** is on: then it gets keys, what it was at 0 s and the change at this moment. **◆ Key** keys the picked
   object's place, turns and sizes at this moment, **✕ Key** removes its keys there, and **◀◆** / **◆▶** go to its
-  key before or after (with nothing picked, any object's).
+  key before or after (with nothing picked, any object's). The curve box beside them is the curve the keys set there
+  get, from that key to the next: **spline** goes through a run of keys without stopping at each (a smooth camera
+  move), **smooth** and **ease in and out** slow into every key.
+- **Bone** (on a child of a model): the model's part it hangs on, so it moves with that part in the animation.
+- **Pose** (on a model): pick one of its parts and turn it about X, Y and Z on top of the animation; with Record
+  keyframes on, each turn is keyed at the time, so a part can be animated by hand.
 - The **Scene** box has the console, the lines, the sky colour, the light all round, and the fog's colour and
-  distances.
+  distances; **Camera roll** tips the scene's camera; **Focus on**, **Focus distance**, **Sharp depth** and **Blur**
+  are the depth of field (seen when looking through the scene's camera).
 - **Add** a shape (where the view is looking), **Duplicate**, **Delete** (it and everything hung from it), **Undo**
   (Ctrl+Z). A new parent keeps the object where it is. The editor won't go past the limits below.
 - **Apply** keeps the changes; Cancel drops them. Everything in it can be keyframed like any layer
@@ -261,6 +280,15 @@ its own effects like any other.
 - **camera**: where it is (`x`, `y`, `z`; y is up), the point it looks at (`look_x`, `look_y`, `look_z`) and `fov`,
   the height of its view in degrees (10 to 150). `target`: an object's id to watch (the look point is then that far
   from it); `follow`: an object's id to go with (its `x`, `y`, `z` are then from that object: a chase camera).
+  `roll`: degrees the camera is tipped sideways (a tilted shot, a handheld sway when keyed).
+  `frame` (with a `target`): `close` (head and shoulders), `medium` (from the waist), `wide` (all of it, room round
+  it) or how many units high to show. The camera keeps its direction from the target (its `x`, `y`, `z` set only the
+  side it looks from) and stands back as far as its `fov` needs, so `{"x": -1, "y": 1, "z": 3, "target": "tommy",
+  "frame": "close", "fov": 40}` is a close-up of Tommy from the front left wherever he is. Keyable.
+- **focus**: depth of field, `{"distance": 5, "range": 1, "blur": 3, "target": "hero"}`. Things `distance` from the
+  camera (or as far as the object `target`) are sharp, and so is `range` round them; nearer and further things blur, up
+  to `blur` pixels of the layer's lines (0 to 8; 0 is off) by twice that distance. Drawn after the triangles, on the
+  small picture.
 - **style** can be keyed, `{"keyframes": [[0, "ps1"], [9, "n64"]]}`, to switch consoles part way.
 - **light**: the way the far light shines (`x`, `y`, `z`; the default comes from above, front left), its `color`, and
   `ambient`, the light everywhere (0 to 1). Lamps are objects (below).
@@ -287,7 +315,7 @@ its own effects like any other.
   has it as Corrupted models.
 - **fog**: fades to `color` from `near` to `far` (distances from the camera).
 - **dither**: true (the default) dithers the 15-bit colour as the consoles did; false bands it.
-- **objects**, drawn in order, up to 512:
+- **objects**, drawn in order, up to 1024:
   - `shape`: `cube`, `plane` (flat, facing up), `pyramid`, `sphere`, `cylinder` or `cone`, each 1 across, round its
     middle; `sprite`, a flat card that always faces the camera (`upright` true: it only turns about y, like a tree);
     or `empty`, which draws nothing: a joint or a handle to move other objects by. `segments` (3 to 16; cube 1 to 4,
@@ -295,6 +323,24 @@ its own effects like any other.
     light better. Or `model`: a 3D model from a file (below). Or `light`: a lamp (below).
   - `id`, and `parent`: the id of another object in the layer. A child moves and turns with its parent (its `x`, `y`,
     `z` and turns are from the parent's place), and hides with it; the parent's size doesn't stretch it. Up to 16 deep.
+  - `bone`: on a child of a `model`, the name of one of the model's parts (its glTF nodes: a skeleton's bones, or the
+    parts of a model made of pieces, like the animals' `body`). Place the child against the model as it stands made;
+    it then moves and turns as that part does in the animation: a hat on a head, a sword in a hand. The 3D editor lists
+    the parts under Bone.
+  - `pose` (on a `model`): parts turned on top of its animation, `{"arm-left": {"rz": 120}, "head": {"rx": -15}}`,
+    degrees about each part's own axes (`rx`, `ry`, `rz`, each keyable), so a model can do more than its own
+    animations: wave, clap, nod on the beat, dance. A part takes what hangs on it along (a raised arm lifts the hand),
+    and so do the children with a `bone` on it. With `animation` -1 the pose is all there is. Keyed with `"loop"`
+    (and `"ping_pong"`), a few keys of a gesture repeat for the whole scene instead of being keyed again and again.
+  - `recolor` (on a `model`): areas of its own texture painted another colour, its shading kept:
+    `[{"area": [left, top, right, bottom], "color": "#16120e"}]`, the area in fractions of the texture (0 to 1, top
+    left 0, 0). The characters' textures (models/3d/characters) are a grid of 16 colour cells across and 4 down; cell
+    column c, row r is `[c/16, r/4, (c+1)/16, (r+1)/4]`. Skin, then hair: male-a (3, 2) and (7, 3); male-d (5, 2)
+    and (1, 2); male-e (5, 2) and (3, 2); male-f (1, 2) and (7, 3). Paint skin white and give the skin colour as
+    `color`. Up to 64 areas.
+  - `mouth` (on a `model`, true unless set): false leaves out the mouth drawn on the face of the people that come
+    with MVP (models/3d/characters, all but the knight), for a mouth of your own that opens with the voice (lip sync);
+    in the editor, **Drawn mouth** on the Object tab. Other models keep theirs.
   - `x`, `y`, `z`; `rx`, `ry`, `rz` (degrees: turned about y, then x, then z); `scale` and `sx`, `sy`, `sz`.
   - `pivot_x`, `pivot_y`, `pivot_z`: the point of the shape it turns about, in its own size (-0.5 to 0.5; 0 is its
     middle). An arm with `pivot_y` 0.5 hangs from its top, so `rx` swings it from the shoulder.
@@ -317,7 +363,8 @@ its own effects like any other.
     on a PS1 (a texture page), 64 on an N64. See-through texels cut holes (leaves, fences).
 
 **Lamps.** An object with `"shape": "light"` lights the others and draws nothing (in the editor: a diamond, like an
-empty; parent it to carry it, a car's headlight, a torch in a hand). Up to 8 in a layer.
+empty; parent it to carry it, a car's headlight, a torch in a hand). Any number in a layer; the 8 nearest the camera
+light each frame (as the consoles could), so a room of lamps lights round wherever the camera is.
 
 - `kind`: `point` (the default) shines all round, fading to nothing at `range` (6); `spot` shines only within `angle`
   degrees of its aim (30), its edge as soft as `softness` (0 to 1, 0.3), aimed straight down unless turned (`rx`,
@@ -329,16 +376,28 @@ empty; parent it to carry it, a car's headlight, a torch in a hand). Up to 8 in 
 
 **3D models.** An object with `"shape": "model"` and `"model"`: the path of a Wavefront `.obj` or a glTF 2.0 `.gltf`
 or `.glb` file draws that model (in the editor: **Add** with `model` picked, or **Model...** for the picked object).
-MVP comes with 34 ready to use, by Kenney (CC0): 24 animals (`models/3d/animals`, each with walk, run, idle and other
-animations) and 10 cars (`models/3d/cars`), next to the program; **Model...** opens there.
+MVP comes with 54 ready to use, by Kenney (CC0): 24 animals (`models/3d/animals`, each with walk, run, idle and other
+animations), 10 cars (`models/3d/cars`) and 20 people (`models/3d/characters`, Kenney's Mini Characters: men, women, a
+knight, a robot, a zombie and others, each with 32 animations such as idle, walk, sprint, sit, drive, emote-yes and
+attack-kick-right, and a `head` part to hang hats and glasses on with `bone`), next to the program; **Model...** shows
+pictures of every model there (by folder, with a search box) and keeps the one picked as `models/3d/...`, so the
+project works wherever MVP is installed; **Other file...** opens any model file.
 
-**Environments.** The 3D editor's Scene tab has **Environment**: 19 ready-made sets to start from and animate in,
-the worlds from the showcase videos, standing still: Space station, Forest and Castle and Suburb (by day and at night),
-Graveyard, Pirate cove, Night street, Storm road, Desert, Ocean island, Snowy clearing, The void, Volcanic graveyard,
-Mushroom forest, Jungle temple and Sunset beach. One replaces the scene's objects, sky, light, fog, weather and camera
-(the layer keeps its place on the picture; Undo brings the old scene back). Their pieces are Kenney's kits (CC0),
-in `models/3d/kits` next to the program; a model path that isn't found as given is looked for there, beside the
-program (`models/3d/...`), so the presets work wherever MVP is installed. The presets are JSON files in
+![Environment pictures](screenshots/environments.png)
+
+**Environments.** The 3D editor's Scene tab has **Environment** (and **Pictures...** to pick from pictures of them): 61 ready-made sets to start from and animate in,
+the worlds from the showcase videos, standing still and without their people: Space station, Forest and Castle and
+Suburb (by day and at night), Graveyard, Pirate cove, Night street, Storm road, Desert, Ocean island, Snowy clearing,
+The void, Volcanic graveyard, Mushroom forest, Jungle temple, Sunset beach, Void orb, Neon street, Spectrum city,
+Tunnel, Night ocean, Volcano, Club queue, Club inside, Rooftop, The moon, Morning street, Highway, Gas station, Sea
+bridge, Campsite, Cave, Mine shaft, Throne room, DJ stage, Oil field, Disco, Pool villa, Lemonade stand, Lemon street,
+Star field, Bare forest, Living room, Country road, Shed, Campfire, Galaxy, Big city, Zoo, Traffic jam, Rock garden,
+Night club, Car park, Leisure centre, Sports field, High street, Crossing from above and Hatchback inside. One
+replaces the scene's objects, sky, light, fog, weather and camera (the layer keeps its place on the picture; Undo
+brings the old scene back). Their pieces are Kenney's kits (CC0), in `models/3d/kits` next to the program, and the
+models and textures made for the videos (cars, a quad bike, a lemonade stand's things, brick, glass, signs and
+more), in `models/3d/sets`; **Model...** opens there too. A model or texture path that isn't found as given is
+looked for beside the program (`models/3d/...`), so the presets work wherever MVP is installed. The presets are JSON files in
 `models/3d/environments` (`{"version":1,"name":...,"layer":{...}}`, the layer without its id and box).
 From an OBJ it takes the triangles (polygons are cut into fans), texture places, normals, vertex colours and its
 `.mtl` materials' colours (`Kd`) and textures (`map_Kd`). From glTF it takes every mesh in the scene with its node
@@ -352,8 +411,8 @@ colours, skins (bones) and animations.
 - `animation`: which of its animations plays, by number (0, the first, is the default) or name; -1 stands it still.
   It plays by the layer's time (`anim_speed` times it, 1) and loops (`anim_loop` false holds the end); `anim_time`
   keyed sets the moment yourself. The editor lists the animations by name.
-- Models count against the 8192 triangles like any shape, so they must be small, as the consoles' were (make them
-  simpler in a 3D program first: Blender's Decimate). A model over the limit, or a file that can't be read, is
+- Models count against the 65536 triangles like any shape (a big one: make it simpler in a 3D program first,
+  Blender's Decimate). A model over the limit, or a file that can't be read, is
   refused with the reason; a model file that is missing later isn't drawn.
 - Not read: glTF morph targets, sparse accessors, a second set of texture places, and lights and cameras in the file.
 
@@ -362,11 +421,14 @@ the body, and arms and legs on joints (`pivot_y` 0.5) with `rx` keyed back and f
 so they swing for ever. The example project [retro-3d](../data/examples/retro-3d.mvp) has a robot made that way
 walking round a gem among trees, PS1 style for 9 seconds and then N64.
 
+Lip sync in 3D: a mouth object's `sy` (or `y`, `rx`) bound to a voice, `{"audio": "tommy", "base": 0.01, "amount":
+0.1}`, opens with the sound (bind the voice track with `bind_audio` `source_track`, below), with no keys to make.
+
 The same renderer draws the [3D PiPs](pip-effects.md#3d) and the 3D transitions ([Transitions](transitions.md)).
 
-**Limits**: 512 objects and 8192 triangles in a layer (a scene over that is refused; the triangles each shape makes are
+**Limits**: 1024 objects and 65536 triangles in a layer (a scene over that is refused; the triangles each shape makes are
 its faces, so a 16-sided sphere is 224, a round shadow 12, a cast shadow its object's again and a biome's ground 1152;
-reflections, the sky and the weather aren't counted), 8 lamps, one mirror, 1024 drops of weather, 480 lines, 256 or
+reflections, the sky and the weather aren't counted), 8 lamps lighting a frame, one mirror, 1024 drops of weather, 480 lines, 256 or
 64 px textures, 15-bit colour. Light is worked out at corners, not each pixel, and shadows lie only on the ground height.
 
 ## Layout and brand workflow
@@ -413,7 +475,7 @@ Groups can contain `children`, or children can identify a flat `parent` group. T
 {"x":{"keyframes":[[0,0.1,"ease_in_out"],[3,0.8]],"loop":3,"ping_pong":true}}
 ```
 
-Time is event-local seconds. Each key is `[seconds,value,easing?]`; keys have strictly increasing, unique times. The first key's curve controls the segment to the next key; an animation-level `easing` is the fallback. Curves: `linear`, `hold`, `ease_in`, `ease_out`, `ease_in_out`, `smooth`, `bounce`, `elastic`, or cubic Bezier `[x1,y1,x2,y2]`. Bezier time controls must be 0–1; value controls can overshoot. `loop` is a forward duration, and `ping_pong` adds a reverse leg of that duration.
+Time is event-local seconds. Each key is `[seconds,value,easing?]`; keys have strictly increasing, unique times. The first key's curve controls the segment to the next key; an animation-level `easing` is the fallback. Curves: `linear`, `hold`, `ease_in`, `ease_out`, `ease_in_out`, `smooth`, `spline` (through the keys without stopping at each: a camera move over several keys; numbers only), `bounce`, `elastic`, or cubic Bezier `[x1,y1,x2,y2]`. Bezier time controls must be 0–1; value controls can overshoot. `loop` is a forward duration, and `ping_pong` adds a reverse leg of that duration.
 
 Colours are `#RRGGBB`, colour names, or `#AARRGGBB` with the alpha first (`#80000000` is half-transparent black; `#00000080` is fully clear). For see-through shapes, `opacity` is simpler. Numbers interpolate, colours interpolate RGBA, and text/fonts/booleans change on their key. Compatible arrays and objects interpolate recursively. Animate geometry, styling, camera settings, path progress, text, chart values, mask dimensions, effect settings and procedural parameters. Structural IDs, type, parent links, symbol identity and child structure are not keyframe properties.
 
@@ -474,7 +536,12 @@ Channels are `peak`, `left`, `right`, `beat`; numeric base and amount control re
 
 - `graphics_overlay {action:"capabilities"}` returns features and limits.
 - `presets`, `create`, `get`, `update` support both scene versions. Updates replace the full scene.
-- `validate` checks a supplied scene without changing the timeline.
+- `validate` checks a supplied scene without changing the timeline; `preview` (`scene`, `time`, `width`) draws it at
+  that time and returns the picture, adding nothing.
+- A scene that is refused draws nothing. `open_project` lists them (`refused_scenes`: event, track, start and why), and
+  `get_frame` names any playing at its time under the picture.
+- Keys out of order, or two at the same time, are put in order when a project opens or a scene is sent (the later of
+  two keys at one time is kept).
 - `keyframe` takes event ID, layer ID (or `$camera`/`$variables`), property path, event-local time, value and easing. It retains the original static value at time zero when adding a later first key.
 - `bind_audio` takes event ID, optional binding name (default `source`), media/source-event ID, source range and bins. Alternatively reuse `waveform_event_id`; existing waveforms may not contain detected beats.
 - Lip sync: `source_track` (a track index) binds every file-backed audio event on that track during the scene, each at its
@@ -485,6 +552,9 @@ Channels are `peak`, `left`, `right`, `beat`; numeric base and amount control re
   `name`) use the character library; `expression` (`layer_id`, `mood`, `time`) changes a character's face from `time`.
 - `move` adds a ready-made move or gesture (`move`, `layer_id`, `time`, `duration`, `amount`, `to`).
 - `sets` lists the set library; `add_set` (`event_id`, `set`: a name or file) puts one behind the scene.
+- 3D: `environments` lists the ready-made worlds; `add_environment` (`event_id`, `environment`, optional `layer_id` of a
+  `scene3d` layer to replace) puts one in, as a new full-frame layer at the bottom when there's no `layer_id`. `models`
+  (`search`) lists the models that come with the program, as `models/3d/...` paths for a `model` object.
 - `patch` (`event_id`, `operations`: `[{layer_id, property, value}]`, or `remove: true` instead of a value) changes
   properties without sending the whole scene: `property` is a dotted path (`shadow.blur`), and `layer_id` can be a layer,
   `$camera`, `$variables` or `$scene` (the scene's own keys, such as `motion_blur`). Locked layers are refused.

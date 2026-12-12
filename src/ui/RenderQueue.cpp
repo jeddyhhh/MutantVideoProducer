@@ -36,9 +36,8 @@ RenderQueue::RenderQueue(QWidget* parent)
     setWindowTitle(tr("Render Queue"));
     resize(760, 320);
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(new QLabel(tr("Renders run one after another in the background. Each is of its project as it was when "
-                                    "it was added, so you can go on editing. Add the open project with File > Render As > "
-                                    "Add to Render Queue.")));
+    layout->addWidget(new QLabel(tr("Renders run in the background, one after another. Add one with File > Render As > Add to Render "
+                                    "Queue.")));
     m_list = new QTreeWidget;
     m_list->setObjectName(QStringLiteral("renderQueueList"));
     m_list->setHeaderLabels({tr("Project"), tr("Template"), tr("File"), tr("Status")});

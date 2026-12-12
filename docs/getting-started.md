@@ -30,7 +30,7 @@ The Editor has four areas. Drag the dividers between them to resize them.
   - **Effects** is the device chain: the effects of the selected event, its track, or the whole output.
   - **Properties** shows the settings of a title, a transition or Pan/Crop.
 
-**View > Theme** changes the colours: sixteen themes, from the neutral Classic to the cyberpunk Neon
+**View > Theme** changes the colours: twenty-three themes, from the neutral Classic to the cyberpunk Neon
 Grid and Night City, retro screens and old desktops (see [Themes](options.md#themes)). It starts as Synthwave
 Sunset. The timecode in the timeline's top-left corner takes the theme's colour: click it for another font,
 right-click it for another colour.

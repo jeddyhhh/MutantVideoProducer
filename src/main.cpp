@@ -454,6 +454,12 @@ int main(int argc, char** argv)
                 button->click();
             else if (byText)
                 byText->trigger();
+            else // (or a tab by its words: "Scene")
+                for (QWidget* top : QApplication::topLevelWidgets())
+                    for (QTabWidget* tabs : top->findChildren<QTabWidget*>())
+                        for (int i = 0; i < tabs->count(); ++i)
+                            if (words(tabs->tabText(i)).compare(name, Qt::CaseInsensitive) == 0)
+                                tabs->setCurrentIndex(i);
         });
     if (!effectFile.isEmpty())
         QTimer::singleShot(1200, &window, [&window, path = effectFile.front(), offScreen = !screenshot.isEmpty()] {

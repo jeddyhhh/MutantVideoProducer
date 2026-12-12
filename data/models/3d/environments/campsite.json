@@ -1,0 +1,176 @@
+{
+ "version": 1,
+ "name": "Campsite",
+ "layer": {
+  "type": "scene3d",
+  "resolution": 240,
+  "style": "n64",
+  "biome": "night",
+  "camera": {
+   "x": 0,
+   "y": 1.6,
+   "z": 5,
+   "look_x": 0,
+   "look_y": 0.8,
+   "look_z": 0,
+   "fov": 54
+  },
+  "objects": [
+   {
+    "id": "fire",
+    "shape": "cone",
+    "segments": 6,
+    "y": 0.5,
+    "sx": 0.6,
+    "sz": 0.6,
+    "sy": 0.6,
+    "color": "#ffa030",
+    "unlit": true
+   },
+   {
+    "id": "fl",
+    "shape": "light",
+    "kind": "point",
+    "x": 0,
+    "y": 1,
+    "z": 0,
+    "color": "#ff8a30",
+    "intensity": 2,
+    "range": 9
+   },
+   {
+    "id": "van",
+    "shape": "model",
+    "model": "models/3d/cars/van.glb",
+    "fit": false,
+    "scale": 1.6,
+    "x": 4.173,
+    "z": -3.1,
+    "y": 0.49,
+    "ry": 120
+   },
+   {
+    "id": "c0",
+    "shape": "model",
+    "model": "models/3d/animals/fox.glb",
+    "scale": 0.9,
+    "x": 0.78,
+    "z": 1.84,
+    "ry": 202.9,
+    "y": 0.333,
+    "animation": "idle"
+   },
+   {
+    "id": "c1",
+    "shape": "model",
+    "model": "models/3d/animals/panda.glb",
+    "scale": 0.95,
+    "x": 1.84,
+    "z": -0.78,
+    "ry": 292.9,
+    "y": 0.475,
+    "animation": "idle"
+   },
+   {
+    "id": "c2",
+    "shape": "model",
+    "model": "models/3d/animals/penguin.glb",
+    "scale": 0.85,
+    "x": -0.78,
+    "z": -1.84,
+    "ry": 382.9,
+    "y": 0.31534999999999996,
+    "animation": "idle"
+   },
+   {
+    "id": "c3",
+    "shape": "model",
+    "model": "models/3d/animals/monkey.glb",
+    "scale": 0.9,
+    "x": -1.84,
+    "z": 0.78,
+    "ry": 472.9,
+    "y": 0.36540000000000006,
+    "animation": "idle"
+   },
+   {
+    "id": "t0",
+    "shape": "cylinder",
+    "segments": 5,
+    "x": -6,
+    "z": -6,
+    "y": 1.26,
+    "sx": 0.5833333333333334,
+    "sz": 0.5833333333333334,
+    "sy": 2.52,
+    "color": "#6a4a2a"
+   },
+   {
+    "id": "t0c",
+    "shape": "cone",
+    "segments": 6,
+    "x": -6,
+    "z": -6,
+    "y": 4.34,
+    "sx": 2.94,
+    "sz": 2.94,
+    "sy": 5.04,
+    "color": "#1f4a2a",
+    "flat": true
+   },
+   {
+    "id": "t1",
+    "shape": "cylinder",
+    "segments": 5,
+    "x": -3,
+    "z": -9,
+    "y": 1.44,
+    "sx": 0.6666666666666666,
+    "sz": 0.6666666666666666,
+    "sy": 2.88,
+    "color": "#6a4a2a"
+   },
+   {
+    "id": "t1c",
+    "shape": "cone",
+    "segments": 6,
+    "x": -3,
+    "z": -9,
+    "y": 4.96,
+    "sx": 3.36,
+    "sz": 3.36,
+    "sy": 5.76,
+    "color": "#1f4a2a",
+    "flat": true
+   },
+   {
+    "id": "t2",
+    "shape": "cylinder",
+    "segments": 5,
+    "x": 6,
+    "z": -10,
+    "y": 1.26,
+    "sx": 0.5833333333333334,
+    "sz": 0.5833333333333334,
+    "sy": 2.52,
+    "color": "#6a4a2a"
+   },
+   {
+    "id": "t2c",
+    "shape": "cone",
+    "segments": 6,
+    "x": 6,
+    "z": -10,
+    "y": 4.34,
+    "sx": 2.94,
+    "sz": 2.94,
+    "sy": 5.04,
+    "color": "#1f4a2a",
+    "flat": true
+   }
+  ],
+  "light": {
+   "ambient": 0.12
+  }
+ }
+}

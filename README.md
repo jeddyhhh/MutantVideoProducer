@@ -70,8 +70,8 @@ A transition set **On the beat** steps on each beat instead of sliding. See [PiP
 
 ![The animation editor in Expert mode: a title and a lower third over a 3D layer of a van on a sea bridge at sunset, its layers listed](docs/screenshots/readme/animation.png)
 
-Titles, lower thirds, kinetic captions, charts and whole **animation scenes**. In the **Director** you write the scene
-like a screenplay (`SET: Mission control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`), and MVP
+Titles, lower thirds, kinetic captions, charts and whole **animation scenes**. In the **Director** (turn it on in Preferences) you write
+the scene like a screenplay (`SET: Mission control`, `GUS walks in and waves.`, `GUS (excited): We have liftoff!`), and MVP
 builds it. It adds characters, sets and props from the library, their moves and faces, voices with lip sync, and a
 camera that cuts to whoever is talking. The **Expert** mode has every layer and keyframe, and puts titles, shapes
 and pictures over **3D layers** (above, a title over the sea bridge). See [Animation Scenes](docs/animation-scenes.md).
@@ -145,7 +145,7 @@ included.
 - **3D everywhere**: 50 **3D video effects** (Video FX > 3D), 30 3D PiP moves and 30 3D transitions use the same
   renderer.
 
-![The Edit 3D editor: a club scene, its objects listed, move handles on the floor and the object's settings](docs/screenshots/readme/edit-3d.png)
+![The Edit 3D editor: a club scene, its objects listed, move handles on the floor, the lens and framing buttons, and the limits line](docs/screenshots/readme/edit-3d.png)
 
 **Edit 3D** (double-click a 3D layer) is a 3D view of the scene: pick objects, drag them with move, turn and size
 handles, look round, and **Record keyframes** as you go. See [3D in Animation Scenes](docs/animation-scenes.md#3d-ps1-and-n64-style).
@@ -215,8 +215,9 @@ undone. See [AI Control](docs/ai-control.md).
 
 ![Four themes: Ninety-Five, Teletext, Terminal and Studio Light](docs/screenshots/readme/themes.png)
 
-Sixteen themes, from **Synthwave Sunset**, **Neon Grid** and **Night City** to the retro **Terminal**,
-**Amber Monitor**, **DOS Blue** and **Teletext**, and the old desktops of **Ninety-Five**, **Luna**, **Platinum**,
+Twenty-three themes, from **Synthwave Sunset**, **Neon Grid**, **Night City**, **Deep Ocean** and **Sandstone** to the
+retro **Terminal**, **Amber Monitor**, **DOS Blue**, **Teletext**, **Plasma Display**, **Home Micro**, **Pocket LCD**,
+**Line Printer** and **Vector Arcade**, and the old desktops of **Ninety-Five**, **Luna**, **Platinum**,
 **Workbench**, **Workstation** and **Tracker**. You also get a text size of your choice, panel layouts for editing,
 colour, sound and animation, your own keyboard shortcuts, and profiles with their own home folders. The preview,
 effects, 3D, Live and renders run on the graphics card, with a CPU fallback: video decoded by the GPU goes straight to

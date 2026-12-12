@@ -1614,8 +1614,13 @@ int LiveView::runSelfTest(QStringList& log)
             if (!m_display->isVisibleTo(this) || !m_strip->isVisibleTo(this) || !m_showBar->isVisibleTo(this))
                 problems << QStringLiteral("layout %1: the picture, strip or show bar is hidden").arg(l);
             const QSize least = window()->minimumSizeHint();
-            if (least.width() > 1366 || least.height() > 768)
-                problems << QStringLiteral("layout %1 needs %2x%3").arg(l).arg(least.width()).arg(least.height());
+            if (least.width() > 1366 || least.height() > 768) {
+                QString widest; // (the deepest visible widget nearly as wide: what to make narrower)
+                for (QWidget* w : window()->findChildren<QWidget*>())
+                    if (w->isVisible() && w->minimumSizeHint().width() > 250 && w->parentWidget() && (qobject_cast<QSplitter*>(w->parentWidget()) || m_pads->isAncestorOf(w) || m_center->isAncestorOf(w)))
+                        widest += QStringLiteral("%1 %2 %3; ").arg(QString::fromLatin1(w->metaObject()->className()), w->objectName()).arg(w->minimumSizeHint().width());
+                problems << QStringLiteral("layout %1 needs %2x%3 (%4)").arg(l).arg(least.width()).arg(least.height()).arg(widest);
+            }
             // The setup's controls clear of its scroll bar: none reaching past the visible width.
             QApplication::processEvents();
             if (m_sidebar->isVisibleTo(this) && m_sidebar->widget()->width() < m_sidebar->widget()->minimumSizeHint().width())

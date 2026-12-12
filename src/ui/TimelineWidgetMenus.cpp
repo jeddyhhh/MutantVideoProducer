@@ -363,14 +363,12 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                         QAction* a = noise->addAction(tr(name), this, [this, amount] { setDenoise(amount); });
                         a->setCheckable(true);
                         a->setChecked(std::abs(hc->denoise - amount) < 0.01);
-                        a->setToolTip(tr("Takes the grain out of dark or phone footage, by comparing each frame with the ones either side "
-                                         "(slower to preview: Render Selection to New Track plays it smoothly)"));
+                        a->setToolTip(tr("Removes grain from dark or phone footage (slower to preview)"));
                     }
                     fx->addAction(tr("Match Colour to the Cursor Frame"), this, [this] { emit matchColourRequested(); })
                         ->setToolTip(tr("Gives the selected events the colours of the shot under the cursor"));
                     fx->addAction(tr("Auto Colour"), this, [this] { emit autoColourRequested(); })
-                        ->setToolTip(tr("Stretches the selected events' darkest and brightest parts to black and white and makes "
-                                        "what should be grey grey (a White Balance effect on each, to adjust)"));
+                        ->setToolTip(tr("Balances the selected events' colours (adds an adjustable White Balance)"));
                 }
             }
 
@@ -386,8 +384,8 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* e)
                 tools->addAction(tr("Spectrogram..."), this, [this, cid] { emit spectrogramRequested(cid); })
                     ->setToolTip(tr("The event's sound as a picture: hum shows as flat lines, clicks as thin upright ones"));
                 tools->addAction(tr("Separate Stems..."), this, [this, cid] { emit stemsRequested(cid); })
-                    ->setToolTip(tr("Split the sound into voice and background, or vocals, drums, bass and other, each on its own "
-                                    "track under it (the Stem Separation engine, Tools > AI Components)"));
+                    ->setToolTip(tr("Split the sound into voice and background, or vocals, drums, bass and other, each on its own track "
+                                    "(needs Stem Separation)"));
             }
 
             // ---- Transitions and fades ----

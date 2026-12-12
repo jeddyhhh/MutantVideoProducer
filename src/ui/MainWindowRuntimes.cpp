@@ -67,9 +67,8 @@ void MainWindow::aiComponents()
     dialog.resize(760, 680);
     auto* layout = new QVBoxLayout(&dialog);
     auto* intro = new QLabel(
-        tr("Optional AI engines: speech, voice conversion and splitting sound into parts. Each one is downloaded from its makers the first "
-           "time you install it, into a private folder of Mutant Video Producer: nothing else needs installing. Installed engines work "
-           "offline and every profile shares them."));
+        tr("Optional AI engines for speech, voice conversion and splitting sound. Each downloads once, then "
+           "works offline."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     // Where they go: the default is in the user's app data (usually C:), which may be short of the 6-12 GB setup needs.
@@ -113,8 +112,8 @@ void MainWindow::aiComponents()
         if (QDir(before).absolutePath() != QDir(aiRuntimeRoot()).absolutePath() && QDir(before).exists()
             && !QDir(before).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty())
             QMessageBox::information(&dialog, tr("AI Components"),
-                                     tr("Engines are now installed to and loaded from %1. Engines installed before stay in %2 and aren't "
-                                        "used from there: install them again here. You can delete the old folder afterwards.")
+                                     tr("Engines now install to %1. Ones installed in %2 aren't used: install them again. You can delete the "
+                                        "old folder.")
                                          .arg(QDir::toNativeSeparators(aiRuntimeRoot()), QDir::toNativeSeparators(before)));
     };
     connect(choose, &QPushButton::clicked, &dialog, [&, moveTo] {
@@ -149,12 +148,11 @@ void MainWindow::aiComponents()
         layout->addWidget(mode);
         auto* detail = new QLabel(
             runtime.id == "speech"
-                ? tr("Speech: about 100–500 MB. To run on an NVIDIA card it also needs Voice Conversion (RVC) installed for NVIDIA: they "
-                     "share files. Without it, speech runs on the CPU.")
+                ? tr("Speech: about 100-500 MB. Runs on NVIDIA if Voice Conversion (RVC) is installed for NVIDIA, "
+                     "otherwise on the CPU.")
                 : runtime.id == "stems"
-                ? tr("Stem Separation (Demucs): splits sound into voice and background, or vocals, drums, bass and other "
-                     "(right-click an audio event > Separate Stems). About 1 GB for the CPU, or 3 GB for NVIDIA (much faster); "
-                     "its model (about 80 MB) downloads on first use. Allow 3 GB (CPU) or 10 GB (NVIDIA) of free space while it installs.")
+                ? tr("Stem Separation (Demucs): splits sound into voice and background, or vocals, drums, bass and other. "
+                     "About 1 GB (CPU) or 3 GB (NVIDIA, much faster).")
                 : tr("Voice Conversion (RVC): about 500 MB for the CPU, or 3 GB for NVIDIA. Allow 5 GB (CPU) or 12 GB (NVIDIA) of free space while it installs."));
         detail->setWordWrap(true);
         layout->addWidget(detail);
@@ -292,8 +290,7 @@ void MainWindow::aiComponents()
         dialog.show();
     });
     auto* note = new QLabel(
-        tr("Every download is checked to be exactly the expected file. If you cancel, or a repair fails, the engine you had keeps "
-           "working. Remove Background's models come with the program."));
+        tr("Downloads are checked. If you cancel or a repair fails, the installed engine keeps working."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);

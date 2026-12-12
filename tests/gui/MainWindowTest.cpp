@@ -1360,6 +1360,18 @@ int MainWindow::runEditorTest(QStringList& log)
             QJsonObject shape{{"type", "rect"}, {"id", "shape"}, {"x", .2},           {"y", .2},
                               {"width", .2},    {"height", .2},  {"fill", "#ffffff"}, {"brand_role", "accent"}};
             QJsonObject scene{{"version", 2}, {"layers", QJsonArray{shape}}};
+            { // preview: the scene drawn (white square on black), nothing added; a version 1 scene refused
+                const Timeline before = m_project->timeline();
+                const QJsonObject pv = call("graphics_overlay", {{"action", "preview"}, {"scene", scene}, {"width", 320}});
+                QImage img;
+                for (const QJsonValue c : pv["content"].toArray())
+                    if (c["type"].toString() == "image")
+                        img = QImage::fromData(QByteArray::fromBase64(c["data"].toString().toLatin1()));
+                check(!img.isNull() && qGray(img.pixel(int(img.width() * .3), int(img.height() * .3))) > 200 && qGray(img.pixel(5, 5)) < 40
+                          && m_project->timeline() == before
+                          && failed(call("graphics_overlay", {{"action", "preview"}, {"scene", QJsonObject{{"version", 1}, {"layers", QJsonArray{}}}}})),
+                      "AI graphics_overlay preview draws a scene without adding it");
+            }
             auto created = call("graphics_overlay", {{"action", "create"}, {"scene", scene}, {"length", 2}});
             int id = content(created)["event_id"].toInt();
             auto arrangement = call(

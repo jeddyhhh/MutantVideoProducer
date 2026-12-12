@@ -282,6 +282,5 @@ void LiveClipsBrowser::paintEvent(QPaintEvent* e)
     QPainter p(viewport());
     p.setPen(theme::c().faint);
     p.drawText(viewport()->rect().adjusted(16, 16, -16, -16), Qt::AlignCenter | Qt::TextWordWrap,
-               count() ? tr("Nothing matches the search.") : tr("No live clips yet.\n\nOn the Live tab, press ● Rec to record what you see, or Screenshot for a still; "
-                  "they show up here, ready to drag onto the timeline."));
+               count() ? tr("Nothing matches the search.") : tr("No live clips yet.\n\nOn the Live tab, press ● Rec or Screenshot; they show up here."));
 }

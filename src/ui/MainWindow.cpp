@@ -1044,9 +1044,8 @@ void MainWindow::showAiControlSetup()
     dlg.setWindowTitle(tr("AI Control (MCP)"));
     dlg.setMinimumWidth(640);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* intro = new QLabel(tr("With Options > Allow AI Control ticked, an AI assistant on this computer can look at and edit the\n"
-                                "project (events, effects, markers, beats, renders) and play the Live tab, through MCP (the\n"
-                                "Model Context Protocol). Only programs on this computer can connect; every edit can be undone."));
+    auto* intro = new QLabel(tr("With Options > Allow AI Control on, an AI assistant on this computer can edit the project and play "
+                                "the Live tab (via MCP). Only this computer can connect; every edit can be undone."));
     layout->addWidget(intro);
     auto* form = new QFormLayout;
     auto* port = new QSpinBox;

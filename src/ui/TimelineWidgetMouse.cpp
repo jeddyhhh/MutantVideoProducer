@@ -1122,8 +1122,8 @@ void TimelineWidget::updateHoverCursor(QPoint p)
         case Zone::LeftEdge:
         case Zone::RightEdge:
             shape = Qt::SizeHorCursor;
-            tip = tr("Drag to trim, Ctrl+drag to change speed, Alt+drag to trim this event alone (not its grouped picture or "
-                     "sound: a J or L cut). Ctrl+Alt+drag a cut rolls it; add Shift to roll this track's cut alone.");
+            tip = tr("Drag: trim. Ctrl+drag: change speed. Alt+drag: trim this event alone (J/L cut). Ctrl+Alt+drag: roll "
+                     "the cut (Shift: this track only).");
             break;
         case Zone::FadeIn:
         case Zone::FadeOut: shape = Qt::PointingHandCursor; tip = tr("Drag to fade"); break;
@@ -1136,8 +1136,8 @@ void TimelineWidget::updateHoverCursor(QPoint p)
         }
         if (tip.isEmpty() && hit.clipId && p.y() < trackTop(hit.track) + 1 + kTitleH)
             if (const Clip* c = m_project->timeline().findClip(hit.clipId); c && c->groupId)
-                tip = tr("Grouped: moves, trims, fades and transitions apply to the whole group (e.g. a video file's picture "
-                         "and sound). Right-click > Ungroup (U) to edit them separately.");
+                tip = tr("Grouped: edits apply to the whole group (e.g. a file's picture and sound). Right-click > Ungroup "
+                         "(U) to separate.");
     } else if (p.x() < kHeaderWidth && p.y() < kTopH) {
         shape = Qt::PointingHandCursor;
         tip = tr("Timecode (%1): click for the next font, right-click for its colour").arg(clockStyleName(m_clockStyle));

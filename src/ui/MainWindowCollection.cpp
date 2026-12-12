@@ -108,8 +108,7 @@ void MainWindow::collectProjectDialog()
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Collect Project and Media"));
     auto* layout = new QVBoxLayout(&dialog);
-    auto* explanation = new QLabel(tr("Create a portable copy of the current edit and its assets in a new folder.\nThe collection includes "
-                                      "changes you have not saved yet."));
+    auto* explanation = new QLabel(tr("Copy the edit and everything it uses into a new folder (unsaved changes included)."));
     explanation->setWordWrap(true);
     layout->addWidget(explanation);
     auto* folder = new QLineEdit;
@@ -141,8 +140,8 @@ void MainWindow::collectProjectDialog()
     models->setObjectName("collectionVoiceModels");
     layout->addWidget(models);
     auto* detail =
-        new QLabel(tr("Media, narration takes, graphics pictures, colour LUTs and waveform sources are copied. A report lists missing files "
-                      "and the fonts or VST plugins it needs. Plugins, installed fonts and caches that can be made again are not copied."));
+        new QLabel(tr("Copies media, narration, graphics, LUTs and waveform sources, and lists missing files, fonts and "
+                      "VST plugins it needs."));
     detail->setWordWrap(true);
     layout->addWidget(detail);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

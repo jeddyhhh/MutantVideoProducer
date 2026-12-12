@@ -1,0 +1,250 @@
+{
+ "version": 1,
+ "name": "Campfire",
+ "layer": {
+  "camera": {
+   "x": 0.2,
+   "y": 3.83,
+   "z": 7.4,
+   "look_x": 0.2,
+   "look_y": 1.85,
+   "look_z": 0.25,
+   "fov": 50
+  },
+  "fog": {
+   "color": "#08101e",
+   "far": 22,
+   "near": 6
+  },
+  "light": {
+   "ambient": 0.38,
+   "color": "#6a8ad0",
+   "x": 0.4,
+   "y": -0.6,
+   "z": -0.6
+  },
+  "objects": [
+   {
+    "color": "#506080",
+    "floor": true,
+    "id": "gd",
+    "scale": 40,
+    "segments": 8,
+    "shape": "plane",
+    "texture": "models/3d/sets/bakelite/dirt.png",
+    "tile": 10
+   },
+   {
+    "color": "#6a86c0",
+    "id": "wl",
+    "rx": 90,
+    "shape": "plane",
+    "sx": 12,
+    "sz": 4,
+    "texture": "models/3d/sets/bakelite/planks.png",
+    "tile": 3,
+    "y": 2,
+    "z": -2.4
+   },
+   {
+    "id": "fw",
+    "rx": 90,
+    "scale": 1,
+    "shape": "plane",
+    "sx": 1.9,
+    "sz": 1.1,
+    "texture": "models/3d/sets/bakelite/fire.png",
+    "unlit": true,
+    "x": -0.6,
+    "y": 1.85,
+    "z": -2.38
+   },
+   {
+    "color": "#ffb020",
+    "id": "fl0",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -1.4,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ff6a10",
+    "id": "fl1",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -1.13,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ffe070",
+    "id": "fl2",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -0.8599999999999999,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ffb020",
+    "id": "fl3",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -0.5899999999999999,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ff6a10",
+    "id": "fl4",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -0.31999999999999984,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ffe070",
+    "id": "fl5",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": -0.04999999999999982,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#ffb020",
+    "id": "fl6",
+    "segments": 5,
+    "shape": "cone",
+    "sx": 0.3,
+    "sy": 0.45,
+    "sz": 0.1,
+    "unlit": true,
+    "x": 0.2200000000000002,
+    "y": 1.45,
+    "z": -2.5
+   },
+   {
+    "color": "#e8eef8",
+    "id": "wf0",
+    "shape": "cube",
+    "sx": 2.1,
+    "sy": 0.08,
+    "sz": 0.06,
+    "x": -0.6,
+    "y": 2.43,
+    "z": -2.34
+   },
+   {
+    "color": "#e8eef8",
+    "id": "wf1",
+    "shape": "cube",
+    "sx": 2.1,
+    "sy": 0.08,
+    "sz": 0.06,
+    "x": -0.6,
+    "y": 1.27,
+    "z": -2.34
+   },
+   {
+    "color": "#e8eef8",
+    "id": "wf2",
+    "shape": "cube",
+    "sx": 0.08,
+    "sy": 1.2,
+    "sz": 0.06,
+    "x": -1.6,
+    "y": 1.85,
+    "z": -2.34
+   },
+   {
+    "color": "#e8eef8",
+    "id": "wf3",
+    "shape": "cube",
+    "sx": 0.08,
+    "sy": 1.2,
+    "sz": 0.06,
+    "x": 0.4,
+    "y": 1.85,
+    "z": -2.34
+   },
+   {
+    "color": "#e8eef8",
+    "id": "wf4",
+    "shape": "cube",
+    "sx": 0.05,
+    "sy": 1.1,
+    "sz": 0.06,
+    "x": -0.6,
+    "y": 1.85,
+    "z": -2.34
+   },
+   {
+    "color": "#c8ccd4",
+    "id": "ac",
+    "shape": "cube",
+    "sx": 0.8,
+    "sy": 0.5,
+    "sz": 0.3,
+    "x": 2,
+    "y": 1.9,
+    "z": -2.25
+   },
+   {
+    "color": "#ff8a30",
+    "id": "fire",
+    "intensity": 2.2,
+    "kind": "point",
+    "range": 7,
+    "shape": "light",
+    "x": -0.6,
+    "y": 1.8,
+    "z": -1.6
+   },
+   {
+    "color": "#c0d0ff",
+    "id": "cam",
+    "intensity": 1.4,
+    "kind": "point",
+    "range": 6,
+    "shape": "light",
+    "x": 0,
+    "y": 1.6,
+    "z": 3
+   }
+  ],
+  "resolution": 360,
+  "sky": {
+   "horizon": "#0a1020",
+   "top": "#03050a"
+  },
+  "style": "n64",
+  "type": "scene3d"
+ }
+}

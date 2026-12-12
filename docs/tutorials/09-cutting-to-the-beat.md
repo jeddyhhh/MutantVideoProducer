@@ -1,7 +1,7 @@
 # 9. Cutting to the Beat
 
-You learn: Detect Beats, markers and regions, the beat grid, Split at Markers, Beat Montage, and
-looping a section.
+You learn: Detect Beats, markers and regions, the beat grid, Split at Markers, Beat Montage, looping a section,
+a tempo map, Find Hits and PiP moves on the beat.
 
 **Example project:** [cutting-to-the-beat](../../data/examples/cutting-to-the-beat.mvp)
 
@@ -53,7 +53,30 @@ looping a section.
 2. Press **R**: it becomes a region. Double-click the region later to select it again.
 3. Press **Q** and play: the section loops while you work on it.
 
+## 7. A tempo map
+
+A tempo map puts bars and beats on the ruler, even when the music speeds up or slows down.
+
+1. **Options > Grid > Tempo Map > Tempo From the Music...** and click OK. The ruler now counts bars (1, 2, 3...) and
+   a tempo lane shows 120 BPM above the tracks.
+2. Drag an event's edge: it snaps to the beats of the map.
+
+## 8. Find the hits
+
+1. **Tools > Find Hits**. Kicks (orange), snares (blue), hi-hats (grey) and crashes (yellow) appear along the bottom
+   of the ruler; drag the sliders to find more or fewer, then click OK.
+2. Press **Shift+]** to jump to the next kick or snare, and **S** to split there: a cut on a hit.
+
+## 9. PiP moves on the beat
+
+1. In the **Effects** tab, open the **PiP** list.
+2. Drag **Polaroids** onto one of the montage clips. Play: the pictures drop in on the beat and pile up.
+3. In the clip's effects, change **Leave** to *Drop*: it falls away on its last beats.
+
+![Find Hits: kicks (orange), snares (blue) and hi-hats (grey) along the bottom of the ruler](../screenshots/hits.png)
+
 ## Next
 
 - [Speed, Slow Motion and Ramps](10-speed-and-ramps.md)
-- [Audio](../audio.md#detect-beats) and [Editing](../editing.md#markers-and-regions) in the guide.
+- [Audio](../audio.md#detect-beats), [Find Hits](../audio.md#find-hits), [Editing](../editing.md#markers-and-regions)
+  and [PiP Effects](../pip-effects.md) in the guide.

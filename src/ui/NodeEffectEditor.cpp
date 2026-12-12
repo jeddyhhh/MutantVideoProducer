@@ -645,14 +645,13 @@ NodeEffectEditor::NodeEffectEditor(const std::vector<std::pair<QString, QString>
     auto* buttons = new QDialogButtonBox;
     auto* saveButton = buttons->addButton(tr("Save as User Created Effect"), QDialogButtonBox::AcceptRole);
     saveButton->setDefault(true);
-    saveButton->setToolTip(tr("Save it to a file and add it to the Effects tab (Node Editor), ready for any event, track or adjustment layer.\n"
-                              "Closing without saving: changes to an effect opened from an event or chain stay in that effect"));
+    saveButton->setToolTip(tr("Save to a file and add it to Effects > Node Editor."));
     buttons->addButton(QDialogButtonBox::Close);
     help::addButton(buttons, QStringLiteral("effects.md#effect-builder"));
     connect(saveButton, &QPushButton::clicked, this, [this] { save(false); });
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
-    auto* hint = new QLabel(tr("Drag from a node's output (right) to an input (left) to wire them; pull a wire off an input to unplug it. "
-                               "Wheel: zoom. Middle button or Space + drag: pan. Delete removes. Ctrl+Z / Ctrl+Y: undo / redo."));
+    auto* hint = new QLabel(tr("Drag from an output (right) to an input (left) to wire. Wheel: zoom. Middle-drag or Space+drag: "
+                               "pan. Delete removes."));
     hint->setWordWrap(true);
     theme::style(hint, QStringLiteral("color: @dim;"));
     auto* bottom = new QHBoxLayout;
@@ -1046,8 +1045,8 @@ void NodeEffectEditor::showParams(int nodeId)
     const nodes::Node* n = m_graph.find(nodeId);
     const nodes::NodeDef* def = n ? nodes::findNode(n->type) : nullptr;
     if (!def) {
-        auto* none = new QLabel(tr("Click a node to change its settings.\n\nTick \"Show on effect\" next to a setting to make it a "
-                                   "setting of the saved effect, which can be changed and keyframed on each event."));
+        auto* none = new QLabel(tr("Click a node to change its settings.\n\nTick \"Show on effect\" to make a setting adjustable on "
+                                   "each event."));
         none->setWordWrap(true);
         theme::style(none, QStringLiteral("color: @dim;"));
         m_paramsLayout->addWidget(none);

@@ -7,7 +7,7 @@ start and end of an event, and removing them.
 
 ## What's in it
 
-All 27 transitions in a row, a little under a minute. Animated backgrounds overlap by a second each,
+The 27 classic transitions in a row, a little under a minute (the 3D ones are in the Transitions list too). Animated backgrounds overlap by a second each,
 and every overlap has a different transition. The **Names** track says which one is playing.
 
 ## 1. Watch them

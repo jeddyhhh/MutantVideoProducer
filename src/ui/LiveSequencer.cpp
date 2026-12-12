@@ -570,8 +570,7 @@ LiveSequencer::LiveSequencer(Project* project, QWidget* parent) : QWidget(parent
     m_record->setText(QStringLiteral("\u25CF"));
     m_record->setCheckable(true);
     m_record->setObjectName(QStringLiteral("liveSequenceRecord"));
-    m_record->setToolTip(tr("Record: while the loop plays, the pads you press (click, keys or MIDI) are written into it at the playhead,\n"
-                            "to the snap, each for as long as it stays on, over what was there. Jam it in, then let it play"));
+    m_record->setToolTip(tr("Record the pads you press into the loop as it plays."));
     connect(m_record, &QToolButton::toggled, this, &LiveSequencer::setRecording);
     theme::style(m_record, QStringLiteral("color: @bad;"));
     m_bars = new QComboBox;
@@ -674,10 +673,9 @@ LiveSequencer::LiveSequencer(Project* project, QWidget* parent) : QWidget(parent
     m_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_roll = new Roll(project, m_scroll);
-    m_roll->setToolTip(tr("Click (and drag) to put a block on a pad's row; drag a block to move it, its right edge to change its length;\n"
-                          "right-click (or right-drag) to remove. Ctrl+drag selects blocks (Ctrl+click one in or out, Ctrl+A all):\n"
-                          "drag one to move them all, up and down onto other pads too; Delete removes them.\n"
-                          "Ctrl+C / Ctrl+X copy and cut them, Ctrl+V pastes at the pointer, Ctrl+D duplicates them after themselves. Ctrl+wheel zooms"));
+    m_roll->setToolTip(tr("Click or drag: add a block. Drag: move; drag its right edge: length. Right-click: "
+                          "remove.\nCtrl+drag: select. Ctrl+C / X / V / D: copy, cut, paste, duplicate. Delete: remove. "
+                          "Ctrl+wheel: zoom."));
     m_scroll->setWidget(m_roll);
     m_scroll->setFixedHeight(kGridHeight + m_scroll->horizontalScrollBar()->sizeHint().height());
     m_scroll->viewport()->installEventFilter(this); // (its size: the zoom and, popped out, the rows)

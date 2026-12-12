@@ -117,11 +117,11 @@ File > Create Clip from YouTube: downloads a video (or a part of it) with yt-dlp
 
 ### user_guide
 
-Mutant Video Producer's User Guide and tutorials (Markdown), the same pages as Help > User Guide. Without page: the list of pages with their titles. Read ai-workflow.md first to make a whole video (an animated episode, a documentary, a music video): the order of the work, the tools for each step and the checks.
+Mutant Video Producer's User Guide and tutorials (Markdown), the same pages as Help > User Guide. Without page: the list of pages with their titles. Read ai-quickstart.md first (recipes and habits), then ai-workflow.md for every step of a whole video.
 
 | Argument | Type | What it is |
 |---|---|---|
-| `page` | string | A page from the list, e.g. ai-workflow.md, animation-scenes.md, tutorials/17-animated-short.md |
+| `page` | string | A page from the list, e.g. ai-quickstart.md, ai-workflow.md, animation-scenes.md, tutorials/17-animated-short.md |
 
 ## Placing and editing events
 
@@ -547,11 +547,11 @@ Tools > Auto Reframe for Vertical: gives video events a Fill Pan/Crop that follo
 
 ### graphics_overlay
 
-Native scene graph and animation engine, for Graphics Overlay events (version 1 scenes: text and graphics) and Animation events (version 2 scenes; create with a motion_ preset or a v2 scene makes one; every action takes both). Actions capabilities/presets/validate/create/get/update/keyframe/bind_audio/export_template/import_template/layout/lock/brand. layout arranges selected layer_ids by operation and reference, preserving animation offsets. lock protects layer edits and descendants. brand applies a reusable font/palette kit to tagged static brand_role fills and static text fonts; locked/animated styles are preserved. v1 scenes retain their appearance; v2 adds paths (M/L/Q/C/Z commands), parented groups, symbols/instances, particles, repeaters, charts, camera, masks, gradients, shadows/glow, trails/motion_blur and character/word/line text_animation. Layer shading (0-1, light from shading_angle, default 225 = top left), contact_shadow (0-1), blur (fraction of height) and depth (0-1, blurred by camera.depth_of_field as the camera zooms in); fixed: true keeps a layer (and a group's children) still on the picture when the camera moves (lyrics, captions, logos); scene motion_blur {samples, shutter seconds}. A track binding's visemes give mouth shapes: {audio:binding, viseme:A\|E\|O\|L\|F\|M\|rest} is 1 while speaking that shape. Characters (action characters / add_character) come with such mouths; source_track bindings follow later edits of the track. Their expression (action expression: neutral, angry, sad, surprised, smug) is the scene variable &lt;id>_mood. Sets (action sets / add_set) are ready backgrounds, replaced by the next add_set. Layer type video {path, source_in, speed, loop, fit: cover\|contain} plays a file inside its box; a layer's effects [{type: video effect id, params}] apply to its own picture only. camera.speaker {zoom (1.7), window (0.5 s), quiet (0.06)} frames whichever character (a layer whose id matches its binding) is loudest. patch sets or removes properties by dotted path (operations [{layer_id, property, value \| remove}]) without sending the scene; batch runs many move/expression/keyframe/patch steps as one undo step (both answer briefly). props / add_prop (layer_id: a character, prop, hand R\|L) put a prop in a hand; it moves with the arm. dance keys moves on the beats of the music under the scene (dancers, moves, every). Animate properties with {keyframes:[[event-local seconds,value,easing?],...],easing,loop,ping_pong}; numeric, colour, discrete and compatible path morph values work. follow:{path:layer_id,progress,orient,loop} follows curved paths. Scene variables substitute {{name}} in text; datasets drive charts. Colours are #RRGGBB, or #AARRGGBB with the alpha FIRST (#00000088 is clear: use opacity for see-through). bind_audio embeds real source envelopes and native detected beats (source_track: every audio event on a track during the scene, e.g. one binding per character's voice track for lip sync); property {audio:binding,base,amount,channel:peak\|left\|right\|beat} reacts without adding sound. Read capabilities and user_guide page animation-scenes.md for limits and examples. All edits are saved and undoable.
+Native scene graph and animation engine, for Graphics Overlay events (version 1 scenes: text and graphics) and Animation events (version 2 scenes; create with a motion_ preset or a v2 scene makes one; every action takes both). Actions capabilities/presets/validate/preview/create/get/update/keyframe/bind_audio/export_template/import_template/layout/lock/brand. layout arranges selected layer_ids by operation and reference, preserving animation offsets. lock protects layer edits and descendants. brand applies a reusable font/palette kit to tagged static brand_role fills and static text fonts; locked/animated styles are preserved. v1 scenes retain their appearance; v2 adds paths (M/L/Q/C/Z commands), parented groups, symbols/instances, particles, repeaters, charts, camera, masks, gradients, shadows/glow, trails/motion_blur and character/word/line text_animation. Layer shading (0-1, light from shading_angle, default 225 = top left), contact_shadow (0-1), blur (fraction of height) and depth (0-1, blurred by camera.depth_of_field as the camera zooms in); fixed: true keeps a layer (and a group's children) still on the picture when the camera moves (lyrics, captions, logos); scene motion_blur {samples, shutter seconds}. A track binding's visemes give mouth shapes: {audio:binding, viseme:A\|E\|O\|L\|F\|M\|rest} is 1 while speaking that shape. Characters (action characters / add_character) come with such mouths; source_track bindings follow later edits of the track. Their expression (action expression: neutral, angry, sad, surprised, smug) is the scene variable &lt;id>_mood. Sets (action sets / add_set) are ready backgrounds, replaced by the next add_set. Layer type video {path, source_in, speed, loop, fit: cover\|contain} plays a file inside its box; a layer's effects [{type: video effect id, params}] apply to its own picture only. camera.speaker {zoom (1.7), window (0.5 s), quiet (0.06)} frames whichever character (a layer whose id matches its binding) is loudest. patch sets or removes properties by dotted path (operations [{layer_id, property, value \| remove}]) without sending the scene; batch runs many move/expression/keyframe/patch steps as one undo step (both answer briefly). props / add_prop (layer_id: a character, prop, hand R\|L) put a prop in a hand; it moves with the arm. dance keys moves on the beats of the music under the scene (dancers, moves, every). Animate properties with {keyframes:[[event-local seconds,value,easing?],...],easing,loop,ping_pong}; numeric, colour, discrete and compatible path morph values work. follow:{path:layer_id,progress,orient,loop} follows curved paths. Scene variables substitute {{name}} in text; datasets drive charts. Colours are #RRGGBB, or #AARRGGBB with the alpha FIRST (#00000088 is clear: use opacity for see-through). bind_audio embeds real source envelopes and native detected beats (source_track: every audio event on a track during the scene, e.g. one binding per character's voice track for lip sync); property {audio:binding,base,amount,channel:peak\|left\|right\|beat} reacts without adding sound. Read capabilities and user_guide page animation-scenes.md for limits and examples. All edits are saved and undoable.
 
 | Argument | Type | What it is |
 |---|---|---|
-| `action` (required) | string | capabilities, presets, validate, create, get, update, keyframe, bind_audio, export_template, import_template, layout, lock, brand, move, characters, add_character, save_character, expression, sets, add_set, props, add_prop, patch, batch, dance |
+| `action` (required) | string | capabilities, presets, validate, preview (scene drawn at time, width; nothing added), create, get, update, keyframe, bind_audio, export_template, import_template, layout, lock, brand, move, characters, add_character, save_character, expression, sets, add_set, props, add_prop, patch, batch, dance, environments, add_environment, models (3D) |
 | `amount` | number | move: how big (default 1) |
 | `at` | number | Timeline start, seconds |
 | `binding` | string | Audio binding name (default source) |
@@ -562,6 +562,7 @@ Native scene graph and animation engine, for Graphics Overlay events (version 1 
 | `dancers` | list of string | dance: the characters' layer IDs; on each beat of the music under the scene each does the next move (from, to: event-local seconds; every: beats, default 1; moves: names, default hop, spin, jump, squash, arms up, shake) |
 | `duration` | number | Audio source span, seconds |
 | `easing` | any | Curve name or [x1,y1,x2,y2] |
+| `environment` | string | add_environment: a name from action environments (a ready-made 3D world for a scene3d layer) |
 | `event_id` | integer | Existing graphics event |
 | `every` | integer | dance: a move every this many beats (default 1) |
 | `from` | number | dance: event-local seconds to start from (default 0) |
@@ -586,15 +587,17 @@ Native scene graph and animation engine, for Graphics Overlay events (version 1 
 | `property` | string | Property path, e.g. x, fill, follow.progress |
 | `reference` | string | canvas (default), safe or selection |
 | `scene` | object | Complete editable scene; update replaces it |
+| `search` | string | models: only paths containing this |
 | `set` | string | add_set: a name or file from action sets |
 | `source_event_id` | integer | Straight audio/video source event |
 | `source_in` | number | Audio source offset, seconds |
 | `source_track` | integer | Track index: every audio event on it during this scene (no beats) |
-| `time` | number | Keyframe event-local seconds |
+| `time` | number | Keyframe (or preview) event-local seconds |
 | `to` | number | move walk: the x to walk to |
 | `track` | integer | Preferred video track index |
 | `value` | any | Keyframe value |
 | `waveform_event_id` | integer | Reuse an existing waveform envelope |
+| `width` | number | preview: picture width (640) |
 | `x` | number | add_character: left edge, 0 to 1 |
 
 ### waveform_graphic
@@ -664,11 +667,12 @@ Captions on a new Captions track: auto (speech to text with Whisper over the tim
 | `from` | number | auto: seconds (default 0) |
 | `language` | string | auto: "auto" (default), "en", "de"... |
 | `max_chars` | integer | auto: longest caption (default 42) |
-| `model` | `tiny` / `base` / `small` / `speakers` | auto: the speech model (default base; speakers = English, marks who is speaking) |
+| `model` | `tiny` / `base` / `small` / `speakers` | auto: the speech model (default base; speakers = English, marks each change of speaker) |
 | `path` | string | import / export: the .srt or .vtt file |
 | `style` | `subtitles` / `kinetic` | auto / import: how they look (default subtitles) |
 | `to` | number | auto: seconds (default: the end) |
 | `translate` | boolean | auto: into English |
+| `turns` | boolean | export: start each caption with [turn n], n going up at each change of speaker (from the speakers model) |
 
 ### list_voices
 

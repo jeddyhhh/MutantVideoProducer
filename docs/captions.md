@@ -15,8 +15,9 @@ Nothing is sent anywhere.
      - *Tiny* (78 MB, fastest),
      - *Base* (148 MB, good),
      - *Small* (488 MB, best, slower),
-     - *Small English, marks who is speaking* (488 MB): English only; the second speaker's captions are yellow. A long
-       turn is cut on words into captions no longer than the chosen caption length, each timed by its share of the words.
+     - *Small English, marks who is speaking* (488 MB): English only; it marks each change of speaker (not who it is),
+       and the captions after a change are yellow, then white after the next. A long turn is cut on words into captions
+       no longer than the chosen caption length, each timed by its share of the words.
 
      A model is downloaded from huggingface.co the first time you use it, after asking. The offline
      release already has them all.
@@ -122,6 +123,8 @@ character's track in Compose Graphics (see [Tutorial 17](tutorials/17-animated-s
 - **Import Subtitles (SRT / VTT)...** reads an SRT or WebVTT file onto a Captions track as text events.
 - **Export Subtitles (SRT / VTT)...** writes the text events of a track as SRT or WebVTT: the track
   of the selected event, else the top track with text on it.
+- Over MCP, `captions` `export` with `turns: true` starts each caption with `[turn n]`, n going up at each change
+  of speaker that model marked: a script of who spoke when, to name the speakers by hand.
 
 ## Subtitle tracks in renders
 

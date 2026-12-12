@@ -1,0 +1,181 @@
+{
+ "version": 1,
+ "name": "Night ocean",
+ "layer": {
+  "type": "scene3d",
+  "resolution": 240,
+  "style": "n64",
+  "biome": "ocean",
+  "sky": {
+   "top": "#02030c",
+   "horizon": "#141838",
+   "stars": 300,
+   "sun": "#00000000"
+  },
+  "fog": {
+   "color": "#141838"
+  },
+  "light": {
+   "x": -0.3,
+   "y": -0.6,
+   "z": 0.4,
+   "ambient": 0.2,
+   "color": "#8090ff"
+  },
+  "camera": {
+   "x": 0,
+   "y": 1.4,
+   "z": 12,
+   "look_x": 0,
+   "look_y": 1.4,
+   "look_z": -4,
+   "fov": 56
+  },
+  "objects": [
+   {
+    "id": "sand",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/patch-sand.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": 0.0,
+    "z": 0.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "dock",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/structure-platform-dock.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": 3.4,
+    "z": 2.6,
+    "y": 0.0,
+    "ry": -20
+   },
+   {
+    "id": "pl0",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": -1.087,
+    "z": -0.4,
+    "y": 0.0,
+    "ry": 0,
+    "rz": -2
+   },
+   {
+    "id": "pl1",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-straight.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": 1.6,
+    "z": -1.6,
+    "y": 0.0,
+    "ry": 80,
+    "rz": -2
+   },
+   {
+    "id": "pl2",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/palm-bend.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": -0.882,
+    "z": -2.775,
+    "y": 0.0,
+    "ry": 160,
+    "rz": -2
+   },
+   {
+    "id": "ship",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-pirate-large.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": -26,
+    "z": -14.0,
+    "y": -0.6,
+    "ry": 90,
+    "rz": -3,
+    "rx": -1.5
+   },
+   {
+    "id": "ghost",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/ship-ghost.glb",
+    "fit": false,
+    "scale": 0.7,
+    "x": 30,
+    "z": -30.0,
+    "y": -0.6,
+    "ry": -90,
+    "opacity": 0.55,
+    "rz": -3
+   },
+   {
+    "id": "tower",
+    "shape": "model",
+    "model": "models/3d/kits/pirate/tower-complete-large.glb",
+    "fit": false,
+    "scale": 0.9799999999999999,
+    "x": -8.0,
+    "z": -10.0,
+    "y": 0.0,
+    "ry": 0.0
+   },
+   {
+    "id": "beam",
+    "shape": "empty",
+    "x": -8,
+    "y": 10.4156,
+    "z": -10,
+    "ry": 0
+   },
+   {
+    "id": "aimb",
+    "shape": "empty",
+    "parent": "beam",
+    "z": 14,
+    "y": -10.0156
+   },
+   {
+    "id": "lh",
+    "shape": "light",
+    "kind": "spot",
+    "x": -8,
+    "y": 10.4156,
+    "z": -10,
+    "color": "#fff0b0",
+    "intensity": 3,
+    "range": 30,
+    "target": "aimb",
+    "angle": 10,
+    "softness": 0.3
+   },
+   {
+    "id": "lhg",
+    "shape": "sprite",
+    "x": -8,
+    "y": 10.4156,
+    "z": -10,
+    "scale": 0.6,
+    "color": "#fff0b0"
+   },
+   {
+    "id": "moon",
+    "shape": "sphere",
+    "segments": 12,
+    "x": 6,
+    "y": 9,
+    "z": -40,
+    "scale": 4,
+    "color": "#f0f0ff",
+    "unlit": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "name": "Lemon street",
+ "layer": {
+  "type": "scene3d",
+  "resolution": 360,
+  "style": "n64",
+  "sky": {
+   "top": "#fffdf4",
+   "horizon": "#fff8e4"
+  },
+  "fog": {
+   "color": "#fffbea",
+   "near": 16,
+   "far": 70
+  },
+  "light": {
+   "x": -0.4,
+   "y": -0.8,
+   "z": -0.5,
+   "color": "#fffaf0",
+   "ambient": 0.72
+  },
+  "objects": [
+   {
+    "id": "fl",
+    "shape": "plane",
+    "scale": 60,
+    "segments": 12,
+    "color": "#fffdf6",
+    "floor": true,
+    "mirror": 0.22
+   },
+   {
+    "id": "bw",
+    "shape": "plane",
+    "rx": 90,
+    "y": 10,
+    "z": -14,
+    "sx": 60,
+    "sz": 24,
+    "color": "#fffdf6",
+    "unlit": true
+   },
+   {
+    "id": "w0",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-a.glb",
+    "scale": 3.18,
+    "x": -4.54,
+    "z": -9,
+    "y": 4.61,
+    "rz": 273,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w1",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-b.glb",
+    "scale": 3.33,
+    "x": -1.29,
+    "z": -9,
+    "y": 2.68,
+    "rz": 287,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w2",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/vine.glb",
+    "scale": 3.89,
+    "x": -5.63,
+    "z": -9,
+    "y": 3.53,
+    "rz": 58,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w3",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-a.glb",
+    "scale": 3.78,
+    "x": -3.35,
+    "z": -9,
+    "y": 3.43,
+    "rz": 347,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w4",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-b.glb",
+    "scale": 2.04,
+    "x": -2.16,
+    "z": -9,
+    "y": 4.23,
+    "rz": 300,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w5",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/vine.glb",
+    "scale": 3.89,
+    "x": -4.34,
+    "z": -9,
+    "y": 2.92,
+    "rz": 318,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w6",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-a.glb",
+    "scale": 2.06,
+    "x": -5.95,
+    "z": -9,
+    "y": 2.06,
+    "rz": 263,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "w7",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/swirl-b.glb",
+    "scale": 2.23,
+    "x": -2.02,
+    "z": -9,
+    "y": 5.1,
+    "rz": 227,
+    "color": "#ffe680",
+    "unlit": true
+   },
+   {
+    "id": "car",
+    "shape": "model",
+    "model": "models/3d/sets/lemonade/supercar.glb",
+    "scale": 4.6,
+    "x": 0,
+    "z": 0,
+    "y": 0.6066,
+    "ry": -35,
+    "shadow": "cast"
+   }
+  ],
+  "camera": {
+   "x": -0.6006,
+   "y": 1.4006,
+   "z": 5.2,
+   "look_x": -0.2017,
+   "look_y": 0.8985,
+   "look_z": 0.4,
+   "fov": 50
+  },
+  "focus": {
+   "distance": 3.4,
+   "blur": 3,
+   "range": 1.2
+  }
+ }
+}

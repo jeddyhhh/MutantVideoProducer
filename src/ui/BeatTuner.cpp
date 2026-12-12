@@ -23,8 +23,7 @@ public:
     {
         setMinimumSize(520, 150);
         setAttribute(Qt::WA_OpaquePaintEvent); // paints every pixel itself
-        setToolTip(tr("What the detector hears (newest on the right): green = how sharply the sound rises, "
-                      "orange = the threshold a hit must cross, white ticks = hits, green bars = beats fired."));
+        setToolTip(tr("What the detector hears: green = rise, orange = threshold, white ticks = hits, green bars = beats."));
     }
     void setTrace(BeatTracker::Trace t)
     {
@@ -184,8 +183,7 @@ BeatTuner::BeatTuner(QWidget* parent) : QWidget(parent, Qt::Window)
     grid->addWidget(new QLabel(tr("Beats")), 1, 0);
     m_mode = new QComboBox;
     m_mode->addItems({tr("Locked to the tempo (steady)"), tr("On every hit")});
-    m_mode->setToolTip(tr("Locked: steady beats on the tempo grid, following the hits (keeps going through a missed kick, "
-                          "and can fire early to make up for latency). Every hit: a beat for each hit heard."));
+    m_mode->setToolTip(tr("Locked: steady beats on the tempo grid. Every hit: a beat for each hit heard."));
     grid->addWidget(m_mode, 1, 1);
     l->addLayout(grid);
 

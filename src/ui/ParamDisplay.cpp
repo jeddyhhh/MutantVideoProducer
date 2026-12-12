@@ -353,8 +353,7 @@ public:
     EchoDisplay(const std::vector<ParamDef>& defs, Get get, Set set) : HandleDisplay(defs, std::move(get), std::move(set))
     {
         setFixedWidth(210);
-        setToolTip(tr("The sound and its echoes over 2.4 seconds (ping-pong: left above, right below). "
-                      "Drag the first echo for the time and the mix, the second for the feedback."));
+        setToolTip(tr("The echoes over 2.4 seconds. Drag the first echo for time and mix, the second for feedback."));
     }
 
 private:
@@ -409,8 +408,7 @@ public:
     ReverbDisplay(const std::vector<ParamDef>& defs, Get get, Set set) : HandleDisplay(defs, std::move(get), std::move(set))
     {
         setFixedWidth(210);
-        setToolTip(tr("The sound and the reverb's tail over 4 seconds, in dB (down 60 dB at its end): the highs inside, dying "
-                      "sooner with more damping. Drag its start for the pre-delay and the wet level, its end for the room size."));
+        setToolTip(tr("The reverb tail over 4 seconds. Drag its start for pre-delay and wet level, its end for room size."));
     }
 
 private:
@@ -860,8 +858,7 @@ public:
     GlowDisplay(const std::vector<ParamDef>& defs, Get get, Set set) : HandleDisplay(defs, std::move(get), std::move(set))
     {
         setFixedWidth(130);
-        setToolTip(tr("Brightness across (dark to bright): what is above the threshold glows, as strongly as the curve is high. Drag "
-                      "the handle: across for the threshold, up for the intensity."));
+        setToolTip(tr("Drag the handle: across for the threshold, up for the intensity."));
     }
 
 private:

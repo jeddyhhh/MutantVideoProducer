@@ -104,9 +104,8 @@ void RelinkDialog::refresh()
     const int missing = missingCount();
     m_summary->setText(missing == 0
                            ? tr("Every file was found. Its events are back online.")
-                           : tr("%n file(s) used by this project can't be found: they were moved, renamed or are on a drive "
-                                "that isn't connected. Their events show as \"Media offline\". Locate a file (the others are "
-                                "then looked for next to it), or search a folder for all of them.",
+                           : tr("%n file(s) used by this project can't be found (moved, renamed or on a disconnected drive). Locate "
+                                "one and the rest are searched for next to it, or search a folder.",
                                 nullptr, missing));
 }
 

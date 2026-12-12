@@ -18,6 +18,8 @@ so a plugin can do almost anything you can do by hand, and nothing more.
 
 ## Using plugins
 
+![Manage Plugins](screenshots/plugins.png)
+
 - **Every plugin starts off**, the ones that come with MVP too. **Tools > Plugins > Manage Plugins** lists them all:
   tick one to turn it on (its commands go in the menu, and its tab, if it has one, appears at once), untick it to turn
   it off. **Turn All On** and **Turn All Off** do the lot.

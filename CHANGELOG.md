@@ -2,6 +2,34 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.6.0 (2026-12-12)
+
+### Added
+
+- **42 more 3D environments** (61 in all), from the later showcase videos, without their people: clubs, a rooftop,
+  the moon, highways, a gas station, a sea bridge, caves, a throne room, a disco, a pool villa, a lemonade stand, a
+  bare forest, a living room, a shed, a galaxy, a big city, a zoo, a traffic jam, a night club, a car park, a leisure
+  centre, a high street and more. Their own models (cars, a quad bike, props) and textures come with them in
+  `models/3d/sets`. A texture path not found as given is now looked for beside the program, like a model's.
+- **3D editor shot tools**: **Lens** in mm for the scene's camera; **Frame the picked** Close, Medium and Wide;
+  **Over the shoulder of** someone, left or right; **Reference...** fades a picture or video over the view to line a
+  shot up; a line under the view shows objects, triangles and size against the limits.
+- **Director mode is a preference**: the animation editor's Director (write a scene like a script) is off by default;
+  turn it on in **Options > Preferences**.
+- **AI**: a quick start page for assistants (`ai-quickstart.md`: recipes for music videos, 3D scenes, cartoons and
+  documentaries), and `graphics_overlay` `environments`, `add_environment` and `models` for 3D scenes.
+- **Tutorials**: 19, 3D Scenes, and 20, Plugins; Cutting to the Beat adds the tempo map, Find Hits and PiP moves.
+- **Clearer wording**: shorter tooltips and hints across the program.
+- **Seven more themes**: Deep Ocean and Sandstone (Modern); Plasma Display, Home Micro, Pocket LCD, Line Printer and
+  Vector Arcade (Retro).
+- **Retro themes**: the last tab has its right-hand line again.
+- **Live fits a 1366-wide screen again** in the Sidebar layout (Lock BPM moved under the tempo).
+- **3D editor**: the Pose turns sit on their own row, so the Object tab's Model... button isn't cut off.
+- **No drawn mouth for lip sync**: `"mouth": false` on one of the bundled people (**Drawn mouth** in the 3D editor)
+  leaves out the mouth on its face, so only the lip-sync mouth shows.
+- **Pictures to pick from**: **Model...** shows every model that comes with MVP as a picture (by folder, with a
+  search), and **Environment** has **Pictures...**.
+
 ## 1.5.0 (2026-12-11)
 
 ### Added

@@ -25,6 +25,7 @@
 #include <QFile>
 #include <QFormLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QLineF>
@@ -37,6 +38,8 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSettings>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QTabWidget>
@@ -266,15 +269,86 @@ int main(int argc, char **argv) {
               qAlpha(a.pixel(320, 5)) == 0,
           "3D: a lit box over a floor, turning in time, PS1 and N64 differ, 15-bit colour, clear above the floor");
     QJsonArray tooMany;
-    for (int i = 0; i < 513; ++i)
+    for (int i = 0; i < 1025; ++i)
       tooMany.append(QJsonObject{{"shape", "cube"}, {"scale", 0.1}});
     QJsonArray heavy;
-    for (int i = 0; i < 40; ++i)
+    for (int i = 0; i < 300; ++i)
       heavy.append(QJsonObject{{"shape", "sphere"}, {"segments", 16}}); // (256 triangles each)
     check(!motion::validate(world("ps1", tooMany)).isEmpty() && !motion::validate(world("ps1", heavy)).isEmpty() &&
               !motion::validate(world("ps2", objects)).isEmpty() &&
               !motion::validate(world("ps1", {QJsonObject{{"shape", "teapot"}}})).isEmpty(),
-          "3D limits: 513 objects, over 8192 triangles, an unknown style or shape refused");
+          "3D limits: 1025 objects, over 65536 triangles, an unknown style or shape refused");
+    {
+      // Camera roll turns the picture: a wide bar lies across, rolled 90° it stands up.
+      auto with = [&](const QJsonArray &objs, const char *group, const char *key, const QJsonValue &v) {
+        QJsonObject s = world("n64", objs), l = s["layers"].toArray()[0].toObject(), g = l[group].toObject();
+        g[key] = v;
+        l[group] = g;
+        s["layers"] = QJsonArray{l};
+        return s;
+      };
+      auto extent = [](const QImage &img) {
+        int x0 = 1 << 30, x1 = -1, y0 = 1 << 30, y1 = -1;
+        for (int y = 0; y < img.height(); ++y)
+          for (int x = 0; x < img.width(); ++x)
+            if (const QRgb p = img.pixel(x, y); qAlpha(p) == 255 && qRed(p) > 120 && qRed(p) > qBlue(p) + 60) {
+              x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+            }
+        return QSize(x1 - x0, y1 - y0);
+      };
+      const QJsonArray bar{QJsonObject{{"shape", "cube"}, {"y", 0.4}, {"sx", 3}, {"sy", 0.2}, {"color", "#e8643c"}}};
+      const QSize flat = extent(picture(world("n64", bar), 0, size)), up = extent(picture(with(bar, "camera", "roll", 90), 0, size));
+      check(flat.width() > flat.height() * 3 && up.height() > up.width() * 3,
+            QString("3D camera roll: a bar %1x%2 across, rolled 90° %3x%4").arg(flat.width()).arg(flat.height()).arg(up.width()).arg(up.height()));
+      // Depth of field: focused on the near box, the far one blurs and the near one stays sharp.
+      const QJsonArray two{QJsonObject{{"shape", "cube"}, {"id", "near"}, {"x", -1}, {"y", 0.5}, {"z", 2}, {"scale", 0.6}, {"color", "#e8643c"}},
+                           QJsonObject{{"shape", "cube"}, {"id", "far"}, {"x", 3}, {"y", 0.5}, {"z", -8}, {"color", "#e8643c"}}};
+      const QImage sharp = picture(world("n64", two), 0, size);
+      auto changed = [&](const QImage &img, int from, int to) {
+        int n = 0;
+        for (int y = 0; y < img.height(); ++y)
+          for (int x = from; x < to; ++x)
+            n += img.pixel(x, y) != sharp.pixel(x, y);
+        return n;
+      };
+      QJsonObject focus{{"distance", 2.6}, {"range", 1}, {"blur", 4}};
+      const QImage byDistance = picture(with(two, "focus", "blur", 4), 0, size);
+      QJsonObject s = world("n64", two), l = s["layers"].toArray()[0].toObject();
+      l["focus"] = focus;
+      s["layers"] = QJsonArray{l};
+      const QImage focused = picture(s, 0, size);
+      focus["target"] = "near";
+      l["focus"] = focus;
+      s["layers"] = QJsonArray{l};
+      const QImage onNear = picture(s, 0, size);
+      focus["target"] = "nobody";
+      l["focus"] = focus;
+      s["layers"] = QJsonArray{l};
+      const int nearChanged = changed(focused, 0, 320), farChanged = changed(focused, 320, 640);
+      check(farChanged > 200 && nearChanged < farChanged / 4 && changed(onNear, 320, 640) > 200 && byDistance != sharp &&
+                !motion::validate(s).isEmpty(),
+            QString("3D focus: the far box blurs (%1 pixels changed), the near one hardly (%2); on an object too; an unknown target refused")
+                .arg(farChanged).arg(nearChanged));
+      // The spline curve goes through its keys without stopping at them.
+      const QJsonObject line{{"keyframes", QJsonArray{QJsonArray{0, 0, "spline"}, QJsonArray{1, 1, "spline"}, QJsonArray{2, 2}}}};
+      QJsonObject smooth = line;
+      smooth["keyframes"] = QJsonArray{QJsonArray{0, 0, "smooth"}, QJsonArray{1, 1, "smooth"}, QJsonArray{2, 2}};
+      auto at = [](const QJsonObject &k, double t) { return motion::evaluate(k, t, {}).toDouble(); };
+      const double through = at(line, 1.05) - at(line, 0.95), stops = at(smooth, 1.05) - at(smooth, 0.95);
+      check(std::abs(through - 0.1) < 0.01 && stops < 0.03 && std::abs(at(line, 1) - 1) < 1e-9 &&
+                motion::validate(scene({rect("r", 0, 0, 1, 1)})).isEmpty() &&
+                motion::validate(scene({QJsonObject{{"type", "rect"}, {"id", "r"}, {"x", line}, {"y", 0}, {"width", 1}, {"height", 1}}})).isEmpty(),
+            QString("spline keys: through a key at speed (%1 over 0.1 s; smooth stops: %2)").arg(through).arg(stops));
+    }
+    { // Keys out of order or twice at a time are put right (the last of a time kept), not refused.
+      const QJsonObject messy{{"version", 2}, {"layers", QJsonArray{QJsonObject{{"type", "rect"}, {"id", "r"},
+          {"x", QJsonObject{{"keyframes", QJsonArray{QJsonArray{1, 0.5}, QJsonArray{0, 0.1}, QJsonArray{1, 0.9}}}}}}}}};
+      const QJsonObject tidy = motion::tidyKeys(messy);
+      const QJsonArray keys = tidy["layers"].toArray()[0].toObject()["x"].toObject()["keyframes"].toArray();
+      const QJsonObject route = motion::preset("motion_route");
+      check(!motion::validate(messy).isEmpty() && motion::validate(tidy).isEmpty() && keys.size() == 2 && motion::tidyKeys(route) == route && keys[1].toArray()[1].toDouble() == 0.9,
+            "keyframes: tidyKeys sorts them and keeps the last key of a time " + motion::validate(tidy));
+    }
     {
       // Lamps, cast shadows, mirrors, chrome, the sky, biomes and weather (drawn small, on the CPU).
       QJsonArray fiveTwelve = tooMany;
@@ -282,12 +356,12 @@ int main(int argc, char **argv) {
       QJsonArray nineLamps;
       for (int i = 0; i < 9; ++i)
         nineLamps.append(QJsonObject{{"shape", "light"}});
-      check(motion::validate(world("ps1", fiveTwelve)).isEmpty() && !motion::validate(world("ps1", nineLamps)).isEmpty() &&
+      check(motion::validate(world("ps1", fiveTwelve)).isEmpty() && motion::validate(world("ps1", nineLamps)).isEmpty() &&
                 !retro3d::check({{"biome", "moon"}}).isEmpty() && retro3d::check({{"biome", "desert"}}).isEmpty() &&
                 !retro3d::check({{"weather", "hail"}}).isEmpty() && retro3d::check({{"weather", QJsonObject{{"type", "snow"}}}}).isEmpty() &&
                 !retro3d::check({{"objects", QJsonArray{QJsonObject{{"shadow", "soft"}}}}}).isEmpty() &&
                 !retro3d::check({{"objects", QJsonArray{QJsonObject{{"shape", "light"}, {"target", "nobody"}}}}}).isEmpty(),
-            "3D: 512 objects fine; 9 lights, an unknown biome, weather or shadow, a light's missing target refused");
+            "3D: 512 objects and 9 lights fine; an unknown biome, weather or shadow, a light's missing target refused");
       const QSize small(160, 120);
       auto draw = [&](const QJsonArray &objects, const QJsonObject &more = {}) {
         QJsonObject layer{{"style", "n64"}, {"background", "#000000"},
@@ -315,6 +389,14 @@ int main(int argc, char **argv) {
                 qRed(lit.pixel(2, 2)) < 40 && qRed(spotLit.pixel(under)) > 150 && qRed(spotLit.pixel(under.x() + 45, under.y())) < 40,
             QString("3D lamps: a red point light lights the floor under it (%1 vs %2), not far off; a spot only in its cone")
                 .arg(qRed(lit.pixel(under))).arg(qRed(unlit.pixel(under))));
+      { // More than 8 lamps: the 8 nearest the camera light it (the red one over the floor, listed last, among them).
+        QJsonArray many{floor};
+        for (int i = 0; i < 8; ++i)
+          many.append(QJsonObject{{"shape", "light"}, {"x", -30 - i}, {"y", 1}, {"z", -30}, {"color", "#2020ff"}, {"range", 1}});
+        many.append(lamp);
+        const int red = qRed(draw(many, {{"light", dark}}).pixel(under));
+        check(red > qRed(unlit.pixel(under)) + 80, QString("3D: 9 lamps, the 8 nearest the camera light the picture (red %1)").arg(red));
+      }
       // "visible" as 0/1 (as keyframes give it) as well as true/false: 0 hides the box.
       {
         QJsonObject hid0{{"shape", "cube"}, {"y", 0.5}, {"color", "#ffffff"}}, hidFalse = hid0, shown1 = hid0;
@@ -550,10 +632,10 @@ int main(int argc, char **argv) {
                     "standing still (%6)")
                 .arg(boxSeen).arg(start).arg(end).arg(skinStart).arg(skinEnd).arg(still));
       QByteArray fan = "";
-      for (int i = 0; i < 8300; ++i)
-        fan += QStringLiteral("v %1 %2 0\n").arg(std::cos(i * 0.00075)).arg(std::sin(i * 0.00075)).toUtf8();
+      for (int i = 0; i < 66000; ++i)
+        fan += QStringLiteral("v %1 %2 0\n").arg(std::cos(i * 0.00009)).arg(std::sin(i * 0.00009)).toUtf8();
       fan += "f";
-      for (int i = 1; i <= 8300; ++i)
+      for (int i = 1; i <= 66000; ++i)
         fan += " " + QByteArray::number(i);
       const QString big = write("big.obj", fan + "\n"), broken = write("broken.glb", "glTF not really"),
                     badFace = write("bad.obj", "v 0 0 0\nf 1 2 3\n");
@@ -561,18 +643,104 @@ int main(int argc, char **argv) {
                 !motion::validate(world("ps1", {model(badFace)})).isEmpty() &&
                 !motion::validate(world("ps1", {QJsonObject{{"shape", "model"}}})).isEmpty() &&
                 motion::validate(world("ps1", {model(dir.filePath("gone.glb"))})).isEmpty(),
-            "3D models: over 8192 triangles, a broken GLB, a face off the end and no file refused; a missing file just isn't drawn");
+            "3D models: over 65536 triangles, a broken GLB, a face off the end and no file refused; a missing file just isn't drawn");
+      { // A hat on a part ("bone"): it moves as that part does; without one it stays where the model is.
+        QJsonObject body = model(skinnedFile);
+        body["id"] = "body";
+        body["color"] = "#000000"; // (only the hat is orange)
+        QJsonObject hat{{"shape", "cube"}, {"id", "hat"}, {"parent", "body"}, {"bone", "bone"}, {"scale", 0.3}, {"y", 0.6}, {"color", "#e8643c"}};
+        QJsonObject fixed = hat;
+        fixed.remove("bone");
+        double on0 = 0, on1 = 0, off0 = 0, off1 = 0;
+        orange(picture(world("ps1", {body, hat}), 0, size), &on0);
+        orange(picture(world("ps1", {body, hat}), 0.9, size), &on1);
+        orange(picture(world("ps1", {body, fixed}), 0, size), &off0);
+        orange(picture(world("ps1", {body, fixed}), 0.9, size), &off1);
+        QJsonObject wrong = hat, notModel = hat;
+        wrong["bone"] = "nope";
+        notModel["parent"] = "box";
+        const QJsonObject box{{"shape", "cube"}, {"id", "box"}};
+        check(motion::validate(world("ps1", {body, hat})).isEmpty() && on0 > 0 && std::abs((on1 - on0) - (skinEnd - skinStart)) < 25 &&
+                  std::abs(off1 - off0) < 5 && !motion::validate(world("ps1", {body, wrong})).isEmpty() &&
+                  !motion::validate(world("ps1", {body, box, notModel})).isEmpty(),
+              QString("3D bones: a hat on the part moves with it (%1 to %2, the model %3 to %4), not without (%5 to %6); "
+                      "an unknown part or a parent that isn't a model refused")
+                  .arg(on0).arg(on1).arg(skinStart).arg(skinEnd).arg(off0).arg(off1));
+      }
+      { // A pose: a part turned on top of the animation (keyed too), what hangs from it going along; checked against its parts.
+        QJsonObject still = model(skinnedFile);
+        still["animation"] = -1;
+        QJsonObject turned = still, keyed = still, rolled = still;
+        turned["pose"] = QJsonObject{{"bone", QJsonObject{{"ry", 90}}}};
+        keyed["pose"] = QJsonObject{{"bone", QJsonObject{{"ry", QJsonObject{{"keyframes", QJsonArray{QJsonArray{0, 0}, QJsonArray{1, 90}}}}}}}};
+        keyed["id"] = "keyed";
+        rolled["id"] = "body";
+        rolled["color"] = "#000000";
+        const QJsonObject hat{{"shape", "cube"}, {"id", "hat"}, {"parent", "body"}, {"bone", "bone"}, {"scale", 0.2}, {"y", 0.8}, {"color", "#e8643c"}};
+        double up = 0, over = 0;
+        orange(picture(world("ps1", {rolled, hat}), 0, size), &up);
+        rolled["pose"] = QJsonObject{{"bone", QJsonObject{{"rz", 90}}}};
+        orange(picture(world("ps1", {rolled, hat}), 0, size), &over);
+        const int flat = orange(picture(world("ps1", {still}), 0, size)), side = orange(picture(world("ps1", {turned}), 0, size)),
+                  key0 = orange(picture(world("ps1", {keyed}), 0, size)), key1 = orange(picture(world("ps1", {keyed}), 1, size));
+        QJsonObject noPart = turned, notModel{{"shape", "cube"}, {"id", "c"}, {"pose", QJsonObject{{"x", QJsonObject{}}}}};
+        noPart["pose"] = QJsonObject{{"nope", QJsonObject{{"rz", 5}}}};
+        check(motion::validate(world("ps1", {turned, keyed})).isEmpty() && flat > 400 && side < flat / 10 && key0 > 400 && key1 < key0 / 10 &&
+                  over < up - 30 && !motion::validate(world("ps1", {noPart})).isEmpty() && !motion::validate(world("ps1", {notModel})).isEmpty(),
+              QString("3D pose: a part turned edge-on (%1 to %2 pixels), keyed (%3 to %4), a hat on it swung over (%5 to %6); "
+                      "an unknown part or a pose on something that isn't a model refused")
+                  .arg(flat).arg(side).arg(key0).arg(key1).arg(up).arg(over));
+      }
       { // The models that come with MVP (data/models/3d): every one loads, small enough for a layer.
         QStringList bad;
         int count = 0;
-        for (const QString &sub : {QStringLiteral("animals"), QStringLiteral("cars")})
+        for (const QString &sub : {QStringLiteral("animals"), QStringLiteral("cars"), QStringLiteral("characters")})
           for (const QFileInfo &f : QDir("data/models/3d/" + sub).entryInfoList({"*.glb"}, QDir::Files)) {
             ++count;
             QString error;
             if (!motion::validate(world("n64", {model(f.absoluteFilePath())})).isEmpty() || !model3d::load(f.absoluteFilePath(), &error))
               bad << f.fileName() + " " + error;
           }
-        check(count == 34 && bad.isEmpty(), QString("3D models included: %1 load and fit a layer %2").arg(count).arg(bad.join(", ")));
+        check(count == 54 && bad.isEmpty(), QString("3D models included: %1 load and fit a layer %2").arg(count).arg(bad.join(", ")));
+        // The people's drawn mouth ("mouth": false leaves it out for a lip-sync one): 8 triangles on each but the
+        // zombie (6) and the knight (a visor, none).
+        QStringList mouths;
+        for (const QFileInfo &f : QDir("data/models/3d/characters").entryInfoList({"*.glb"}, QDir::Files)) {
+          int n = 0;
+          for (const model3d::Triangle &t : model3d::load(f.absoluteFilePath())->pose(-1, 0, true))
+            n += t.mouth;
+          mouths << f.baseName().mid(10) + "=" + QString::number(n);
+        }
+        check(mouths.join(" ").count("=8") == 18 && mouths.contains("zombie=6") && mouths.contains("knight=0"), "3D people's drawn mouths found: " + mouths.join(" "));
+      }
+      { // The camera's frame: a cube framed 1 unit high fills more of the picture than framed 6 high, from as far off.
+        auto framed = [&](QJsonValue frame) {
+          QJsonObject s = world("n64", {QJsonObject{{"shape", "cube"}, {"id", "c"}, {"x", 3}, {"y", 0.5}, {"color", "#e8643c"}}});
+          QJsonArray layers = s["layers"].toArray();
+          QJsonObject l = layers[0].toObject();
+          l["camera"] = QJsonObject{{"x", 0}, {"y", 0}, {"z", 30}, {"target", "c"}, {"frame", frame}};
+          layers[0] = l;
+          s["layers"] = layers;
+          return orange(picture(s, 0, size));
+        };
+        const int close = framed(1), wide = framed(6), far = framed("wide");
+        check(close > wide * 4 && wide > 0 && far > 0, QString("3D camera frame: 1 unit high %1 pixels, 6 high %2, wide %3").arg(close).arg(wide).arg(far));
+      }
+      { // recolor: a character's texture painted over (all of it, green) draws green; a bad area is refused.
+        const QString man = QFileInfo("data/models/3d/characters/character-male-c.glb").absoluteFilePath();
+        QJsonObject green = model(man), bad = model(man);
+        green["recolor"] = QJsonArray{QJsonObject{{"area", QJsonArray{0, 0, 1, 1}}, {"color", "#00ff00"}}};
+        bad["recolor"] = QJsonArray{QJsonObject{{"area", QJsonArray{0, 0, 2}}, {"color", "#00ff00"}}};
+        auto greens = [&](const QImage &img) {
+          int n = 0;
+          for (int y = 0; y < img.height(); ++y)
+            for (int x = 0; x < img.width(); ++x)
+              n += qGreen(img.pixel(x, y)) > qRed(img.pixel(x, y)) + 60 && qGreen(img.pixel(x, y)) > qBlue(img.pixel(x, y)) + 60;
+          return n;
+        };
+        const int plain = greens(picture(world("n64", {model(man)}), 0, size)), painted = greens(picture(world("n64", {green}), 0, size));
+        check(painted > plain + 200 && !motion::validate(world("n64", {bad})).isEmpty(),
+              QString("3D recolor: the model's texture painted green (%1 green pixels, %2 before); a bad area refused").arg(painted).arg(plain));
       }
       { // The environment presets (models/3d/environments): valid scenes whose every model loads (beside the program).
         QStringList bad;
@@ -589,10 +757,14 @@ int main(int argc, char **argv) {
           if (!artifacts.isEmpty()) // (a picture of each, through its own camera)
             picture(scene({layer}), 0, QSize(480, 270)).save(artifacts + "/environment_" + f.baseName() + ".png");
           for (const QJsonValue o : layer["objects"].toArray())
+          {
             if (const QString m = o.toObject()["model"].toString(); !m.isEmpty() && !model3d::load(m))
               bad << f.fileName() + ": no " + m;
+            if (const QString t = o.toObject()["texture"].toString(); t.startsWith("models/") && !QFileInfo::exists("data/" + t))
+              bad << f.fileName() + ": no " + t;
+          }
         }
-        check(count == 19 && bad.isEmpty(), QString("3D environments: %1 presets, valid, every model found %2").arg(count).arg(bad.join(", ")));
+        check(count == 61 && bad.isEmpty(), QString("3D environments: %1 presets, valid, every model found %2").arg(count).arg(bad.join(", ")));
       }
       // Corrupted models: holes torn in a model (the same every frame); 0 leaves it whole.
       QByteArray grid = "mtllib box.mtl\nusemtl paint\n";
@@ -774,6 +946,42 @@ int main(int argc, char **argv) {
       const QJsonObject out = editScene3d(nullptr, box3d, scene({box3d}), 4, 0, &changed);
       check(changed && out["objects"].toArray().size() > 10 && out["id"] == box3d["id"] && out["width"] == box3d["width"],
             QString("3D editor: an environment preset loaded in place of the scene (%1 objects)").arg(out["objects"].toArray().size()));
+    }
+    { // The camera tools: Lens in mm sets the field of view, Close frames the picked box from in front, over the
+      // shoulder of a second box; the limits line; the environment pictures (one for each preset).
+      QJsonObject two = box3d;
+      two["objects"] = QJsonArray{box3d["objects"].toArray()[0], QJsonObject{{"shape", "cube"}, {"id", "near"}, {"x", 0.6}, {"z", 1.6}}};
+      QString limitsText;
+      int pictures = -1;
+      QJsonObject closeCam;
+      bool changed = false;
+      QTimer::singleShot(300, [&] {
+        for (auto *w : QApplication::topLevelWidgets())
+          if (w->objectName() == "scene3dEditor" && w->isVisible()) {
+            w->findChild<QListWidget *>("scene3dObjects")->setCurrentRow(0);
+            w->findChild<QSpinBox *>("scene3dLens")->setValue(85);
+            w->findChild<QPushButton *>("scene3dFrameClose")->click();
+            limitsText = w->findChild<QLabel *>("scene3dLimits")->text();
+            QTimer::singleShot(400, [&] {
+              for (auto *g : QApplication::topLevelWidgets())
+                if (g->objectName() == "scene3dGallery" && g->isVisible()) {
+                  pictures = g->findChild<QListWidget *>("scene3dGalleryGrid")->count();
+                  qobject_cast<QDialog *>(g)->reject();
+                }
+            });
+            w->findChild<QPushButton *>("scene3dEnvironmentPictures")->click();
+            auto *shoulder = w->findChild<QComboBox *>("scene3dShoulder");
+            shoulder->setCurrentIndex(shoulder->findData("near"));
+            w->findChild<QPushButton *>("scene3dShoulderLeft")->click();
+            w->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+          }
+      });
+      const QJsonObject out = editScene3d(nullptr, two, scene({two}), 4, 0, &changed);
+      const QJsonObject cam = out["camera"].toObject();
+      check(changed && std::abs(cam["fov"].toDouble() - 16.07) < 0.05 && cam["z"].toDouble() > 2 && limitsText.contains("/ " + QLocale().toString(1024)) &&
+                limitsText.contains("Triangles") && pictures == 61,
+            QString("3D editor: Lens 85 mm = fov %1, over the shoulder of the near box (camera z %2, behind it at 1.6), limits shown, "
+                    "%3 environment pictures").arg(cam["fov"].toDouble()).arg(cam["z"].toDouble()).arg(pictures));
     }
     { // A height that follows the music (♪): editing it moves its resting value and keeps it on the beat.
       QJsonObject bound = box3d;
@@ -1525,8 +1733,14 @@ int main(int argc, char **argv) {
   check(arranged.size()==2&&std::abs(arranged[0].toObject()["x"].toDouble())<.00001&&std::abs(arranged[1].toObject()["x"].toDouble())<.00001,"composer arranges multiple selected layers in one operation");
   check(project.undoStack()->count()==beforeWorkflow+1,"composer workflow apply produces one undo step");
   project.undoStack()->undo();check(project.timeline()==timeline,"undo restores the scene before workflow edits");
-  // The Director: a scene written as a script is built when the composer opens, and Apply keeps the script with it.
+  // The Director (turned on in Preferences: off at first): a scene written as a script is built when the composer
+  // opens, and Apply keeps the script with it.
   {
+    // (settings need a name to be kept under: this test's own, given back after)
+    const QString org = QCoreApplication::organizationName(), app = QCoreApplication::applicationName();
+    QCoreApplication::setOrganizationName("Mutant Video Producer");
+    QCoreApplication::setApplicationName("MvpMotionTest");
+    QSettings().setValue("graphics/director", true);
     timeline = project.timeline();
     timeline.findClip(eid)->generator.data = QJsonObject{
         {"version", 2}, {"layers", QJsonArray{}},
@@ -1550,6 +1764,9 @@ int main(int argc, char **argv) {
         }
     });
     composeGraphics(&parent, &project, eid);
+    QSettings().remove("graphics/director");
+    QCoreApplication::setOrganizationName(org);
+    QCoreApplication::setApplicationName(app);
     const QJsonObject directed = project.timeline().findClip(eid)->generator.data;
     bool gus = false;
     for (auto v : directed["layers"].toArray())

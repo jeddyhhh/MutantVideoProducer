@@ -991,7 +991,7 @@ public:
     void installModes(QHBoxLayout* row)
     {
         pages->addWidget(expertPage);
-        if (!animation) {
+        if (!animation || !QSettings().value("graphics/director", false).toBool()) { // (Director: a Preferences setting, off at first)
             pages->setCurrentWidget(expertPage);
             return;
         }
@@ -1182,8 +1182,7 @@ public:
         if (testAttribute(Qt::WA_DontShowOnScreen))
             dialog.setAttribute(Qt::WA_DontShowOnScreen);
         auto* root = new QVBoxLayout(&dialog);
-        auto* hint = new QLabel(tr("Give layers a Brand colour in Layout first. A kit then sets those colours and the text fonts; locked "
-                                   "layers and animated colours are left as they are."));
+        auto* hint = new QLabel(tr("Mark layers with a Brand colour in Layout first; a kit then sets those colours and fonts."));
         hint->setWordWrap(true);
         root->addWidget(hint);
         auto* form = new QFormLayout;
@@ -1451,8 +1450,7 @@ public:
         nameEdit->setObjectName("graphicsCharacterName");
         nameEdit->setPlaceholderText(tr("Their name, e.g. Gus"));
         form->addRow(tr("Name"), nameEdit);
-        auto* note = new QLabel(tr("Their mouth moves with the voice bound under their name (lower case): Scene > Bind audio for "
-                                   "animation, from their voice track. With the track's words, the mouth takes their shapes."));
+        auto* note = new QLabel(tr("Their mouth follows the voice bound under their name (Scene > Bind audio for animation)."));
         note->setWordWrap(true);
         form->addRow(note);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -1793,8 +1791,8 @@ public:
             audioAttack->setValue(spec["attack"].toDouble(.03));
             audioRelease->setValue(spec["release"].toDouble(.12));
         }
-        audioState->setText(bound.isEmpty() ? tr("%1 doesn't follow a sound. For a talking mouth: follow it with the height (scale_y), 0.1 when "
-                                                 "silent and 2.5 at full volume, with the layer's anchor at its top (anchor_y 0) so it opens downwards.")
+        audioState->setText(bound.isEmpty() ? tr("%1 doesn't follow a sound. For a talking mouth, have its height (scale_y) follow it: 0.1 silent to "
+                                                 "2.5 loud, anchored at the top.")
                                                   .arg(propertyBox->currentText())
                                             : tr("%1 follows \"%2\".").arg(propertyBox->currentText(), bound));
     }
@@ -1948,9 +1946,7 @@ public:
             if (!loading)
                 refreshKeys();
         });
-        layout->addWidget(new QLabel(tr("Drag diamonds to retime keys. Colours and text are also "
-                                        "animatable.\nAdvanced property paths and values are "
-                                        "available in Scene data.")));
+        layout->addWidget(new QLabel(tr("Drag diamonds to retime keys.")));
         auto* follow = new QGroupBox(tr("Follow audio"));
         follow->setObjectName("graphicsFollowAudio");
         auto* ff = new QFormLayout(follow);
@@ -2016,7 +2012,7 @@ public:
         auto* addMove = new QPushButton(tr("Add move at the playhead"));
         addMove->setObjectName("graphicsAddMove");
         mf->addRow(addMove);
-        auto* moveHint = new QLabel(tr("On a character's own group (point, arms up and shrug turn its arms). Wave: on an arm's group (it turns at its anchor). Blink: on the eyes."));
+        auto* moveHint = new QLabel(tr("Point, arms up and shrug: on a character's group. Wave: on an arm. Blink: on the eyes."));
         moveHint->setWordWrap(true);
         mf->addRow(moveHint);
         layout->addWidget(movesBox);
@@ -2502,9 +2498,8 @@ public:
             layerJson->document()->setModified(false);
             syncJson();
         });
-        auto* hint = new QLabel(tr("Templates and reusable objects keep their data and animation.\nBinding audio only reads its "
-                                   "loudness and beats: it doesn't add the sound to the video.\nScene data shows every setting "
-                                   "of the scene, for advanced changes."));
+        auto* hint = new QLabel(tr("Templates keep their data and animation. Bound audio only drives motion; it isn't added to the "
+                                   "video. Scene data shows every setting."));
         hint->setWordWrap(true);
         layout->addWidget(hint);
         return w;
@@ -2843,8 +2838,8 @@ QJsonObject pickAnimationAudio(QWidget* parent, Project* project, double duratio
     const auto showRange = [=] { start->setEnabled(!fromTrack()); span->setEnabled(!fromTrack()); };
     QObject::connect(media, &QComboBox::currentIndexChanged, &dialog, showRange);
     showRange();
-    auto* label = new QLabel(QObject::tr("Reads the sound's loudness and beats and keeps them under this name, so layers can move with it "
-                                 "(Animate > Follow audio, or start from the Audio Reactive layout).\nIt doesn't add the sound to the video."));
+    auto* label = new QLabel(QObject::tr("Use this sound's loudness and beats to move layers (Animate > Follow audio). The sound isn't added "
+                                         "to the video."));
     label->setWordWrap(true);
     root->addWidget(label);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -2986,8 +2981,7 @@ void chooseWaveformAudio(QWidget* parent, Project* project, int eventId)
     int idx = source->findData(previous["source_media_id"].toInt());
     if (idx >= 0)
         source->setCurrentIndex(idx);
-    root->addWidget(new QLabel(QObject::tr("The waveform is drawn from the file's own sound (before any effects on the timeline).\n"
-                                           "It's kept in the project; it doesn't add the sound to the video.")));
+    root->addWidget(new QLabel(QObject::tr("Drawn from the file's sound. It isn't added to the video.")));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Draw Waveform"));
     root->addWidget(buttons);

@@ -16,11 +16,18 @@ once: speed, autosave, startup, the Live tab's layout and updates. Settings are 
 | Synthwave Sunset | Deep purple with orange and pink, like an '80s poster. The theme a new install starts with. |
 | Arctic | Cool blue-grey with frosty accents: calm and low-contrast for long sessions. |
 | Studio Light | A light theme for daytime and bright rooms. |
+| Deep Ocean | Dark sea blue with teal accents and warm gold highlights. |
+| Sandstone | A warm light theme: sand and cream with terracotta accents. |
 | **Retro** | |
 | Terminal | Black with green phosphor text and amber highlights; monospaced type, square corners and green outlines everywhere. |
 | Amber Monitor | Terminal's amber twin: an amber phosphor screen, white-hot for whatever is on. |
 | DOS Blue | A text-mode program: bright blue, a grey menu bar and menus, cyan double-line boxes and yellow for whatever is on. |
 | Teletext | Black with the bold primaries of a TV text page: a blue menu bar, cyan outlines and yellow for whatever is on. |
+| Plasma Display | An orange gas-plasma screen, like an early portable computer, pale peach for whatever is on. |
+| Home Micro | An '80s home computer: lavender type on a blue-violet screen, yellow for whatever is on. |
+| Pocket LCD | A handheld game's screen: four shades of green, thick outlines. |
+| Line Printer | Green-bar printer paper: black type, dashed green outlines, dark green for whatever is on. |
+| Vector Arcade | White vector lines on black, like an old arcade cabinet, magenta for whatever is on. |
 | **Old desktops** | |
 | Ninety-Five | Like Windows 95: silver grey, raised and sunken 3D edges, navy for what's picked. |
 | Luna | Like Windows XP: beige panels, a blue menu bar, rounded buttons that glow orange, green ticks. |
@@ -61,6 +68,7 @@ desktops, normal for the rest), **Small** (more fits in the window), **Normal** 
 | Autosave (Preferences) | Every 2 minutes | Off, or every 1, 2, 5 or 10 minutes (see [Autosave](media.md#autosave-and-recovery)). |
 | Audio Scrubbing | On | Hear the sound under the cursor while dragging it or stepping frames. |
 | Reopen Last Project on Start (Preferences) | On | Opens the last project when Mutant Video Producer starts. |
+| Director Mode in the Animation Editor (Preferences) | Off | Adds the **Director** mode to the animation editor: write a scene like a script (see [Director](animation-scenes.md#director)). |
 | Check for Updates on Start (Preferences) | On | Once a day, asks GitHub whether a newer Mutant Video Producer is out (see [Updates](getting-started.md#updates)). |
 
 ## Performance

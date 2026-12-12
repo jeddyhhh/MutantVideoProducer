@@ -50,6 +50,14 @@ const std::vector<Colors> kThemes = {
      QColor(0xe9e9ec), QColor(0xf7f7f9), QColor(0xffffff), QColor(0xdcdce2), QColor(0xd0d0d8), QColor(0xb9cdf5), QColor(0xb4b4bc), QColor(0xc8c8d0),   QColor(0x1f1f24), QColor(Qt::black), QColor(0x5f5f68), QColor(0x7a7a84),   QColor(0x2f6fed), QColor(0xffffff),
      QColor(0xdcdce0), QColor(0xececf0), QColor(0xe4e4e9), QColor(0xcfd9ee), QColor(0xe2e2e7), QColor(0xcfd9ee),   QColor(0xf4f4f6), QColor(0xe6e6ea), QColor(0xf4f4f6), QColor(0x2f6fed), QColor(0xd4d4da),
      QColor(0x4b78c8), QColor(0x2f9a6a), QColor(0xff8a00), QColor(0xffffff), QColor(0x1f1f24), QColor(0xe0245e), QColor(0x7aa2f0), QColor(0xd8f5e6),   QColor(0x1f9d55), QColor(0xb07800), QColor(0xd0213f), QColor(0x1f6fd0), QColor(0x8040d0), QColor(0xd97a00),   QColor(Qt::black)},
+    {"deepocean", "Deep Ocean", true,
+     QColor(0x0f1e2a), QColor(0x0a151d), QColor(0x0c1822), QColor(0x22303b), QColor(0x33404a), QColor(0x1a585b), QColor(0x070e13), QColor(0x2e3b46),   QColor(0xd8eef2), QColor(0xecf6f8), QColor(0x7fa3ad), QColor(0x5d7b86),   QColor(0x2ec4b6), QColor(0x04201e),
+     QColor(0x0a151d), QColor(0x1d2c37), QColor(0x162530), QColor(0x204a50), QColor(0x0d1a24), QColor(0x204a50),   QColor(0x081017), QColor(0x0e1b26), QColor(0x070e13), QColor(0x2ec4b6), QColor(0x091219),
+     QColor(0x1f6f8b), QColor(0x2f7a5a), QColor(0xffc857), QColor(0xecf6f8), QColor(0xecf6f8), QColor(0xff5a5f), QColor(0x238a85), QColor(0xa8f0e0),   QColor(0x4cd6a0), QColor(0xffc857), QColor(0xff5a5f), QColor(0x7fd4ff), QColor(0xb39dff), QColor(0xffb347),   QColor(0xffffff)},
+    {"sandstone", "Sandstone", false,
+     QColor(0xefe6d8), QColor(0xf4eee4), QColor(0xf2ebe0), QColor(0xdcd4c7), QColor(0xcbc4b8), QColor(0xdfb49b), QColor(0xf8f4ed), QColor(0xd0c8bc),   QColor(0x2a2118), QColor(0x15100c), QColor(0x6e5f4e), QColor(0x958877),   QColor(0xc0582a), QColor(0xffffff),
+     QColor(0xf4eee4), QColor(0xe1d8cb), QColor(0xe8dfd2), QColor(0xdabeab), QColor(0xf1eade), QColor(0xdabeab),   QColor(0xf6f1ea), QColor(0xf1e8dc), QColor(0xf8f4ed), QColor(0xc0582a), QColor(0xf5f0e8),
+     QColor(0x5a7fa8), QColor(0x5e8a4a), QColor(0xe08a00), QColor(0x15100c), QColor(0x2a2118), QColor(0xd0213f), QColor(0xd08a67), QColor(0xd8ecd0),   QColor(0x3a8a4a), QColor(0xa86e00), QColor(0xc0302a), QColor(0x2a6ab0), QColor(0x8a4ab0), QColor(0xc06a00),   QColor(Qt::black)},
     {"terminal", "Terminal", true,
      QColor(0x050906), QColor(0x020403), QColor(0x030604), QColor(0x0c1a10), QColor(0x12301c), QColor(0x154a26), QColor(Qt::black), QColor(0x123320),   QColor(0xb8ffcf), QColor(0xe0ffe8), QColor(0x4e9c68), QColor(0x3a7a50),   QColor(0x33ff66), QColor(0x001a08),
      QColor(0x020403), QColor(0x08140c), QColor(0x061009), QColor(0x113a1f), QColor(0x060e09), QColor(0x113a1f),   QColor(Qt::black), QColor(0x050b07), QColor(Qt::black), QColor(0x33ff66), QColor(0x010302),
@@ -66,6 +74,26 @@ const std::vector<Colors> kThemes = {
      QColor(Qt::black), QColor(Qt::black), QColor(Qt::black), QColor(0x0000c0), QColor(0x0000ff), QColor(0x0000ff), QColor(Qt::black), QColor(0x0000ff),   QColor(0xffffff), QColor(0xffffff), QColor(0x00c8c8), QColor(0x5a5aff),   QColor(0x00ffff), QColor(Qt::black),
      QColor(Qt::black), QColor(0x00002a), QColor(0x000018), QColor(0x00005a), QColor(Qt::black), QColor(0x00005a),   QColor(Qt::black), QColor(0x0000a0), QColor(Qt::black), QColor(0xffff00), QColor(Qt::black),
      QColor(0x0000ff), QColor(0x00a000), QColor(0xffff00), QColor(0xffffff), QColor(0xffffff), QColor(0xff0000), QColor(0xff00ff), QColor(0x00ffff),   QColor(0x00ff00), QColor(0xffff00), QColor(0xff0000), QColor(0x00ffff), QColor(0xff00ff), QColor(0xffff00),   QColor(0xffffff)},
+    {"plasma", "Plasma Display", true,
+     QColor(0x0a0200), QColor(0x070100), QColor(0x080200), QColor(0x1e1614), QColor(0x2f2826), QColor(0x602109), QColor(0x040100), QColor(0x2a2321),   QColor(0xffa070), QColor(0xffd0b8), QColor(0xa8481c), QColor(0x793314),   QColor(0xff5a1a), QColor(0x1a0500),
+     QColor(0x070100), QColor(0x19110f), QColor(0x110a08), QColor(0x472011), QColor(0x080200), QColor(0x472011),   QColor(0x060100), QColor(0x090200), QColor(0x040100), QColor(0xff5a1a), QColor(0x060100),
+     QColor(0x8a2a08), QColor(0x5a3000), QColor(0xffd0a0), QColor(0xffd0b8), QColor(0xffd0b8), QColor(0xffe0c0), QColor(0xa93b11), QColor(0xffb080),   QColor(0xffa040), QColor(0xffd0a0), QColor(0xffffff), QColor(0xffb080), QColor(0xffd0a0), QColor(0xffd0a0),   QColor(0xffffff)},
+    {"homemicro", "Home Micro", true,
+     QColor(0x40318d), QColor(0x2d2263), QColor(0x332771), QColor(0x4f4196), QColor(0x5d509e), QColor(0x6358b0), QColor(0x1d163f), QColor(0x594c9c),   QColor(0xd8d4ff), QColor(0xeceaff), QColor(0x9c94dc), QColor(0x8076c4),   QColor(0xa59ff0), QColor(0x20185a),
+     QColor(0x2d2263), QColor(0x4b3d94), QColor(0x463790), QColor(0x5d51a6), QColor(0x362a78), QColor(0x5d51a6),   QColor(0x231b4e), QColor(0x3a2c7f), QColor(0x1d163f), QColor(0xa59ff0), QColor(0x261d55),
+     QColor(0x5a7ab0), QColor(0x5a8a4a), QColor(0xe6e66a), QColor(0xeceaff), QColor(0xeceaff), QColor(0xff7070), QColor(0x8278cd), QColor(0xc8f0a0),   QColor(0x9ae66a), QColor(0xe6e66a), QColor(0xff7070), QColor(0x9adcff), QColor(0xe69aff), QColor(0xe6e66a),   QColor(0xffffff)},
+    {"pocketlcd", "Pocket LCD", false,
+     QColor(0x9bbc0f), QColor(0xb9d057), QColor(0xafc93f), QColor(0x8fad0e), QColor(0x84a00d), QColor(0x769c1b), QColor(0xd2e193), QColor(0x87a40d),   QColor(0x0f380f), QColor(0x081c08), QColor(0x306230), QColor(0x507d26),   QColor(0x306230), QColor(0x9bbc0f),
+     QColor(0xb9d057), QColor(0x92b10e), QColor(0x96b60f), QColor(0x7ea115), QColor(0xaac633), QColor(0x7ea115),   QColor(0xc8da7b), QColor(0xa5c327), QColor(0xd2e193), QColor(0x306230), QColor(0xc3d76f),
+     QColor(0x5a8a20), QColor(0x4a7a30), QColor(0x0f380f), QColor(0x081c08), QColor(0x0f380f), QColor(0x0f380f), QColor(0x558224), QColor(0xc4dc6a),   QColor(0x0f380f), QColor(0x306230), QColor(0x0f380f), QColor(0x306230), QColor(0x0f380f), QColor(0x0f380f),   QColor(Qt::black)},
+    {"lineprinter", "Line Printer", false,
+     QColor(0xf6f4ea), QColor(0xf9f7f0), QColor(0xf8f6ee), QColor(0xe2e0d7), QColor(0xd1cfc7), QColor(0xafc4ac), QColor(0xfbfaf6), QColor(0xd6d4cc),   QColor(0x1a1a1a), QColor(0x0d0d0d), QColor(0x5a5a52), QColor(0x898880),   QColor(0x2a6a3a), QColor(0xffffff),
+     QColor(0xf9f7f0), QColor(0xe7e5dc), QColor(0xefede3), QColor(0xc1ccbc), QColor(0xf7f6ed), QColor(0xc1ccbc),   QColor(0xfaf9f3), QColor(0xf7f5ec), QColor(0xfbfaf6), QColor(0x2a6a3a), QColor(0xfaf8f2),
+     QColor(0x6a8aa8), QColor(0x6a9a6a), QColor(0xc08a00), QColor(0x0d0d0d), QColor(0x1a1a1a), QColor(0xc02020), QColor(0x719a78), QColor(0xcfe6cf),   QColor(0x2a7a3a), QColor(0xa07000), QColor(0xc02020), QColor(0x2a5a9a), QColor(0x7a3a9a), QColor(0xa06000),   QColor(Qt::black)},
+    {"vector", "Vector Arcade", true,
+     QColor(Qt::black), QColor(Qt::black), QColor(Qt::black), QColor(0x141414), QColor(0x262626), QColor(0x515559), QColor(Qt::black), QColor(0x212121),   QColor(0xc8dcff), QColor(0xe4eeff), QColor(0x5a7aa0), QColor(0x3f5570),   QColor(0xe8f4ff), QColor(Qt::black),
+     QColor(Qt::black), QColor(0x0f0f0f), QColor(0x080808), QColor(0x3a3d3f), QColor(Qt::black), QColor(0x3a3d3f),   QColor(Qt::black), QColor(Qt::black), QColor(Qt::black), QColor(0xe8f4ff), QColor(Qt::black),
+     QColor(0x1a4a7a), QColor(0x3a6a3a), QColor(0xff3df0), QColor(0xe4eeff), QColor(0xe4eeff), QColor(0xff3d5a), QColor(0x979fa6), QColor(0x9ae8ff),   QColor(0x5aff9a), QColor(0xfff05a), QColor(0xff3d5a), QColor(0x5ad8ff), QColor(0xff3df0), QColor(0xfff05a),   QColor(0xffffff)},
     {"ninetyfive", "Ninety-Five", false,
      QColor(0xc0c0c0), QColor(0xc0c0c0), QColor(0xffffff), QColor(0xc0c0c0), QColor(0xdcdcdc), QColor(0xb0b0b0), QColor(0x808080), QColor(0x808080),   QColor(Qt::black), QColor(Qt::black), QColor(0x404040), QColor(0x808080),   QColor(0x000080), QColor(0xffffff),
      QColor(0xa0a0a0), QColor(0xc0c0c0), QColor(0xb8b8b8), QColor(0xdcdcdc), QColor(0xc0c0c0), QColor(0xdcdcdc),   QColor(0xd4d4d4), QColor(0xc8c8c8), QColor(0xc0c0c0), QColor(0x000080), QColor(0xffffff),
@@ -123,7 +151,8 @@ Box boxStyle()
     if (id == QLatin1String("platinum") || id == QLatin1String("workstation") || id == QLatin1String("tracker"))
         return Box::Bevel;
     if (id == QLatin1String("terminal") || id == QLatin1String("amber") || id == QLatin1String("dosblue") || id == QLatin1String("teletext")
-        || id == QLatin1String("workbench"))
+        || id == QLatin1String("plasma") || id == QLatin1String("homemicro") || id == QLatin1String("pocketlcd")
+        || id == QLatin1String("lineprinter") || id == QLatin1String("vector") || id == QLatin1String("workbench"))
         return Box::Square;
     return Box::Flat;
 }
@@ -312,6 +341,7 @@ QString mono(const Mono& m)
                "QTabWidget::pane { border: 1px solid %5; background: %2; }"
                "QTabBar::tab { background: %2; color: %11; padding: 3px 12px; border: 1px solid %5; margin-right: -1px; }"
                "QTabBar::tab:selected { background: %3; color: %4; border-color: %3; }"
+               "QTabBar::tab:last, QTabBar::tab:only-one { margin-right: 0; }" // (the overlap clipped the last tab's right edge)
                "QPushButton { background: %2; color: %3; border: 1px solid %3; border-radius: 0; padding: 3px 12px; }"
                "QPushButton:hover { background: %3; color: %4; }"
                "QPushButton:disabled { color: %11; border-color: %6; }"
@@ -544,6 +574,16 @@ QString look(const QString& id)
                              "QMenuBar::item:selected { background: #ffff00; color: #0000ff; }"
                              "QTabBar::tab:selected { background: #ffff00; color: #000000; border-color: #ffff00; }")
             + menu("#000000", "#ffffff", "border: 1px solid #0000ff", "#ffff00", "#000000", "#0000ff", "#4a4acc", "#ffff00");
+    if (id == QLatin1String("plasma")) // an orange gas-plasma screen
+        return mono({kMonoFont, "#0a0200", "#ff5a1a", "#1a0500", "#8a2a08", "#3a1000", "#ffd0a0", "#1a0500", "#ffa070", "#000000", "#6a2a10", "1px solid"});
+    if (id == QLatin1String("homemicro")) // a home computer's blue-violet screen in its lighter border colour
+        return mono({kMonoFont, "#40318d", "#a59ff0", "#20185a", "#7869c4", "#5546a8", "#e6e66a", "#20185a", "#d8d4ff", "#2e2370", "#7a70b8", "1px solid"});
+    if (id == QLatin1String("pocketlcd")) // four greens of a handheld's LCD
+        return mono({kMonoFont, "#9bbc0f", "#0f380f", "#9bbc0f", "#306230", "#8bac0f", "#306230", "#9bbc0f", "#0f380f", "#a8c42a", "#5a7a30", "2px solid"});
+    if (id == QLatin1String("lineprinter")) // green-bar printer paper
+        return mono({kMonoFont, "#f6f4ea", "#1a1a1a", "#f6f4ea", "#9ab89a", "#dcebd8", "#2a6a3a", "#ffffff", "#1a1a1a", "#ffffff", "#9a9a90", "1px dashed"});
+    if (id == QLatin1String("vector")) // white vector lines on black, magenta for what's on
+        return mono({kMonoFont, "#000000", "#e8f4ff", "#000000", "#3a5a7a", "#0c1a2a", "#ff3df0", "#000000", "#c8dcff", "#000000", "#4a5a6a", "1px solid"});
     if (id == QLatin1String("ninetyfive"))
         return QString::fromLatin1(kNinetyFiveLook)
             + menu("#c0c0c0", "#000000", "border-width: 2px; border-style: solid; border-color: #dfdfdf #404040 #404040 #dfdfdf", "#000080", "#ffffff",

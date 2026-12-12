@@ -588,9 +588,7 @@ public:
             QObject::connect(mask, &QToolButton::clicked, this, [this] { m_view->toggleMask(m_path, m_index); });
         }
         if (!m_isRack && view->m_target.kind != FxTarget::Kind::Live && canTimeInBeats(e.type)) {
-            auto* beats = smallButton(QStringLiteral("♩"), QObject::tr("In beats: time this effect by the tempo map (Timeline > Tempo), not the clock.\n"
-                                                                      "It runs as it would at 60 BPM and speeds up and slows down with the tempo:\n"
-                                                                      "a rate per second becomes per beat, seconds become beats."), true);
+            auto* beats = smallButton(QStringLiteral("♩"), QObject::tr("Time this effect by the tempo map: rates per second become per beat, seconds become beats."), true);
             beats->setChecked(e.beats);
             theme::style(beats, QStringLiteral("QToolButton { color: @faint; } QToolButton:checked { color: @info; }"));
             l->addWidget(beats);
@@ -1195,8 +1193,7 @@ public:
         if (e.type == QLatin1String("corner_pin")) {
             auto* track = new QPushButton(QObject::tr("Track Corners"));
             track->setObjectName(QStringLiteral("trackCorners"));
-            track->setToolTip(QObject::tr("Put the corners on the four corners of a screen or sign in the shot under this event (on a "
-                                          "lower track), then follow them from the cursor on: keyframes on every frame (Event FX)"));
+            track->setToolTip(QObject::tr("Put the corners on a screen or sign in the shot below, then track them from the cursor on."));
             track->setEnabled(view->m_target.kind == FxTarget::Kind::Clip);
             QObject::connect(track, &QPushButton::clicked, view, [view, path, index] { view->trackCorners(path, index); });
             placeAfter(track);
@@ -1368,8 +1365,7 @@ DeviceChainView::DeviceChainView(Project* project, std::function<TimeUs()> curso
     });
     hl->addWidget(m_clearLiveButton);
     hl->addStretch(1);
-    hl->addWidget(help::hintButton(tr("Drag effects in front of or behind a device, or into a rack.\nDrop one on a rack's chain list for a "
-                                      "parallel chain.\nCtrl+drag copies. ◇ sets a keyframe.")));
+    hl->addWidget(help::hintButton(tr("Drag effects to reorder or into a rack. Ctrl+drag copies. ◇ sets a keyframe.")));
     l->addWidget(header);
 
     m_scroll = new QScrollArea;
@@ -2473,8 +2469,8 @@ void DeviceChainView::followAudio(const ParamRef& ref, const ParamDef& def)
     };
     connect(band, &QComboBox::currentIndexChanged, &dlg, onBand);
     onBand();
-    auto* note = new QLabel(tr("Keyframes follow the sound of the timeline over %1, replacing any there now. Hits: the kicks, "
-                               "snares, hi-hats, crashes or drops Tools > Find Hits finds (found now if not yet).")
+    auto* note = new QLabel(tr("Keyframes follow the timeline's sound over %1, replacing any there. Hits: the kicks, snares, "
+                               "hi-hats, crashes or drops found.")
                                 .arg(m_target.kind == FxTarget::Kind::Clip ? tr("the event") : tr("the whole project")));
     note->setWordWrap(true);
     form->addRow(note);

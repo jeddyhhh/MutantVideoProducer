@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QDir>
+#include <QDirIterator>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -24,7 +25,11 @@
 #include <QLabel>
 #include <QLineF>
 #include <QLineEdit>
+#include <QImageReader>
+#include <QListView>
 #include <QListWidget>
+#include <QLocale>
+#include <QPixmap>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -42,6 +47,7 @@
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -74,6 +80,10 @@ double keyTime(const QJsonObject& anim, double t)
     return std::round(t * 1000) / 1000;
 }
 
+// The curve keys set in the editor get (from the key to the next; "linear" leaves it off, the default).
+// ponytail: one for the open editor (it's modal); a parameter if two ever edit at once.
+QString keyCurve = QStringLiteral("linear");
+
 QJsonValue withValue(const QJsonValue& old, double t, const QJsonValue& value)
 {
     if (isBound(old) && value.isDouble()) { // (its resting value changes; it still follows the music)
@@ -92,6 +102,10 @@ QJsonValue withValue(const QJsonValue& old, double t, const QJsonValue& value)
         const double kt = k.at(0).toDouble();
         if (std::abs(kt - t) < 1e-3) {
             k[1] = value;
+            while (k.size() > 2)
+                k.removeLast();
+            if (keyCurve != QLatin1String("linear"))
+                k.append(keyCurve);
             keys[i] = k;
             anim[QLatin1String("keyframes")] = keys;
             return anim;
@@ -101,7 +115,10 @@ QJsonValue withValue(const QJsonValue& old, double t, const QJsonValue& value)
             break;
         }
     }
-    keys.insert(at, QJsonArray{t, value});
+    QJsonArray key{t, value};
+    if (keyCurve != QLatin1String("linear"))
+        key.append(keyCurve);
+    keys.insert(at, key);
     anim[QLatin1String("keyframes")] = keys;
     return anim;
 }
@@ -113,6 +130,8 @@ double tidy(double v) { return std::round(v * 1000) / 1000; }
 class View : public QWidget {
 public:
     QImage picture, overlay;
+    QImage reference; // (a picture or video frame to line the shot up with, faded over the view)
+    double referenceOpacity = 0.5;
     std::vector<std::pair<QPointF, bool>> marks; // (empties, in the picture's pixels; picked)
     // The picked object's handles: arrows (move), rings (turn) and stretch handles with a square in the middle (size).
     enum Kind { ArrowHandle, RingHandle, SizeHandle, MiddleHandle };
@@ -145,6 +164,11 @@ protected:
             return;
         p.drawImage(rect(), picture);
         p.drawImage(rect(), overlay);
+        if (!reference.isNull()) {
+            p.setOpacity(referenceOpacity);
+            p.drawImage(rect(), reference);
+            p.setOpacity(1);
+        }
         const double sx = double(width()) / picture.width(), sy = double(height()) / picture.height();
         p.setRenderHint(QPainter::Antialiasing);
         for (const auto& [at, picked] : marks) {
@@ -217,6 +241,162 @@ protected:
     }
 };
 
+// Pictures for the galleries: an environment through its own camera, a model from the front and a little to one side.
+QImage environmentPicture(const QString& file)
+{
+    QFile f(file);
+    QJsonObject layer = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("layer")).toObject()
+                                                    : QJsonObject{};
+    if (layer.isEmpty())
+        return {};
+    layer[QLatin1String("type")] = QStringLiteral("scene3d");
+    layer[QLatin1String("time")] = 0;
+    return retro3d::render(layer, {192, 108}, [](const QJsonObject& o) { return motion::texture3d(o, 0); });
+}
+QImage modelPicture(const QString& model)
+{
+    const QJsonObject layer{
+        {QStringLiteral("type"), QStringLiteral("scene3d")},
+        {QStringLiteral("style"), QStringLiteral("ps1")},
+        {QStringLiteral("background"), QStringLiteral("#3a4150")},
+        {QStringLiteral("time"), 0},
+        {QStringLiteral("camera"), QJsonObject{{QStringLiteral("x"), 1.1}, {QStringLiteral("y"), 0.55}, {QStringLiteral("z"), 1.5},
+                                               {QStringLiteral("look_y"), -0.02}, {QStringLiteral("fov"), 40}}},
+        {QStringLiteral("light"), QJsonObject{{QStringLiteral("x"), -0.5}, {QStringLiteral("y"), -0.8}, {QStringLiteral("z"), -0.4},
+                                              {QStringLiteral("ambient"), 0.55}}},
+        {QStringLiteral("objects"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("m")}, {QStringLiteral("shape"), QStringLiteral("model")},
+                                                           {QStringLiteral("model"), model}}}}};
+    return retro3d::render(layer, {192, 108}, [](const QJsonObject& o) { return motion::texture3d(o, 0); });
+}
+
+// A grid of pictures to pick one from (the environments, the models). Each is drawn after the grid opens, those in
+// view first, and kept for the next time; a folder list and a search narrow it. `other` adds a button for a file of
+// your own (chosen is then "?").
+class Gallery : public QDialog {
+public:
+    struct Item {
+        QString name, path, folder;
+    };
+    QString chosen;
+
+    Gallery(QWidget* parent, const QString& title, std::vector<Item> all, std::function<QImage(const QString&)> paint,
+            const QString& other = {})
+        : QDialog(parent), items(std::move(all)), picture(std::move(paint))
+    {
+        setWindowTitle(title);
+        setObjectName(QStringLiteral("scene3dGallery"));
+        resize(1000, 700);
+        auto* lay = new QVBoxLayout(this);
+        auto* top = new QHBoxLayout;
+        folders = new QComboBox;
+        folders->setObjectName(QStringLiteral("scene3dGalleryFolder"));
+        folders->addItem(tr("All"), QString());
+        QStringList names;
+        for (const Item& i : items)
+            if (!i.folder.isEmpty() && !names.contains(i.folder))
+                names << i.folder;
+        for (const QString& f : names)
+            folders->addItem(f, f);
+        folders->setVisible(names.size() > 1);
+        auto* find = new QLineEdit;
+        find->setPlaceholderText(tr("Find"));
+        find->setClearButtonEnabled(true);
+        top->addWidget(folders);
+        top->addWidget(find, 1);
+        lay->addLayout(top);
+        grid = new QListWidget;
+        grid->setObjectName(QStringLiteral("scene3dGalleryGrid"));
+        grid->setViewMode(QListView::IconMode);
+        grid->setIconSize(thumb);
+        grid->setStyleSheet(QStringLiteral("QListWidget { icon-size: 192px 108px; }")); // (over the theme's small icons)
+        grid->setGridSize(thumb + QSize(24, 40));
+        grid->setResizeMode(QListView::Adjust);
+        grid->setMovement(QListView::Static);
+        grid->setUniformItemSizes(true);
+        grid->setWordWrap(true);
+        QImage blank(thumb, QImage::Format_RGB32); // (each the size of its picture from the start: the grid lays out by it)
+        blank.fill(QColor(58, 65, 80));
+        for (const Item& i : items) {
+            auto* row = new QListWidgetItem(i.name, grid);
+            row->setData(Qt::UserRole, i.path);
+            row->setToolTip(i.path);
+            const auto it = cache().constFind(i.path);
+            row->setIcon(QPixmap::fromImage(it != cache().constEnd() ? *it : blank));
+            row->setData(Qt::UserRole + 1, it != cache().constEnd()); // (drawn)
+        }
+        lay->addWidget(grid, 1);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        if (!other.isEmpty())
+            connect(buttons->addButton(other, QDialogButtonBox::ActionRole), &QPushButton::clicked, this, [this] {
+                chosen = QStringLiteral("?");
+                accept();
+            });
+        lay->addWidget(buttons);
+        auto filter = [this, find] {
+            const QString folder = folders->currentData().toString(), text = find->text().trimmed();
+            for (int k = 0; k < grid->count(); ++k)
+                grid->item(k)->setHidden((!folder.isEmpty() && items[size_t(k)].folder != folder) ||
+                                         (!text.isEmpty() && !items[size_t(k)].name.contains(text, Qt::CaseInsensitive)));
+        };
+        connect(folders, &QComboBox::currentIndexChanged, this, filter);
+        connect(find, &QLineEdit::textChanged, this, filter);
+        connect(grid, &QListWidget::itemDoubleClicked, this, [this] { pick(); });
+        connect(buttons, &QDialogButtonBox::accepted, this, [this] { pick(); });
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+        connect(&painter, &QTimer::timeout, this, [this] { paintNext(); });
+        painter.start(0);
+    }
+
+private:
+    const QSize thumb{192, 108};
+    static QHash<QString, QImage>& cache()
+    {
+        static QHash<QString, QImage> pictures; // ponytail: kept for the session; a disk cache if opening gets slow
+        return pictures;
+    }
+    std::vector<Item> items;
+    std::function<QImage(const QString&)> picture;
+    QComboBox* folders = nullptr;
+    QListWidget* grid = nullptr;
+    QTimer painter;
+
+    void pick()
+    {
+        if (QListWidgetItem* i = grid->currentItem()) {
+            chosen = i->data(Qt::UserRole).toString();
+            accept();
+        }
+    }
+    void paintNext()
+    {
+        int k = -1;
+        for (int j = 0; j < grid->count() && k < 0; ++j) // (one in view first)
+            if (QListWidgetItem* it = grid->item(j); !it->data(Qt::UserRole + 1).toBool() && !it->isHidden() &&
+                                                     grid->visualItemRect(it).intersects(grid->viewport()->rect()))
+                k = j;
+        for (int j = 0; j < grid->count() && k < 0; ++j)
+            if (!grid->item(j)->data(Qt::UserRole + 1).toBool())
+                k = j;
+        if (k < 0) {
+            painter.stop();
+            return;
+        }
+        const QString path = items[size_t(k)].path;
+        QImage image = picture(path);
+        if (image.isNull()) {
+            image = QImage(thumb, QImage::Format_RGB32);
+            image.fill(QColor(58, 65, 80));
+        }
+        cache().insert(path, image);
+        grid->item(k)->setIcon(QPixmap::fromImage(image));
+        grid->item(k)->setData(Qt::UserRole + 1, true);
+    }
+};
+
+// A camera lens as on a 35 mm camera (24 mm high) and the scene camera's field of view (up and down, degrees).
+double lensToFov(double mm) { return 2 * std::atan(12.0 / std::max(1.0, mm)) * 180 / kPi; }
+double fovToLens(double fov) { return 12.0 / std::tan(std::clamp(fov, 1.0, 179.0) * kPi / 360); }
+
 class Editor : public QDialog {
 public:
     QJsonObject layer, scene;
@@ -242,6 +422,15 @@ public:
     QLineEdit* idEdit = nullptr;
     QComboBox* shapeBox = nullptr;
     QComboBox* parentBox = nullptr;
+    QComboBox* boneBox = nullptr;
+    QComboBox* posePart = nullptr;        // (a model's part to turn: its pose)
+    QDoubleSpinBox* poseTurn[3] = {};     // (that part's turn about x, y, z)
+    QComboBox* curveBox = nullptr;
+    QDoubleSpinBox* cameraRoll = nullptr;
+    QComboBox* focusOn = nullptr;
+    QDoubleSpinBox* focusDistance = nullptr;
+    QDoubleSpinBox* focusRange = nullptr;
+    QDoubleSpinBox* focusBlur = nullptr;
     QPushButton* colorButton = nullptr;
     QLineEdit* textureEdit = nullptr;
     QLineEdit* modelEdit = nullptr;
@@ -292,6 +481,12 @@ public:
     QDoubleSpinBox* shadowOpacity = nullptr;
     QDoubleSpinBox* corruptModels = nullptr;
     QComboBox* environmentBox = nullptr;
+    QSpinBox* lensBox = nullptr;
+    QComboBox* shoulderBox = nullptr; // (whose shoulder an over-the-shoulder shot looks past)
+    QLabel* limits = nullptr;
+    QString referenceFile;
+    bool referenceVideo = false;
+    double referenceAt = -1;
     QVector3D axis; // (the arrow being dragged: x, y or z)
     // A ring or a size handle being dragged: the setting, its value at the start, and how the mouse maps onto it.
     QString dragKey;
@@ -356,6 +551,22 @@ public:
         toolRow->addWidget(snap);
         toolRow->addWidget(record);
         toolRow->addWidget(grid);
+        auto* referenceButton = new QPushButton(tr("Reference..."));
+        referenceButton->setObjectName(QStringLiteral("scene3dReference"));
+        referenceButton->setToolTip(tr("A picture or video to line a shot up with, faded over the view (a video follows the time)"));
+        auto* referenceFade = new QSlider(Qt::Horizontal);
+        referenceFade->setObjectName(QStringLiteral("scene3dReferenceFade"));
+        referenceFade->setRange(0, 100);
+        referenceFade->setValue(50);
+        referenceFade->setFixedWidth(70);
+        referenceFade->setToolTip(tr("How much of the reference shows"));
+        auto* referenceOff = new QPushButton(QStringLiteral("✕"));
+        referenceOff->setFixedWidth(28);
+        referenceOff->setToolTip(tr("Take the reference away"));
+        toolRow->addSpacing(10);
+        toolRow->addWidget(referenceButton);
+        toolRow->addWidget(referenceFade);
+        toolRow->addWidget(referenceOff);
         toolRow->addStretch(1);
         std::vector<QPushButton*> viewButtons;
         for (const QString& name : {tr("Front"), tr("Side"), tr("Top"), tr("All")}) {
@@ -390,22 +601,32 @@ public:
         timeRow->addWidget(play);
         timeRow->addWidget(slider, 1);
         timeRow->addWidget(timeLabel);
+        curveBox = new QComboBox;
+        curveBox->setObjectName(QStringLiteral("scene3dCurve"));
+        for (const auto& [name, id] : {std::pair{tr("linear"), "linear"}, {tr("smooth"), "smooth"}, {tr("ease in and out"), "ease_in_out"},
+                                       {tr("spline (no stops)"), "spline"}, {tr("hold"), "hold"}})
+            curveBox->addItem(name, QLatin1String(id));
+        curveBox->setCurrentIndex(std::max(0, curveBox->findData(keyCurve)));
+        curveBox->setToolTip(tr("How keys set here ease to the next. Spline flows through keys (camera moves); smooth and ease slow "
+                                "into each key"));
+        timeRow->addWidget(curveBox);
         timeRow->addWidget(previousKey);
         timeRow->addWidget(setKey);
         timeRow->addWidget(dropKey);
         timeRow->addWidget(nextKey);
         middle->addLayout(timeRow);
-        auto* help = new QLabel(tr("Click an object to pick it (the diamonds are empties and lights). W, E, R: move, turn or size it with the "
-                                   "handles: x red, y green (up), z blue. Size's middle square: all ways at once. "
-                                   "Drag the object: move it over the ground; Shift+drag: up and down; Ctrl+drag: turn it. "
-                                   "Right-drag: look round; Shift+right-drag or middle-drag: slide the view; wheel: closer. "
-                                   "F: look at it. Home: see everything. Delete: remove it. Ctrl+D: copy. Ctrl+Z: undo. "
-                                   "A setting with keys (◆) gets a key at this time; one that follows the music (♪) gets a new resting value."));
+        auto* help = new QLabel(tr("Click to pick (diamonds: empties and lights). W / E / R: move / turn / size. Drag: move; "
+                                   "Shift+drag: up/down; Ctrl+drag: turn. Right-drag: look round; middle-drag: slide; wheel: zoom. F: "
+                                   "focus. Home: see all. Del, Ctrl+D, Ctrl+Z."));
         help->setWordWrap(true);
         middle->addWidget(help);
         status = new QLabel;
         status->setWordWrap(true);
         middle->addWidget(status);
+        limits = new QLabel;
+        limits->setObjectName(QStringLiteral("scene3dLimits"));
+        limits->setToolTip(tr("How much of the 3D limits this scene uses: objects, triangles and size"));
+        middle->addWidget(limits);
 
         auto* right = new QVBoxLayout;
         props = new QWidget;
@@ -420,6 +641,7 @@ public:
         modelEdit->setObjectName(QStringLiteral("scene3dModel"));
         modelEdit->setPlaceholderText(tr(".obj, .gltf or .glb"));
         auto* modelBrowse = new QPushButton(tr("Model..."));
+        modelBrowse->setObjectName(QStringLiteral("scene3dModelBrowse"));
         modelRow->addWidget(modelEdit, 1);
         modelRow->addWidget(modelBrowse);
         form->addRow(tr("Model file"), modelRow);
@@ -427,8 +649,33 @@ public:
         animationBox->setObjectName(QStringLiteral("scene3dAnimation"));
         animationBox->setToolTip(tr("The model's animation, played by the layer's time"));
         form->addRow(tr("Animation"), animationBox);
+        auto* poseRow = new QWidget;
+        auto* poseLine = new QHBoxLayout(poseRow);
+        poseLine->setContentsMargins(0, 0, 0, 0);
+        posePart = new QComboBox;
+        posePart->setObjectName(QStringLiteral("scene3dPosePart"));
+        posePart->setToolTip(tr("Pose: a part of the model to turn on top of its animation (an arm up, the head nodding); "
+                                "what hangs on it goes along. Key the turns to animate it"));
+        form->addRow(tr("Pose"), posePart);
+        for (int a = 0; a < 3; ++a) { // (the turns on a row of their own: beside the part they made the column too wide)
+            poseTurn[a] = new QDoubleSpinBox;
+            poseTurn[a]->setObjectName(QStringLiteral("scene3dPose") + QChar("XYZ"[a]));
+            poseTurn[a]->setRange(-360, 360);
+            poseTurn[a]->setDecimals(1);
+            poseTurn[a]->setPrefix(QChar("XYZ"[a]) + QStringLiteral(" "));
+            poseTurn[a]->setSuffix(QStringLiteral("°"));
+            poseTurn[a]->setKeyboardTracking(false);
+            poseTurn[a]->setToolTip(tr("The part turned about its own %1 axis").arg(QChar("xyz"[a])));
+            poseLine->addWidget(poseTurn[a]);
+        }
+        form->addRow(tr("Turn the part"), poseRow);
         parentBox = new QComboBox;
         form->addRow(tr("Parent"), parentBox);
+        boneBox = new QComboBox;
+        boneBox->setObjectName(QStringLiteral("scene3dBone"));
+        boneBox->setToolTip(tr("On a model: the part it hangs on (a hat on the head). Place it against the model standing as "
+                               "made; it then moves with that part in the animation"));
+        form->addRow(tr("Bone"), boneBox);
         lightKind = new QComboBox;
         lightKind->setObjectName(QStringLiteral("scene3dLightKind"));
         lightKind->addItem(tr("point (all round)"), QStringLiteral("point"));
@@ -500,7 +747,8 @@ public:
         form->addRow(tr("Segments"), segments);
         for (auto [k, n] : {std::pair{"visible", tr("Visible")}, {"chrome", tr("Chrome (reflects the sky, or its texture)")}, {"flat", tr("Flat shading")},
                             {"unlit", tr("Unlit (glows)")}, {"floor", tr("Floor (drawn first on a PS1)")},
-                            {"double_sided", tr("Both sides")}, {"upright", tr("Upright (sprites)")}}) {
+                            {"double_sided", tr("Both sides")}, {"upright", tr("Upright (sprites)")},
+                            {"mouth", tr("Drawn mouth (people: off for a lip-sync mouth)")}}) {
             auto* box = new QCheckBox(n);
             form->addRow(QString(), box);
             flags.push_back({QLatin1String(k), box});
@@ -518,8 +766,7 @@ public:
         // Environments: ready-made sets (the worlds from the showcase videos, Kenney's CC0 models), still, to animate in.
         environmentBox = new QComboBox;
         environmentBox->setObjectName(QStringLiteral("scene3dEnvironment"));
-        environmentBox->setToolTip(tr("Replace this scene with a ready-made environment: its objects, sky, light, fog and camera "
-                                      "(Undo brings this one back)"));
+        environmentBox->setToolTip(tr("Replace this scene with a ready-made environment (Undo brings it back)"));
         environmentBox->addItem(tr("Load an environment..."));
         for (const QFileInfo& f : QDir(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("models/3d/environments")))
                                       .entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
@@ -529,7 +776,14 @@ public:
                 environmentBox->addItem(preset.value(QLatin1String("name")).toString(f.baseName()), f.filePath());
         }
         environmentBox->setEnabled(environmentBox->count() > 1);
-        sceneForm->addRow(tr("Environment"), environmentBox);
+        auto* environmentRow = new QHBoxLayout;
+        auto* environmentPictures = new QPushButton(tr("Pictures..."));
+        environmentPictures->setObjectName(QStringLiteral("scene3dEnvironmentPictures"));
+        environmentPictures->setToolTip(tr("Pick an environment from pictures of them all"));
+        environmentPictures->setEnabled(environmentBox->count() > 1);
+        environmentRow->addWidget(environmentBox, 1);
+        environmentRow->addWidget(environmentPictures);
+        sceneForm->addRow(tr("Environment"), environmentRow);
         style = new QComboBox;
         style->addItems({QStringLiteral("ps1"), QStringLiteral("n64")});
         sceneForm->addRow(tr("Style"), style);
@@ -542,6 +796,92 @@ public:
         sceneForm->addRow(sceneCamera);
         auto* useView = new QPushButton(tr("Use this view for the scene's camera"));
         sceneForm->addRow(useView);
+        lensBox = new QSpinBox;
+        lensBox->setObjectName(QStringLiteral("scene3dLens"));
+        lensBox->setRange(8, 600);
+        lensBox->setSuffix(tr(" mm"));
+        lensBox->setKeyboardTracking(false);
+        lensBox->setToolTip(tr("The camera lens: 18-24 mm wide, 35-50 normal, 85-135 for faces and over-the-shoulder shots"));
+        sceneForm->addRow(tr("Lens"), lensBox);
+        auto* frameRow = new QHBoxLayout;
+        for (const auto& [name, id, tip] :
+             {std::tuple{tr("Close"), "scene3dFrameClose", tr("Head and shoulders")}, {tr("Medium"), "scene3dFrameMedium", tr("From the waist up")},
+              {tr("Wide"), "scene3dFrameWide", tr("All of it, with room round it")}}) {
+            auto* b = new QPushButton(name);
+            b->setObjectName(QLatin1String(id));
+            b->setToolTip(tr("The scene's camera on the picked object from in front of it: %1, by the lens").arg(tip));
+            frameRow->addWidget(b);
+            const double shown = QLatin1String(id) == QLatin1String("scene3dFrameClose") ? 0.45 : QLatin1String(id) == QLatin1String("scene3dFrameMedium") ? 0.9 : 1.8;
+            connect(b, &QPushButton::clicked, this, [this, shown] { frameShot(shown); });
+        }
+        sceneForm->addRow(tr("Frame the picked"), frameRow);
+        auto* shoulderRow = new QHBoxLayout;
+        shoulderBox = new QComboBox;
+        shoulderBox->setObjectName(QStringLiteral("scene3dShoulder"));
+        shoulderBox->setToolTip(tr("Whose shoulder the camera looks past, onto the picked object"));
+        auto* shoulderLeft = new QPushButton(tr("Left"));
+        auto* shoulderRight = new QPushButton(tr("Right"));
+        shoulderLeft->setObjectName(QStringLiteral("scene3dShoulderLeft"));
+        shoulderRight->setObjectName(QStringLiteral("scene3dShoulderRight"));
+        shoulderLeft->setToolTip(tr("Their shoulder at the left edge of the picture"));
+        shoulderRight->setToolTip(tr("Their shoulder at the right edge of the picture"));
+        shoulderRow->addWidget(shoulderBox, 1);
+        shoulderRow->addWidget(shoulderLeft);
+        shoulderRow->addWidget(shoulderRight);
+        sceneForm->addRow(tr("Over the shoulder of"), shoulderRow);
+        connect(shoulderLeft, &QPushButton::clicked, this, [this] { overShoulder(-1); });
+        connect(shoulderRight, &QPushButton::clicked, this, [this] { overShoulder(1); });
+        connect(lensBox, &QSpinBox::valueChanged, this, [this](int mm) { sceneSet(QStringLiteral("camera"), QStringLiteral("fov"), tidy(lensToFov(mm))); });
+        connect(environmentPictures, &QPushButton::clicked, this, [this] {
+            std::vector<Gallery::Item> all;
+            for (int i = 1; i < environmentBox->count(); ++i)
+                all.push_back({environmentBox->itemText(i), environmentBox->itemData(i).toString(), {}});
+            Gallery g(this, tr("Environments"), all, environmentPicture);
+            if (g.exec() == QDialog::Accepted && !g.chosen.isEmpty())
+                loadEnvironment(g.chosen, environmentBox->itemText(environmentBox->findData(g.chosen)));
+        });
+        connect(referenceButton, &QPushButton::clicked, this, [this] {
+            const QString file = QFileDialog::getOpenFileName(this, tr("Reference picture or video"), QFileInfo(referenceFile).path(),
+                                                              tr("Pictures and videos (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.mp4 *.mov *.mkv "
+                                                                 "*.webm *.avi *.m4v);;All files (*)"));
+            if (!file.isEmpty())
+                setReference(file);
+        });
+        connect(referenceFade, &QSlider::valueChanged, this, [this](int v) {
+            view->referenceOpacity = v / 100.0;
+            view->update();
+        });
+        connect(referenceOff, &QPushButton::clicked, this, [this] { setReference({}); });
+        cameraRoll = new QDoubleSpinBox;
+        cameraRoll->setObjectName(QStringLiteral("scene3dRoll"));
+        cameraRoll->setRange(-180, 180);
+        cameraRoll->setSingleStep(1);
+        cameraRoll->setDecimals(1);
+        cameraRoll->setSuffix(QStringLiteral("°"));
+        cameraRoll->setKeyboardTracking(false);
+        cameraRoll->setToolTip(tr("The scene's camera tipped sideways (a tilted shot)"));
+        sceneForm->addRow(tr("Camera roll"), cameraRoll);
+        focusOn = new QComboBox;
+        focusOn->setObjectName(QStringLiteral("scene3dFocusOn"));
+        focusOn->setToolTip(tr("Depth of field: sharp at a distance from the scene's camera, or on an object"));
+        sceneForm->addRow(tr("Focus on"), focusOn);
+        focusDistance = new QDoubleSpinBox;
+        focusRange = new QDoubleSpinBox;
+        focusBlur = new QDoubleSpinBox;
+        focusDistance->setRange(0.05, 1000);
+        focusRange->setRange(0, 1000);
+        focusBlur->setRange(0, 8);
+        for (QDoubleSpinBox* b : {focusDistance, focusRange, focusBlur}) {
+            b->setSingleStep(0.5);
+            b->setKeyboardTracking(false);
+        }
+        focusBlur->setObjectName(QStringLiteral("scene3dFocusBlur"));
+        focusBlur->setSpecialValueText(tr("off"));
+        focusBlur->setToolTip(tr("How blurred the furthest from the focus gets, in pixels of the lines"));
+        focusRange->setToolTip(tr("How deep the sharp part is, round the focus"));
+        sceneForm->addRow(tr("Focus distance"), focusDistance);
+        sceneForm->addRow(tr("Sharp depth"), focusRange);
+        sceneForm->addRow(tr("Blur"), focusBlur);
         backgroundButton = new QPushButton;
         sceneForm->addRow(tr("Background"), backgroundButton);
         biomeBox = new QComboBox;
@@ -656,7 +996,7 @@ public:
         leftBox->setFixedWidth(230);
         auto* rightBox = new QWidget;
         rightBox->setLayout(right);
-        rightBox->setFixedWidth(360);
+        rightBox->setFixedWidth(430);
         columns->addWidget(leftBox);
         columns->addLayout(middle, 1);
         columns->addWidget(rightBox);
@@ -741,6 +1081,60 @@ public:
             if (!filling && selected >= 0)
                 reparent(parentBox->currentData().toString());
         });
+        connect(boneBox, &QComboBox::currentIndexChanged, this, [this] {
+            if (filling || selected < 0)
+                return;
+            remember();
+            if (const QString bone = boneBox->currentData().toString(); bone.isEmpty())
+                removeProp(selected, QStringLiteral("bone"));
+            else
+                setProp(selected, QStringLiteral("bone"), bone);
+            refresh();
+        });
+        connect(curveBox, &QComboBox::currentIndexChanged, this, [this] { keyCurve = curveBox->currentData().toString(); });
+        connect(posePart, &QComboBox::currentIndexChanged, this, [this] {
+            if (!filling)
+                refresh();
+        });
+        for (int a = 0; a < 3; ++a)
+            connect(poseTurn[a], &QDoubleSpinBox::valueChanged, this, [this, a](double v) {
+                const QString part = posePart->currentData().toString();
+                if (filling || selected < 0 || part.isEmpty())
+                    return;
+                remember();
+                const QString turnKey = QStringLiteral("r") + QChar("xyz"[a]);
+                QJsonObject o = object(selected), pose = o.value(QLatin1String("pose")).toObject(), turn = pose.value(part).toObject();
+                QJsonValue old = turn.value(turnKey);
+                if (!isKeyed(old) && record->isChecked()) { // (recording: keys, from what it was at 0 s)
+                    QJsonArray keys;
+                    if (time > 0.0005)
+                        keys.append(QJsonArray{0, old.isUndefined() ? QJsonValue(0) : old});
+                    old = QJsonObject{{QStringLiteral("keyframes"), keys}};
+                }
+                turn[turnKey] = withValue(old, time, tidy(v));
+                pose[part] = turn;
+                o[QLatin1String("pose")] = pose;
+                setObject(selected, o);
+                refresh();
+            });
+        connect(cameraRoll, &QDoubleSpinBox::valueChanged, this, [this](double v) { sceneSet(QStringLiteral("camera"), QStringLiteral("roll"), tidy(v)); });
+        connect(focusOn, &QComboBox::currentIndexChanged, this, [this] {
+            if (filling)
+                return;
+            remember();
+            QJsonObject f = layer.value(QLatin1String("focus")).toObject();
+            if (const QString id = focusOn->currentData().toString(); id.isEmpty())
+                f.remove(QLatin1String("target"));
+            else
+                f[QLatin1String("target")] = id;
+            if (!f.contains(QLatin1String("blur")))
+                f[QLatin1String("blur")] = 3; // (picking a focus turns it on)
+            layer[QLatin1String("focus")] = f;
+            refresh();
+        });
+        connect(focusDistance, &QDoubleSpinBox::valueChanged, this, [this](double v) { sceneSet(QStringLiteral("focus"), QStringLiteral("distance"), tidy(v)); });
+        connect(focusRange, &QDoubleSpinBox::valueChanged, this, [this](double v) { sceneSet(QStringLiteral("focus"), QStringLiteral("range"), tidy(v)); });
+        connect(focusBlur, &QDoubleSpinBox::valueChanged, this, [this](double v) { sceneSet(QStringLiteral("focus"), QStringLiteral("blur"), tidy(v)); });
         connect(colorButton, &QPushButton::clicked, this, [this] {
             if (selected < 0)
                 return;
@@ -1178,11 +1572,39 @@ public:
         return false;
     }
 
+    // A model from pictures of those that come with MVP (next to the program in models/3d: Kenney's animals, cars,
+    // people and kits, the showcase sets' own), kept as models/3d/... so the project works wherever MVP is; or a file.
     QString pickModel()
     {
-        // (opens in the models that come with MVP: Kenney's animals and cars, next to the program in models/3d)
-        const QString bundled = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("models/3d"));
-        return QFileDialog::getOpenFileName(this, tr("3D model"), QDir(bundled).exists() ? bundled : QString(), tr("3D models (*.obj *.gltf *.glb)"));
+        const QDir bundled(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("models/3d")));
+        std::vector<Gallery::Item> all;
+        QStringList found;
+        for (QDirIterator it(bundled.path(), {QStringLiteral("*.glb"), QStringLiteral("*.gltf"), QStringLiteral("*.obj")}, QDir::Files,
+                             QDirIterator::Subdirectories);
+             it.hasNext();)
+            found << bundled.relativeFilePath(it.next());
+        found.sort(Qt::CaseInsensitive);
+        for (const QString& rel : found)
+            all.push_back({QFileInfo(rel).completeBaseName(), QStringLiteral("models/3d/") + rel, QFileInfo(rel).path()});
+        if (!all.empty()) {
+            Gallery g(this, tr("3D models"), all, modelPicture, tr("Other file..."));
+            if (g.exec() != QDialog::Accepted)
+                return {};
+            if (g.chosen != QLatin1String("?"))
+                return g.chosen;
+        }
+        return QFileDialog::getOpenFileName(this, tr("3D model"), {}, tr("3D models (*.obj *.gltf *.glb)"));
+    }
+    // A reference picture or video faded over the view (none: taken away).
+    void setReference(const QString& file)
+    {
+        referenceFile = file;
+        referenceVideo = !file.isEmpty() && !QImageReader(file).canRead();
+        referenceAt = -1;
+        view->reference = file.isEmpty() || referenceVideo ? QImage() : QImage(file);
+        draw();
+        if (!file.isEmpty() && view->reference.isNull())
+            status->setText(tr("Can't read %1.").arg(QFileInfo(file).fileName()));
     }
     // A model for the picked object (it becomes a model), kept only if it can be drawn.
     void setModel(const QString& file)
@@ -1321,6 +1743,7 @@ public:
             removeProp(selected, QStringLiteral("parent"));
         else
             setProp(selected, QStringLiteral("parent"), parent);
+        removeProp(selected, QStringLiteral("bone")); // (a part of the old parent)
         setProp(selected, QStringLiteral("x"), tidy(local.x()));
         setProp(selected, QStringLiteral("y"), tidy(local.y()));
         setProp(selected, QStringLiteral("z"), tidy(local.z()));
@@ -1367,13 +1790,84 @@ public:
         pitch = std::asin(std::clamp(d.y() / d.length(), -1.0f, 1.0f)) * 180 / kPi;
         yaw = std::atan2(d.x(), d.z()) * 180 / kPi;
     }
-    // Puts the scene's camera where the editor's view is (from the object it follows or watches, if it does).
+    // Puts the scene's camera where the editor's view is.
     void cameraFromView()
+    {
+        putCamera(eye(), target, 55);
+        status->setText(tr("The scene's camera is now this view (at %1 s if it has keys).").arg(time, 0, 'f', 2));
+        refresh();
+    }
+    double cameraFov() const { return worldNow().value(QLatin1String("camera")).toObject().value(QLatin1String("fov")).toDouble(60); }
+    // The picked object's middle and height (its size up and down), as placed now.
+    std::optional<std::pair<QVector3D, double>> pickedPlace(int k) const
+    {
+        if (k < 0 || k >= int(seen.frames.size()))
+            return {};
+        const QJsonObject o = objectNow(k);
+        return std::pair{seen.frames[size_t(k)].map(QVector3D()),
+                         std::max(0.05, std::abs(o.value(QLatin1String("scale")).toDouble(1) * o.value(QLatin1String("sy")).toDouble(1)))};
+    }
+    // The scene's camera on the picked object from in front of it (a little to its right), `shown` of its height in
+    // the picture (as the camera's "frame": close 0.45, medium 0.9, wide 1.8), by the lens it has.
+    void frameShot(double shown)
+    {
+        const auto place = pickedPlace(selected);
+        if (!place) {
+            status->setText(tr("Pick what to frame first."));
+            return;
+        }
+        const auto [middle, h] = *place;
+        const QVector3D look = middle + QVector3D(0, float((shown < 0.5 ? 0.28 : shown < 1 ? 0.12 : 0) * h), 0);
+        QVector3D face = seen.frames[size_t(selected)].mapVector({0, 0, 1});
+        face.setY(0);
+        face = face.lengthSquared() > 1e-6f ? face.normalized() : QVector3D(0, 0, 1);
+        const float a = 20 * kPi / 180;
+        const QVector3D from(face.x() * std::cos(a) + face.z() * std::sin(a), 0, face.z() * std::cos(a) - face.x() * std::sin(a));
+        const double d = shown * h / 2 / std::tan(cameraFov() * kPi / 360);
+        putCamera(look + from * float(d) + QVector3D(0, float(0.02 * h), 0), look, {});
+        status->setText(tr("The scene's camera frames %1 (at %2 s if it has keys).").arg(object(selected).value(QLatin1String("id")).toString()).arg(time, 0, 'f', 2));
+        refresh();
+    }
+    // Over the shoulder of the one in the shoulder list onto the picked one: from behind them, their shoulder at the
+    // picture's edge (side -1: left), the picked one from the waist up, by the lens (long ones work best: 85 mm and up).
+    void overShoulder(int side)
+    {
+        const int f = indexOf(shoulderBox->currentData().toString());
+        const auto onto = pickedPlace(selected), past = pickedPlace(f);
+        if (!onto || !past || f == selected) {
+            status->setText(tr("Pick who to look at, and choose whose shoulder to look past."));
+            return;
+        }
+        const auto [t, h] = *onto;
+        const QVector3D s = past->first, look = t + QVector3D(0, float(0.28 * h), 0);
+        const double fov = cameraFov() * kPi / 180, d = 0.9 * h / 2 / std::tan(fov / 2);
+        const double want = side * std::atan(0.95 * std::tan(fov / 2) * 16 / 9), base = std::atan2(s.x() - t.x(), s.z() - t.z());
+        std::optional<std::pair<double, QVector3D>> best;
+        for (int i = -800; i <= 800; ++i) { // (round the picked one, a tenth of a degree a step)
+            const double th = base + i * kPi / 1800;
+            const QVector3D c(float(t.x() + d * std::sin(th)), 0, float(t.z() + d * std::cos(th)));
+            const QVector3D v = QVector3D(t.x() - c.x(), 0, t.z() - c.z()).normalized(), o(s.x() - c.x(), 0, s.z() - c.z());
+            const double depth = QVector3D::dotProduct(o, v), lateral = -o.x() * v.z() + o.z() * v.x();
+            if (depth <= 0.15)
+                continue;
+            if (const double miss = std::abs(std::atan2(lateral, depth) - want); !best || miss < best->first)
+                best = std::pair{miss, c};
+        }
+        if (!best) {
+            status->setText(tr("They're too far apart for that shot with this lens."));
+            return;
+        }
+        putCamera(best->second + QVector3D(0, look.y() + float(0.03 * h), 0), look, {});
+        status->setText(tr("Over %1's shoulder onto %2.").arg(shoulderBox->currentText(), object(selected).value(QLatin1String("id")).toString()));
+        refresh();
+    }
+    // Puts the scene's camera at `at` looking at `look` (from the object it follows or watches, if it does), keyed at
+    // this time if it has keys; `fov` too if given.
+    void putCamera(QVector3D at, QVector3D look, std::optional<double> fov)
     {
         remember();
         QJsonObject cam = layer.value(QLatin1String("camera")).toObject();
         const QJsonObject now = worldNow().value(QLatin1String("camera")).toObject();
-        QVector3D at = eye(), look = target;
         if (const int f = indexOf(now.value(QLatin1String("follow")).toString()); f >= 0 && f < int(seen.frames.size()))
             at -= seen.frames[size_t(f)].map(QVector3D());
         if (const int t = indexOf(now.value(QLatin1String("target")).toString()); t >= 0 && t < int(seen.frames.size()))
@@ -1382,11 +1876,12 @@ public:
                                                         {"look_x", look.x()}, {"look_y", look.y()}, {"look_z", look.z()}};
         for (const auto& [key, v] : values)
             cam[QLatin1String(key)] = withValue(cam.value(QLatin1String(key)), time, tidy(v));
-        cam[QLatin1String("fov")] = withValue(cam.value(QLatin1String("fov")), time, 55);
+        if (fov)
+            cam[QLatin1String("fov")] = withValue(cam.value(QLatin1String("fov")), time, *fov);
+        cam.remove(QLatin1String("frame")); // (a framing of its own would move it again)
         layer[QLatin1String("camera")] = cam;
+        const QSignalBlocker quiet(sceneCamera);
         sceneCamera->setChecked(true);
-        status->setText(tr("The scene's camera is now this view (at %1 s if it has keys).").arg(time, 0, 'f', 2));
-        refresh();
     }
 
     void setTool(int t)
@@ -1452,12 +1947,17 @@ public:
                                                        {QStringLiteral("z"), e.z()},           {QStringLiteral("look_x"), target.x()},
                                                        {QStringLiteral("look_y"), target.y()}, {QStringLiteral("look_z"), target.z()},
                                                        {QStringLiteral("fov"), 55}};
+            now.remove(QLatin1String("focus")); // (depth of field only through the scene's camera)
         }
         if (QColor(now.value(QLatin1String("background")).toString(QStringLiteral("#00000000"))).alpha() == 0)
             now[QLatin1String("background")] = QStringLiteral("#3a4150");
         if (!now.contains(QLatin1String("time")))
             now[QLatin1String("time")] = time;
         const double t = time;
+        if (referenceVideo && referenceAt != time) {
+            referenceAt = time;
+            view->reference = motion::videoPicture(referenceFile, time, {960, 540});
+        }
         view->picture = retro3d::render(now, {w, h}, [t](const QJsonObject& o) { return motion::texture3d(o, t); }, &seen);
         size3d = {w, h};
         // An outline round the picked object, and a diamond on each empty.
@@ -1770,6 +2270,27 @@ public:
         fillList();
         fillProps();
         draw();
+        showLimits();
+    }
+    // How much of the limits the scene uses, coloured as it nears them.
+    void showLimits()
+    {
+        const QJsonArray all = worldNow().value(QLatin1String("objects")).toArray();
+        qint64 drawn = 0;
+        for (const QJsonValue o : all)
+            drawn += retro3d::triangles(o.toObject());
+        const double mb = QJsonDocument(layer).toJson(QJsonDocument::Compact).size() / (1024.0 * 1024.0);
+        const QLocale here;
+        auto part = [](const QString& name, double used, double most, const QString& shown) {
+            const double r = used / most;
+            const char* c = r > 1 ? "#ff5a5a" : r > 0.9 ? "#ff8c3c" : r > 0.75 ? "#e8c040" : "#8ad08a";
+            return QStringLiteral("%1 <b style=\"color:%2\">%3</b>").arg(name, QLatin1String(c), shown);
+        };
+        limits->setText(part(tr("Objects"), all.size(), retro3d::kMaxObjects, QStringLiteral("%1 / %2").arg(here.toString(all.size()), here.toString(retro3d::kMaxObjects))) +
+                        QStringLiteral("&nbsp;&nbsp;&nbsp;") +
+                        part(tr("Triangles"), double(drawn), retro3d::kMaxTriangles,
+                             QStringLiteral("%1 / %2").arg(here.toString(drawn), here.toString(retro3d::kMaxTriangles))) +
+                        QStringLiteral("&nbsp;&nbsp;&nbsp;") + part(tr("Size"), mb, 4, tr("%1 / 4 MB").arg(mb, 0, 'f', 2)));
     }
     void fillList()
     {
@@ -1841,6 +2362,28 @@ public:
         fogNear->setValue(fogNow.value(QLatin1String("near")).toDouble(10));
         fogFar->setValue(fogNow.value(QLatin1String("far")).toDouble(0));
         ambient->setValue(full.value(QLatin1String("light")).toObject().value(QLatin1String("ambient")).toDouble(0.35));
+        cameraRoll->setValue(now.value(QLatin1String("camera")).toObject().value(QLatin1String("roll")).toDouble(0));
+        lensBox->setValue(int(std::lround(fovToLens(now.value(QLatin1String("camera")).toObject().value(QLatin1String("fov")).toDouble(60)))));
+        {
+            const QString was = shoulderBox->currentData().toString();
+            shoulderBox->clear();
+            for (const QJsonValue v : objects()) // (people and things standing on their own, not their parts or floors)
+                if (const QJsonObject o = v.toObject(); o.value(QLatin1String("parent")).toString().isEmpty() &&
+                                                        o.value(QLatin1String("shape")).toString() != QLatin1String("plane") && !handleOnly(o))
+                    shoulderBox->addItem(o.value(QLatin1String("id")).toString(), o.value(QLatin1String("id")).toString());
+            shoulderBox->setCurrentIndex(std::max(0, shoulderBox->findData(was)));
+        }
+        const QJsonObject focusNow = now.value(QLatin1String("focus")).toObject();
+        focusOn->clear();
+        focusOn->addItem(tr("(a distance)"), QString());
+        for (const QJsonValue& v : objects())
+            if (const QString id = v.toObject().value(QLatin1String("id")).toString(); !id.isEmpty())
+                focusOn->addItem(id, id);
+        focusOn->setCurrentIndex(std::max(0, focusOn->findData(focusNow.value(QLatin1String("target")).toString())));
+        focusDistance->setValue(focusNow.value(QLatin1String("distance")).toDouble(5));
+        focusDistance->setEnabled(focusOn->currentIndex() == 0);
+        focusRange->setValue(focusNow.value(QLatin1String("range")).toDouble(1));
+        focusBlur->setValue(focusNow.value(QLatin1String("blur")).toDouble(0));
         props->setEnabled(selected >= 0);
         if (selected >= 0) {
             const QJsonObject raw = object(selected), o = now.value(QLatin1String("objects")).toArray().at(selected).toObject();
@@ -1854,6 +2397,17 @@ public:
                 if (!under(i, selected))
                     parentBox->addItem(all[i].toObject().value(QLatin1String("id")).toString(), all[i].toObject().value(QLatin1String("id")).toString());
             parentBox->setCurrentIndex(std::max(0, parentBox->findData(raw.value(QLatin1String("parent")).toString())));
+            boneBox->clear();
+            boneBox->addItem(tr("(none: the whole model)"), QString());
+            const QJsonObject parentObject = object(indexOf(raw.value(QLatin1String("parent")).toString()));
+            const auto parentModel = parentObject.value(QLatin1String("shape")).toString() == QLatin1String("model")
+                                         ? model3d::load(parentObject.value(QLatin1String("model")).toString())
+                                         : nullptr;
+            for (int i = 0; parentModel && i < parentModel->nodes.size(); ++i)
+                if (!parentModel->nodes[i].isEmpty() && boneBox->findData(parentModel->nodes[i]) < 0)
+                    boneBox->addItem(parentModel->nodes[i], parentModel->nodes[i]);
+            boneBox->setCurrentIndex(std::max(0, boneBox->findData(raw.value(QLatin1String("bone")).toString())));
+            boneBox->setEnabled(boneBox->count() > 1);
             for (Field& f : fields) {
                 const QJsonValue r = raw.value(f.key);
                 f.box->setValue(isBound(r) ? r.toObject().value(QLatin1String("base")).toDouble() : o.value(f.key).toDouble(f.fallback));
@@ -1877,6 +2431,21 @@ public:
             const int which = anim.isString() && model ? int(model->animations.indexOf(anim.toString())) : anim.toInt(0);
             animationBox->setCurrentIndex(std::max(0, animationBox->findData(which)));
             animationBox->setEnabled(model && !model->animations.isEmpty());
+            const QString part = posePart->currentData().toString();
+            posePart->clear();
+            for (int i = 0; model && i < model->nodes.size(); ++i)
+                if (!model->nodes[i].isEmpty() && posePart->findData(model->nodes[i]) < 0)
+                    posePart->addItem(model->nodes[i], model->nodes[i]);
+            posePart->setCurrentIndex(std::max(0, posePart->findData(part)));
+            const QJsonObject turnNow = o.value(QLatin1String("pose")).toObject().value(posePart->currentData().toString()).toObject(),
+                              turnRaw = raw.value(QLatin1String("pose")).toObject().value(posePart->currentData().toString()).toObject();
+            for (int a = 0; a < 3; ++a) {
+                const QString turnKey = QStringLiteral("r") + QChar("xyz"[a]);
+                poseTurn[a]->setValue(turnNow.value(turnKey).toDouble(0));
+                poseTurn[a]->setPrefix((isKeyed(turnRaw.value(turnKey)) ? QStringLiteral("◆ ") : QString()) + QChar("XYZ"[a]) + QStringLiteral(" "));
+                poseTurn[a]->setEnabled(posePart->count() > 0);
+            }
+            posePart->setEnabled(posePart->count() > 0);
             segments->setValue(raw.value(QLatin1String("segments")).toInt(0));
             const QJsonValue shadow = raw.value(QLatin1String("shadow"));
             shadowBox->setCurrentIndex(shadow.toString() == QLatin1String("cast") ? 2 : shadow.toBool(false) || shadow.toString() == QLatin1String("blob") ? 1 : 0);
@@ -1892,7 +2461,7 @@ public:
             aimBox->setCurrentIndex(std::max(0, aimBox->findData(raw.value(QLatin1String("target")).toString())));
             aimBox->setEnabled(lightKind->currentIndex() == 1);
             for (const auto& [key, box] : flags) {
-                const bool fallback = key == QLatin1String("visible") || (shape == QLatin1String("sprite") && (key == QLatin1String("unlit") || key == QLatin1String("double_sided")));
+                const bool fallback = key == QLatin1String("visible") || key == QLatin1String("mouth") || (shape == QLatin1String("sprite") && (key == QLatin1String("unlit") || key == QLatin1String("double_sided")));
                 box->setChecked(o.value(key).toBool(fallback));
             }
         }

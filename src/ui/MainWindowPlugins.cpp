@@ -139,8 +139,8 @@ void MainWindow::showPluginManager()
     dlg.setWindowTitle(tr("Manage Plugins"));
     dlg.resize(620, 520);
     auto* layout = new QVBoxLayout(&dlg);
-    auto* intro = new QLabel(tr("Tick a plugin to turn it on: its commands go in Tools > Plugins, and a plugin with a tab gets "
-                                "it beside Editor, Live and Deliver. Every plugin starts off."));
+    auto* intro = new QLabel(tr("Tick a plugin to turn it on: its commands go in Tools > Plugins, and any tab it has appears beside "
+                                "Editor, Live and Deliver."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto* list = new QListWidget;
