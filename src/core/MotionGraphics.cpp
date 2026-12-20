@@ -2157,10 +2157,12 @@ public:
       QJsonObject now = evaluate(o, t, scene).toObject();
       if (!now.contains("time")) // (the clock models' animations play by, unless the layer keys its own)
         now["time"_L1] = t;
-      const double pixel = size.height() / std::clamp(now["resolution"_L1].toDouble(240), 96., double(retro3d::kMaxLines));
+      // (style "hd": the picture's own pixels)
+      const bool hd = now["style"_L1].toString() == "hd"_L1;
+      const double pixel = hd ? 1.0 : size.height() / std::clamp(now["resolution"_L1].toDouble(240), 96., double(retro3d::kMaxLines));
       const QRectF onPicture = p.worldTransform().mapRect(at.box);
-      const QSize want(std::clamp(int(std::round(onPicture.width() / pixel)), 1, retro3d::kMaxLines * 4),
-                       std::clamp(int(std::round(onPicture.height() / pixel)), 1, retro3d::kMaxLines));
+      const QSize want(std::clamp(int(std::round(onPicture.width() / pixel)), 1, hd ? retro3d::kHdWidth : retro3d::kMaxLines * 4),
+                       std::clamp(int(std::round(onPicture.height() / pixel)), 1, hd ? retro3d::kHdHeight : retro3d::kMaxLines));
       const auto pictureOf = [&](const QJsonObject &object) { return texture3d(object, t); };
       p.save();
       p.setRenderHint(QPainter::SmoothPixmapTransform, false);

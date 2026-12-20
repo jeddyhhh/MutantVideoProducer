@@ -785,7 +785,7 @@ public:
         environmentRow->addWidget(environmentPictures);
         sceneForm->addRow(tr("Environment"), environmentRow);
         style = new QComboBox;
-        style->addItems({QStringLiteral("ps1"), QStringLiteral("n64")});
+        style->addItems({QStringLiteral("ps1"), QStringLiteral("n64"), QStringLiteral("hd")});
         sceneForm->addRow(tr("Style"), style);
         resolution = new QSpinBox;
         resolution->setRange(96, retro3d::kMaxLines);
@@ -2314,7 +2314,7 @@ public:
         filling = true;
         const QJsonObject now = worldNow();
         const QString st = now.value(QLatin1String("style")).toString(QStringLiteral("ps1"));
-        style->setCurrentText(st == QLatin1String("n64") ? st : QStringLiteral("ps1"));
+        style->setCurrentText(st == QLatin1String("n64") || st == QLatin1String("hd") ? st : QStringLiteral("ps1"));
         resolution->setValue(now.value(QLatin1String("resolution")).toInt(240));
         auto paint = [](QPushButton* b, const QColor& c, const QString& none) {
             b->setText(c.alpha() == 0 ? none : c.name());

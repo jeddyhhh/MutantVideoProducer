@@ -275,7 +275,7 @@ add_executable(mvp WIN32
     tests/collection-ui.cpp tests/collection-ui.h
     # The scripted GUI tests (--editor-test, --live-test): members, so they reach the widgets' internals.
     tests/gui/MainWindowTest.cpp tests/gui/MainWindowTest2.cpp tests/gui/TimelineWidgetTest.cpp tests/gui/LiveViewTest.cpp
-    tests/gui/PluginsTest.cpp
+    tests/gui/PluginsTest.cpp tests/gui/ProfileUi.cpp
     src/ui/MainWindowStory.cpp
     src/ui/VoiceJob.h            src/ui/VoiceJob.cpp
     src/ui/StemJob.h             src/ui/StemJob.cpp
@@ -438,7 +438,7 @@ target_link_libraries(mvp_runtime_test PRIVATE Qt6::Core)
 target_include_directories(mvp_runtime_test PRIVATE src)
 target_link_libraries(mvp_brand_test PRIVATE Qt6::Core)
 target_include_directories(mvp_brand_test PRIVATE src)
-add_executable(mvp_selftest tests/selftest.cpp tests/hardening.cpp)
+add_executable(mvp_selftest tests/selftest.cpp tests/hardening.cpp tests/stress-project.cpp)
 target_link_libraries(mvp_selftest PRIVATE mvp_core)
 if(MVP_BUILD_GUI)
     add_executable(mvp_voice_test tests/voice.cpp src/ui/VoiceJob.cpp src/ui/VoiceJob.h)

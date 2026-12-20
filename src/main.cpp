@@ -161,6 +161,16 @@ int main(int argc, char** argv)
         QDir(dir).removeRecursively();
         qputenv("MVP_AUTOSAVE_DIR", QDir(dir).filePath(QStringLiteral("autosave")).toUtf8());
     }
+    QString profileUi, profileUiLog; // --profile-ui <project.mvp> <log file>: where the editor is slow with it (tests/gui/ProfileUi.cpp)
+    if (const int i = args.indexOf(QStringLiteral("--profile-ui")); i >= 0 && i + 2 < args.size()) {
+        profileUi = QFileInfo(args[i + 1]).absoluteFilePath();
+        profileUiLog = args[i + 2];
+        args.remove(i, 3);
+        QApplication::setApplicationName(QStringLiteral("MvpProfileUi")); // (its own settings, autosaves and recent list)
+        const QString dir = QDir(QFileInfo(profileUiLog).absolutePath()).filePath(QStringLiteral("profile-ui"));
+        QDir(dir).removeRecursively();
+        qputenv("MVP_AUTOSAVE_DIR", QDir(dir).filePath(QStringLiteral("autosave")).toUtf8());
+    }
     QString monkeyTest; // --monkey-test <log file> [--steps n] [--seed n] [--live]: random commands, keys and clicks (see MonkeyTest.h)
     int monkeySteps = 3000;
     unsigned monkeySeed = 1;
@@ -246,7 +256,7 @@ int main(int argc, char** argv)
     }
 
     // One Mutant Video Producer per user: files opened while it runs (a double-click on a .mvp) go to it.
-    const bool tests = !devicesTest.isEmpty() || !liveTest.isEmpty() || !editorTest.isEmpty() || !monkeyTest.isEmpty();
+    const bool tests = !devicesTest.isEmpty() || !liveTest.isEmpty() || !editorTest.isEmpty() || !monkeyTest.isEmpty() || !profileUi.isEmpty();
     const QString instanceKey =
         QStringLiteral("%1-%2").arg(QApplication::applicationName(), qEnvironmentVariable("USERNAME", qEnvironmentVariable("USER")));
     QStringList given;
@@ -321,7 +331,7 @@ int main(int argc, char** argv)
             media << QFileInfo(a).absoluteFilePath();
         }
     }
-    if (!scripted) // recover a crashed session's work, or reopen the last project
+    if (!scripted && profileUi.isEmpty()) // recover a crashed session's work, or reopen the last project
         window.startup(projectGiven || !media.isEmpty());
     if (!media.isEmpty())
         window.importFiles(media, TimeUs(0));
@@ -398,6 +408,8 @@ int main(int argc, char** argv)
             app.exit(failures);
         });
     }
+    if (!profileUi.isEmpty())
+        QTimer::singleShot(500, &window, [&] { app.exit(window.runProfileUi(profileUi, profileUiLog)); });
     if (!editorTest.isEmpty()) {
         QTimer::singleShot(1500, &window, [&] {
             QStringList log;

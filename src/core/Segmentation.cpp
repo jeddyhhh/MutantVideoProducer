@@ -2,10 +2,15 @@
 
 #include "core/EffectHelpers.h"
 #include "core/ImageOps.h"
+#include "core/Project.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QThreadPool>
+#include <atomic>
+#include <cmath>
+#include <functional>
 #include <array>
 #include <memory>
 #include <mutex>
@@ -294,6 +299,47 @@ QImage personMaskSmall(const QImage& picture, SegmentModel which, std::unique_pt
     if (error)
         *error = QStringLiteral("this build has no ONNX Runtime");
     return {};
+#endif
+}
+
+void warmSegmentation(const Timeline& timeline, QSize frame)
+{
+#ifdef MVP_ONNX
+    bool uses[2] = {false, false};
+    std::function<void(const Timeline&)> scan = [&](const Timeline& t) {
+        auto look = [&](const EffectChain& chain) {
+            forEachEffect(chain, [&](const EffectInstance& e) {
+                if (!e.enabled || e.type != QLatin1String("remove_bg"))
+                    return;
+                const auto it = e.params.find(QStringLiteral("model"));
+                if (it != e.params.end() && !it->second.keys.empty())
+                    uses[0] = uses[1] = true; // (keyframed: either)
+                else
+                    uses[std::clamp(it == e.params.end() ? 0 : int(std::lround(it->second.value)), 0, 1)] = true;
+            });
+        };
+        for (const Track& track : t.tracks) {
+            look(track.effects);
+            for (const Clip& c : track.clips) {
+                look(c.effects);
+                if (c.sequence.value)
+                    scan(*c.sequence.value);
+            }
+        }
+    };
+    scan(timeline);
+    static std::atomic<bool> started[2];
+    for (int i = 0; i < 2; ++i)
+        if (uses[i] && !started[i].exchange(true))
+            QThreadPool::globalInstance()->start([which = SegmentModel(i), frame] {
+                QImage blank(segmentationInputSize(which, frame), QImage::Format_ARGB32_Premultiplied);
+                blank.fill(Qt::gray);
+                std::unique_ptr<EffectState> state;
+                personMaskSmall(blank, which, state);
+            });
+#else
+    Q_UNUSED(timeline);
+    Q_UNUSED(frame);
 #endif
 }
 

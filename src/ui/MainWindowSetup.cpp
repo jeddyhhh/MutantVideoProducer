@@ -598,7 +598,7 @@ void MainWindow::createActions()
     m_recentMenu->setProperty("rebuilt", true); // (no shortcuts for what's in it)
     connect(m_recentMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildRecentMenu);
     rebuildRecentMenu();
-    file->addAction(act(tr("&Save"), QKeySequence::Save, [this] { save(); }));
+    file->addAction(act(tr("&Save"), QKeySequence::Save, [this] { saveInBackground(); }));
     file->addAction(act(tr("Save &As..."), QKeySequence(QStringLiteral("Ctrl+Shift+S")), [this] { saveAs(); }));
     file->addAction(act(tr("Collect Project and Media..."), {}, [this] { collectProjectDialog(); }));
     file->addAction(act(tr("&Properties..."), QKeySequence(QStringLiteral("Alt+Return")), [this] { projectProperties(); }));
@@ -1576,10 +1576,29 @@ void MainWindow::createActions()
     hwDecodeAct->setCheckable(true);
     hwDecodeAct->setChecked(hw::settings().hardwareDecoding);
     options->addAction(hwDecodeAct);
+    // How much of the graphics card the hardware decoders' frames may take; files past it decode on the CPU.
+    QMenu* decodeMemoryMenu = options->addMenu(tr("GPU Memory for Hardware &Decoding"));
+    decodeMemoryMenu->menuAction()->setObjectName(QStringLiteral("decodeMemory"));
+    decodeMemoryMenu->menuAction()->setToolTip(tr("Files past it decode on the CPU: slower, but the graphics card doesn't fill "
+                                                  "up and stall (many 4K layers). Lower it if the screen freezes"));
+    {
+        auto* group = new QActionGroup(this);
+        for (int gb : {1, 2, 3, 4, 6, 8, 10, 12, 16, 24, 0}) {
+            QAction* a = decodeMemoryMenu->addAction(gb ? tr("%1 GB").arg(gb) : tr("No limit"), this, [this, gb] {
+                hw::settings().decodeMemoryMb = gb * 1024;
+                QSettings().setValue(QStringLiteral("gpu/decodeMemoryMb"), gb * 1024);
+                m_engine->resetRenderer(); // reopens decoders
+                refreshPreview();
+            });
+            a->setCheckable(true);
+            a->setChecked(hw::settings().decodeMemoryMb == gb * 1024);
+            group->addAction(a);
+        }
+    }
     // The settings changed once and left (speed, projects, the program) live in Preferences; the menu keeps the
     // ones used while editing. They stay the window's actions, so shortcuts and Find a Command still reach them.
     const std::pair<QString, std::vector<QAction*>> preferenceSections[] = {
-        {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct}},
+        {tr("Rendering and speed"), {preRender, clearPreRender, gpuAct, hwDecodeAct, decodeMemoryMenu->menuAction()}},
         {tr("Music analysis"), {drumStem, perBar}},
         {tr("Projects"), {autosaveMenu->menuAction(), reopen}},
         {tr("Program"), {liveLayout->menuAction(), director, updates}}};

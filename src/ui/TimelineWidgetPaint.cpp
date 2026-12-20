@@ -11,6 +11,8 @@
 #include "ui/AudioLevels.h"
 #include "ui/MediaBin.h"
 #include "ui/Theme.h"
+#include <QThreadPool>
+#include <QPointer>
 #include <QAction>
 #include <QClipboard>
 #include <QContextMenuEvent>
@@ -289,15 +291,39 @@ void TimelineWidget::paintGenerated(QPainter& p, const Clip& c, const QRectF& bo
     const double thumbH = body.height();
     const double thumbW = std::max(8.0, thumbH * s.width / std::max(1, s.height));
     const QSize size{int(thumbW), int(thumbH)};
-    // Rendered once per settings change; shows the picture mid-way through the event.
+    // Rendered once per settings change; shows the picture mid-way through the event. On worker threads (a 3D scene or
+    // a title can take a while, and a big project has thousands): the event draws without one, or with the one before,
+    // until it's ready.
     GeneratedThumb& thumb = m_generatedThumbs[c.id];
-    if (thumb.image.isNull() || thumb.size != size || !(thumb.spec == c.generator) || thumb.length != c.length) {
-        QImage img(size, QImage::Format_ARGB32_Premultiplied);
-        img.fill(QColor(0x2a, 0x22, 0x3a));
-        const QImage gen = renderGenerator(c.generator, size, thumbW / std::max(1, s.width), c.sourceIn + c.length / 2, c.generatedLength(), s.fps);
-        QPainter(&img).drawImage(0, 0, gen);
-        thumb = {c.generator, c.length, size, img};
+    if (thumb.size != size || !(thumb.spec == c.generator) || thumb.length != c.length) {
+        thumb.spec = c.generator;
+        thumb.length = c.length;
+        thumb.size = size;
+        static QThreadPool* pool = [] {
+            auto* p = new QThreadPool; // (lives as long as the program)
+            p->setMaxThreadCount(2);
+            return p;
+        }();
+        pool->start([self = QPointer<TimelineWidget>(this), id = c.id, spec = c.generator, length = c.length, size,
+                     scale = thumbW / std::max(1, s.width), at = c.sourceIn + c.length / 2, total = c.generatedLength(), fps = s.fps] {
+            if (!self)
+                return;
+            QImage img(size, QImage::Format_ARGB32_Premultiplied);
+            img.fill(QColor(0x2a, 0x22, 0x3a));
+            QPainter(&img).drawImage(0, 0, renderGenerator(spec, size, scale, at, total, fps));
+            QMetaObject::invokeMethod(qApp, [self, id, spec, length, size, img] {
+                if (!self)
+                    return;
+                const auto it = self->m_generatedThumbs.find(id);
+                if (it == self->m_generatedThumbs.end() || !(it->second.spec == spec) || it->second.length != length || it->second.size != size)
+                    return; // (changed since: its own is coming)
+                it->second.image = img;
+                self->viewport()->update();
+            });
+        });
     }
+    if (thumb.image.isNull())
+        return;
     const int W = viewport()->width();
     const double vis0 = std::max(body.left(), double(kHeaderWidth)), vis1 = std::min(body.right(), double(W));
     for (int i = std::max(0, int((vis0 - body.left()) / thumbW)); body.left() + i * thumbW < vis1; ++i)

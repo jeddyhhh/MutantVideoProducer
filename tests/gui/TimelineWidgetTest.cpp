@@ -976,7 +976,7 @@ int TimelineWidget::runEditTest(QStringList& log)
         };
         auto spans = [&](const Track* t) {
             QStringList out;
-            for (const Clip& c : t ? t->clips : std::vector<Clip>{})
+            for (const Clip& c : t ? t->clips.vec() : std::vector<Clip>{})
                 out << secs(c.start) + QLatin1Char('-') + secs(c.end());
             return out.join(QLatin1Char(' '));
         };

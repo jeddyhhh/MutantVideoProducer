@@ -457,7 +457,7 @@ void VoiceJob::finish(const QString& failure)
             }
             if (m_alignmentReady && !m_options.value("words_only").toBool()) { // (words_only: just the takes' word times)
                 std::erase_if(tl.tracks, [&](Track& t) {
-                    std::erase_if(t.clips, [&](const Clip& c) {
+                    erase_if(t.clips, [&](const Clip& c) {
                         return c.narration.value("caption_owner").toInt() == replacement && replacement != 0;
                     });
                     return false;

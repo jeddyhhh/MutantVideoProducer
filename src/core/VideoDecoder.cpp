@@ -2,6 +2,8 @@
 
 #include "core/Hardware.h"
 
+#include <QThread>
+
 #ifdef _WIN32
 #include <d3d11.h>
 #endif
@@ -13,6 +15,7 @@ extern "C" {
 }
 
 #include <algorithm>
+#include <atomic>
 
 namespace {
 // Forward jumps shorter than this are decoded through rather than seeked.
@@ -22,6 +25,27 @@ constexpr size_t kMaxHistoryBytes = 192u << 20;
 // Kept GPU frames (setKeepHardwareFrames) stay in the decoder's pool: the history holds at most this many of them,
 // and the pool gets as many more, and a few for the frames shown, next and before.
 constexpr int kKeptGpuFrames = 6;
+// And all decoders' histories in memory together (GPU frames have their own few each): a timeline of dozens of layers
+// stepped backwards kept 192 MB each, gigabytes.
+// ponytail: whoever goes over trims its own, not the biggest; fair shares if a layer's stepping back gets choppy.
+constexpr size_t kMaxHistoryTotal = size_t(1) << 30;
+std::atomic<size_t> g_historyTotal{0};
+size_t inMemory(const AVFrame* f, size_t bytes)
+{
+    return f->hw_frames_ctx ? 0 : bytes;
+}
+// The GPU memory the hardware decoders' frame pools take, all together (a pool is ~40 frames: the reference frames,
+// one per decoding thread, those kept; 0.5-1 GB for 4K). Past the budget a file decodes on the CPU: two dozen 4K
+// layers, the preview's and a render's, filled a 12 GB card and everything on it stalled (the desktop too).
+// The budget is hw::settings().decodeMemoryMb (Preferences: GPU Memory for Hardware Decoding).
+std::atomic<size_t> g_hwPoolBytes{0};
+size_t hwPoolCost(const AVCodecParameters* par)
+{
+    const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(AVPixelFormat(par->format));
+    const size_t bytesPerPixel = d && d->comp[0].depth > 8 ? 3 : 2; // (P010 / NV12, rounded up: 4:2:0 is 1.5)
+    const size_t frames = 16 + size_t(std::max(1, QThread::idealThreadCount())) + 1 + 3 + kKeptGpuFrames + 4;
+    return size_t(std::max(par->width, 16)) * size_t(std::max(par->height, 16)) * bytesPerPixel * frames;
+}
 }
 
 // get_format callback: take the hardware format when offered, otherwise the
@@ -68,7 +92,10 @@ static size_t historyBytes(const AVFrame* f)
 }
 
 VideoDecoder::VideoDecoder() = default;
-VideoDecoder::~VideoDecoder() = default;
+VideoDecoder::~VideoDecoder()
+{
+    clearHistory(); // (out of the total)
+}
 
 void VideoDecoder::close()
 {
@@ -77,6 +104,8 @@ void VideoDecoder::close()
     m_deintFlushed = m_interlaced = false;
     clearHistory();
     m_dec.reset();
+    g_hwPoolBytes -= m_hwPoolBytes;
+    m_hwPoolBytes = 0;
     m_fmt.reset();
     m_pkt.reset();
     m_cur.reset();
@@ -122,6 +151,16 @@ bool VideoDecoder::open(const QString& path, int streamIndex, QString* error, bo
     const AVCodecID id = m_stream->codecpar->codec_id;
     const bool worthHardware = id == AV_CODEC_ID_H264 || id == AV_CODEC_ID_HEVC || id == AV_CODEC_ID_VP9 || id == AV_CODEC_ID_AV1;
     AVBufferRef* device = (allowHardware && worthHardware && hw::settings().hardwareDecoding) ? hw::decodeDevice(&deviceType) : nullptr;
+    if (device) {
+        const size_t cost = hwPoolCost(m_stream->codecpar);
+        const int budgetMb = hw::settings().decodeMemoryMb; // (0: no limit)
+        if (g_hwPoolBytes.fetch_add(cost) + cost > size_t(budgetMb) << 20 && budgetMb > 0) {
+            g_hwPoolBytes -= cost;
+            device = nullptr; // (over the budget: on the CPU)
+        } else {
+            m_hwPoolBytes = cost;
+        }
+    }
     // The default decoder may have no hardware path (e.g. libdav1d for AV1);
     // prefer one of the codec's decoders that can use the device.
     const AVCodec* hwCodec = nullptr;
@@ -161,9 +200,15 @@ bool VideoDecoder::open(const QString& path, int streamIndex, QString* error, bo
             }
         }
     }, hwCodec);
+    if (m_hwFormat == AV_PIX_FMT_NONE) { // (no hardware path after all)
+        g_hwPoolBytes -= m_hwPoolBytes;
+        m_hwPoolBytes = 0;
+    }
     m_hwOnlyDecoder = hwCodec != nullptr && m_hwFormat != AV_PIX_FMT_NONE;
     if (ret < 0 && m_hwFormat != AV_PIX_FMT_NONE) {
         m_hwFormat = AV_PIX_FMT_NONE; // hardware setup failed: plain software decoder
+        g_hwPoolBytes -= m_hwPoolBytes;
+        m_hwPoolBytes = 0;
         ret = ff::openDecoder(m_stream, m_dec);
     }
     if (ret < 0)
@@ -306,6 +351,8 @@ void VideoDecoder::seek(TimeUs t)
 
 void VideoDecoder::clearHistory()
 {
+    for (const auto& [pts, frame] : m_history)
+        g_historyTotal -= inMemory(frame.get(), historyBytes(frame.get()));
     m_history.clear();
     m_historyBytes = 0;
 }
@@ -321,17 +368,23 @@ void VideoDecoder::remember(const AVFrame* f, TimeUs pts)
 {
     // Keep the history sorted: frames decoded after a backwards seek are
     // earlier than what we hold, and the later ones are no longer needed.
+    auto drop = [this](const AVFrame* frame) {
+        const size_t bytes = historyBytes(frame);
+        m_historyBytes -= bytes;
+        g_historyTotal -= inMemory(frame, bytes);
+    };
     while (!m_history.empty() && m_history.back().first >= pts) {
-        m_historyBytes -= historyBytes(m_history.back().second.get());
+        drop(m_history.back().second.get());
         m_history.pop_back();
     }
     ff::FramePtr clone(av_frame_clone(f)); // shares the decoded buffers, no copy
     if (!clone)
         return;
     m_historyBytes += historyBytes(f);
+    g_historyTotal += inMemory(f, historyBytes(f));
     m_history.emplace_back(pts, std::move(clone));
-    while (m_historyBytes > kMaxHistoryBytes && m_history.size() > 1) {
-        m_historyBytes -= historyBytes(m_history.front().second.get());
+    while ((m_historyBytes > kMaxHistoryBytes || g_historyTotal > kMaxHistoryTotal) && m_history.size() > 1) {
+        drop(m_history.front().second.get());
         m_history.pop_front();
     }
 }

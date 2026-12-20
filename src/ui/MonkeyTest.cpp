@@ -277,8 +277,10 @@ private:
         const QString text = (mods & ~Qt::ShiftModifier) || k >= 0x01000000 ? QString() : QString(QChar(k)).toLower();
         QKeyEvent press(QEvent::KeyPress, k, mods, text);
         QKeyEvent release(QEvent::KeyRelease, k, mods, text);
+        const QPointer<QWidget> alive(w);
         QApplication::sendEvent(w, &press);
-        QApplication::sendEvent(w, &release);
+        if (alive) // (the press can close and delete it)
+            QApplication::sendEvent(w, &release);
     }
 
     void step()

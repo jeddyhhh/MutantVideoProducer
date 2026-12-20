@@ -112,7 +112,7 @@ rotoscoping keep an effect where you want it. The waveform, vectorscope, histogr
 levels.
 
 - **Grade and fix**: curves, wheels, LUTs, colour match, keying, **AI Remove Background**, blur, sharpen,
-  stabilisation and 82 transitions, 30 of them in 3D.
+  stabilisation and 172 transitions, 120 of them in 3D.
 - **Analogue and retro**: VHS, CRT, film, dithering, palettes and libretro screen shaders.
 - **Glitch and psychedelic**: pixel sorting, datamosh, feedback, kaleidoscopes, melts and warps.
 - **Broken VGS**: over 120 ways for 34 games consoles and computers to fail on screen.
@@ -150,8 +150,12 @@ are included.
 - **Moves to the music**: any setting can follow the beat, the bass or the hits (♪), and the camera can chase an
   object round the world.
 - **Corrupted models**: holes and spikes torn in the models, the same on every frame.
-- **3D everywhere**: 50 **3D video effects** (Video FX > 3D), 30 3D PiP moves and 30 3D transitions use the same
-  renderer.
+- **3D everywhere**: 200 **3D video effects** (Video FX > 3D), 30 3D PiP moves and 120 3D transitions use the same
+  renderer, drawn like a PS1 or N64 game or in HD at the project's own resolution.
+
+![Nine of the 3D effects and transitions in HD: Kaleidoscope Tunnel, Volcano, Alien Wave, Space Station, Hypercube, Black Hole, Neon City, and the Wrecking Ball and Time Tunnel transitions](docs/screenshots/readme/3d-effects.jpg)
+
+<p align="center"><sub>3D video effects and transitions in HD on the demo's footage (Blender open movies, CC BY).</sub></p>
 
 ![The Edit 3D editor: a club scene, its objects listed, move handles on the floor, the lens and framing buttons, and the limits line](docs/screenshots/readme/edit-3d.png)
 

@@ -1857,11 +1857,14 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         const int fallbacks = gpu->cpuFallbacks();
         compare(QStringLiteral("effect_") + def.id, s, kUsPerSecond, it == effectTolerance.end() ? 2.0 : it->second);
         // Everything runs on the GPU except effects that are inherently sequential or external.
-        const bool cpuOnly = def.id == QLatin1String("ffmpeg_filter") || def.id.startsWith(QLatin1String("pip_3d_")) || def.id.startsWith(QLatin1String("fx3d_")); // (Retro3D draws in software)
+        // (3D Brightness Relief reads the frame's pixels: the CPU draws it)
+        const bool cpuOnly = def.id == QLatin1String("ffmpeg_filter") || def.id == QLatin1String("fx3d_relief");
         if (!cpuOnly && gpu->cpuFallbacks() != fallbacks)
             check(false, QStringLiteral("effect %1 fell back to the CPU on the GPU renderer").arg(def.id));
-        if ((def.id.startsWith(QLatin1String("pip_3d_")) || def.id.startsWith(QLatin1String("fx3d_"))) && gpu->cpuFallbacks() == fallbacks) // (not taken for a flat PiP and dropped)
-            check(false, QStringLiteral("3D effect %1 drawn on the GPU renderer (by the CPU)").arg(def.id));
+        if (def.id.startsWith(QLatin1String("fx3d_")) || def.id.startsWith(QLatin1String("pip_3d_"))) { // (and in HD: the frame's own size)
+            s.timeline.tracks[0].clips[0].effects.back().params[QStringLiteral("console")].value = 2;
+            compare(QStringLiteral("effect_") + def.id + QStringLiteral("_hd"), s, kUsPerSecond, it == effectTolerance.end() ? 2.0 : it->second);
+        }
     }
     // (Every comparison above read the video through the GPU decoder's frames shared with OpenGL, where the driver can.)
     print(QStringLiteral("INFO  %1 decoded frames shared from the GPU's video decoder with OpenGL (0: copied, as without "
@@ -2126,7 +2129,14 @@ int cmdGpu(const QString& mediaDir, const QString& outDir)
         b.effects.push_back(makeEffect(*findEffect(QStringLiteral("invert")), s.timeline.allocId()));
         b.transitionIn = makeTransition(def);
         s.timeline.tracks[0].clips.push_back(b);
+        const int fallbacks = gpu->cpuFallbacks();
         compare(QStringLiteral("transition_") + def.id, s, 2 * kUsPerSecond + 4 * kUsPerSecond / 10, 3.0);
+        if (gpu->cpuFallbacks() != fallbacks)
+            check(false, QStringLiteral("transition %1 fell back to the CPU on the GPU renderer").arg(def.id));
+        if (def.id.startsWith(QLatin1String("3d_"))) { // (and in HD)
+            s.timeline.tracks[0].clips.back().transitionIn.params[QStringLiteral("console")].value = 2;
+            compare(QStringLiteral("transition_") + def.id + QStringLiteral("_hd"), s, 2 * kUsPerSecond + 4 * kUsPerSecond / 10, 3.0);
+        }
     }
 
     // Framing, speed, generators, track/output FX.
@@ -9228,6 +9238,99 @@ int cmdTools(const QString& mediaDir, const QString& outDir)
 }
 
 int cmdHarden(const QString& mediaDir, const QString& examplesDir, const QString& outDir, int iterations); // hardening.cpp
+int cmdStressProject(const QString& mediaDir, const QString& outPath, int minutes); // stress-project.cpp
+// The 3D transitions and effects drawn on the CPU in one Console style (0 PS1, 1 N64, 2 HD), four moments of each in a
+// row, as sheets of 8 rows in outDir (transitions-N.png, effects-N.png). `filter`: only ids containing it.
+int cmdSheet3d(const QString& outDir, int console, const QString& filter)
+{
+    QDir().mkpath(outDir);
+    const QSize size(640, 360);
+    auto picture = [&](QColor a, QColor b, const QString& label) {
+        QImage img(size, QImage::Format_ARGB32_Premultiplied);
+        QPainter p(&img);
+        QLinearGradient g(0, 0, size.width(), size.height());
+        g.setColorAt(0, a);
+        g.setColorAt(1, b);
+        p.fillRect(img.rect(), g);
+        p.setPen(QPen(QColor(255, 255, 255, 90), 2));
+        for (int x = 0; x < size.width(); x += 40)
+            p.drawLine(x, 0, x, size.height());
+        for (int y = 0; y < size.height(); y += 40)
+            p.drawLine(0, y, size.width(), y);
+        QFont f = p.font();
+        f.setPixelSize(200);
+        f.setBold(true);
+        p.setFont(f);
+        p.setPen(Qt::white);
+        p.drawText(img.rect(), Qt::AlignCenter, label);
+        return img;
+    };
+    const QImage from = picture(QColor(30, 60, 160), QColor(40, 170, 200), QStringLiteral("A")),
+                 to = picture(QColor(200, 80, 30), QColor(230, 190, 40), QStringLiteral("B"));
+    const int tw = 320, th = 180, perSheet = 8;
+    auto save = [&](const QString& name, const std::vector<std::pair<QString, std::vector<QImage>>>& rows) {
+        for (size_t first = 0, n = 0; first < rows.size(); first += perSheet, ++n) {
+            const size_t count = std::min<size_t>(perSheet, rows.size() - first);
+            QImage sheet(4 * tw, int(count) * (th + 18), QImage::Format_ARGB32_Premultiplied);
+            sheet.fill(QColor(40, 40, 44));
+            QPainter p(&sheet);
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.setPen(Qt::white);
+            for (size_t r = 0; r < count; ++r) {
+                const auto& [title, frames] = rows[first + r];
+                const int y = int(r) * (th + 18);
+                p.drawText(4, y + 13, title);
+                for (size_t c = 0; c < frames.size() && c < 4; ++c)
+                    p.drawImage(QRect(int(c) * tw + 1, y + 17, tw - 2, th - 1), frames[c]);
+            }
+            sheet.save(QDir(outDir).filePath(QStringLiteral("%1-%2.png").arg(name).arg(n + 1)));
+        }
+    };
+    std::vector<std::pair<QString, std::vector<QImage>>> rows;
+    for (const TransitionDef& def : transitions()) {
+        if (!def.id.startsWith(QLatin1String("3d_")) || (!filter.isEmpty() && !def.id.contains(filter)))
+            continue;
+        ParamMap values = defaultParams(def.params);
+        values[QStringLiteral("console")].value = console;
+        const Params prm = resolveParams(def.params, values, 0);
+        std::vector<QImage> frames;
+        for (double t : {0.2, 0.4, 0.6, 0.8}) {
+            QImage out(size, QImage::Format_ARGB32_Premultiplied);
+            out.fill(Qt::black);
+            def.apply(out, &from, &to, t, prm, RenderContext());
+            QImage shown(size, QImage::Format_ARGB32_Premultiplied);
+            shown.fill(Qt::black);
+            QPainter(&shown).drawImage(0, 0, out);
+            frames.push_back(shown);
+        }
+        rows.emplace_back(def.name + QStringLiteral("  (") + def.id + QLatin1Char(')'), std::move(frames));
+    }
+    save(QStringLiteral("transitions"), rows);
+    print(QStringLiteral("INFO  %1 3D transitions").arg(rows.size()));
+    rows.clear();
+    for (const EffectDef& def : videoEffects()) {
+        if (!def.id.startsWith(QLatin1String("fx3d_")) || (!filter.isEmpty() && !def.id.contains(filter)))
+            continue;
+        ParamMap values = defaultParams(def.params);
+        values[QStringLiteral("console")].value = console;
+        const Params prm = resolveParams(def.params, values, 0);
+        std::vector<QImage> frames;
+        for (double beats : {0.3, 1.1, 2.6, 5.4}) {
+            QImage img = from;
+            RenderContext ctx;
+            ctx.time = ctx.timelineTime = TimeUs(beats / 2 * kUsPerSecond);
+            std::unique_ptr<EffectState> state;
+            def.apply(img, prm, ctx, state);
+            frames.push_back(img);
+        }
+        rows.emplace_back(def.name + QStringLiteral("  (") + def.id + QLatin1Char(')'), std::move(frames));
+    }
+    save(QStringLiteral("effects"), rows);
+    print(QStringLiteral("INFO  %1 3D effects").arg(rows.size()));
+    return 0;
+}
+
+int cmdProfileProject(const QString& path, double from, double to, const QStringList& flags);
 
 int main(int argc, char** argv)
 {
@@ -9341,12 +9444,27 @@ int main(int argc, char** argv)
         return cmdDocs(args[1], args[2], args.value(3));
     if ((args.size() == 4 || args.size() == 5) && args[0] == QLatin1String("harden"))
         return cmdHarden(args[1], args[2], args[3], args.size() == 5 ? args[4].toInt() : 300);
+    if ((args.size() == 3 || args.size() == 4) && args[0] == QLatin1String("sheet-3d"))
+        return cmdSheet3d(args[1], args[2].toInt(), args.value(3));
+    if (args.size() >= 2 && args[0] == QLatin1String("profile-project")) {
+        QStringList rest = args.mid(2), flags;
+        for (auto it = rest.begin(); it != rest.end();)
+            if (it->startsWith(QLatin1String("--"))) {
+                flags << *it;
+                it = rest.erase(it);
+            } else {
+                ++it;
+            }
+        return cmdProfileProject(args[1], rest.size() > 0 ? rest[0].toDouble() : 0, rest.size() > 1 ? rest[1].toDouble() : 10, flags);
+    }
+    if ((args.size() == 3 || args.size() == 4) && args[0] == QLatin1String("stress-project"))
+        return cmdStressProject(args[1], args[2], args.size() == 4 ? args[3].toInt() : 15);
     if (args.size() == 2 && args[0] == QLatin1String("sfx"))
         return cmdSfx(args[1]);
     if (args.size() >= 3 && args[0] == QLatin1String("fxshowcase"))
         return cmdFxShowcase(args.mid(1));
     if (args.size() == 3 && args[0] == QLatin1String("examples"))
         return cmdExamples(args[1], args[2]);
-    print(QStringLiteral("usage: mvp_selftest probe <files...> | export <media> <outdir> | effects <media> <outdir> | generators <outdir> | speed <media> <outdir> | gpu <testmedia-dir> <outdir> | audiofx <testmedia-dir> <outdir> | envelopes <testmedia-dir> <outdir> | ramps <testmedia-dir> <outdir> | racks <testmedia-dir> <outdir> | editing <testmedia-dir> <outdir> | beats | random [<media> <outdir>] | presets <testmedia-dir> <outdir> | formats"));
+    print(QStringLiteral("usage: mvp_selftest probe <files...> | export <media> <outdir> | effects <media> <outdir> | generators <outdir> | speed <media> <outdir> | gpu <testmedia-dir> <outdir> | audiofx <testmedia-dir> <outdir> | envelopes <testmedia-dir> <outdir> | ramps <testmedia-dir> <outdir> | racks <testmedia-dir> <outdir> | editing <testmedia-dir> <outdir> | beats | random [<media> <outdir>] | presets <testmedia-dir> <outdir> | formats | stress-project <testmedia-dir> <out.mvp> [minutes] | profile-project <file.mvp> [from] [to] [--no-proxies] [--export]"));
     return 2;
 }

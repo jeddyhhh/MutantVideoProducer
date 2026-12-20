@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <cstring>
+#include "core/Parallel.h"
 
 namespace {
 constexpr uint64_t kEvictAfterCalls = 200;
@@ -51,6 +52,7 @@ void AudioMixer::reset()
     m_masterLevel = -1;
     m_duck.clear();
     m_trackPeaks.clear();
+    m_lanes.clear();
     m_session.reset();
 }
 
@@ -506,6 +508,73 @@ bool AudioMixer::mixTrackInput(const ProjectSnapshot& snap, const Track& track, 
     return anyClip;
 }
 
+void AudioMixer::laneOutput(const ProjectSnapshot& snap, const Track& track, int64_t pos, int frames, float* mine)
+{
+    std::vector<float>& trackBuf = m_laneBuf;
+    trackBuf.assign(size_t(frames) * 2, 0.0f);
+    // Constant-power-ish pan law kept simple: attenuate the opposite side.
+    const float panL = track.pan > 0 ? 1.0f - track.pan : 1.0f;
+    const float panR = track.pan < 0 ? 1.0f + track.pan : 1.0f;
+    const bool trackFx = hasActiveEffectsList(track.effects);
+    if (!trackFx) {
+        if (!mixTrackInput(snap, track, pos, frames, trackBuf.data()))
+            return;
+    } else {
+        // Track FX keep running between events so reverb/echo tails ring out.
+        const TimeUs key = samplesToUs(pos, m_rate);
+        const int latency = chainLatency(track.effects, key);
+        if (latency == 0) {
+            mixTrackInput(snap, track, pos, frames, trackBuf.data());
+            processChain(track.effects, trackBuf.data(), frames, pos, key);
+        } else {
+            // Delay compensation: feed the track's chain `latency` samples ahead.
+            ClipFxState& ts = m_trackFx[track.id];
+            ts.lastUsed = m_tick;
+            if (ts.expected != pos || ts.latency != latency) {
+                ts.latency = latency;
+                m_trackPrime.resize(size_t(latency) * 2);
+                mixTrackInput(snap, track, pos, latency, m_trackPrime.data());
+                processChain(track.effects, m_trackPrime.data(), latency, pos, key, true); // output discarded
+                ts.inputPos = pos + latency;
+            }
+            mixTrackInput(snap, track, ts.inputPos, frames, trackBuf.data());
+            processChain(track.effects, trackBuf.data(), frames, ts.inputPos, samplesToUs(ts.inputPos, m_rate));
+            ts.inputPos += frames;
+            ts.expected = pos + frames;
+        }
+    }
+    if (!track.volume.active && !track.panEnvelope.active) {
+        const float gl = track.level * panL, gr = track.level * panR;
+        for (int i = 0; i < frames; ++i) {
+            mine[i * 2] += trackBuf[size_t(i) * 2] * gl;
+            mine[i * 2 + 1] += trackBuf[size_t(i) * 2 + 1] * gr;
+        }
+    } else {
+        // Envelopes: evaluate every 32 samples and interpolate in between.
+        constexpr int kStep = 32;
+        auto gains = [&](int i, float& l, float& r) {
+            const TimeUs t = samplesToUs(pos + i, m_rate);
+            const double g = track.gainAt(t), pn = track.panAt(t);
+            l = float(g * (pn > 0 ? 1.0 - pn : 1.0));
+            r = float(g * (pn < 0 ? 1.0 + pn : 1.0));
+        };
+        float l0, r0;
+        gains(0, l0, r0);
+        for (int i0 = 0; i0 < frames; i0 += kStep) {
+            const int i1 = std::min(frames, i0 + kStep);
+            float l1, r1;
+            gains(i1, l1, r1);
+            for (int i = i0; i < i1; ++i) {
+                const float f = float(i - i0) / float(i1 - i0);
+                mine[i * 2] += trackBuf[size_t(i) * 2] * (l0 + (l1 - l0) * f);
+                mine[i * 2 + 1] += trackBuf[size_t(i) * 2 + 1] * (r0 + (r1 - r0) * f);
+            }
+            l0 = l1;
+            r0 = r1;
+        }
+    }
+}
+
 void AudioMixer::mixTracks(const ProjectSnapshot& snap, int64_t pos, int frames, float* out)
 {
     std::memset(out, 0, sizeof(float) * 2 * size_t(frames));
@@ -515,76 +584,32 @@ void AudioMixer::mixTracks(const ProjectSnapshot& snap, int64_t pos, int frames,
     // Each track's output (after FX, level and pan) first, then ducking, then the sum.
     // (Local buffers: mixTracks also runs while priming the master.)
     std::vector<std::vector<float>> outputs(tracks.size());
-    std::vector<float> trackBuf(size_t(frames) * 2);
+    // Each track's own work (its events, their FX, the track FX, level and pan) in its lane, the lanes side by side
+    // on the audio threads; ducking and the sum after, in order (the same result as one at a time).
+    std::vector<size_t> active;
     for (size_t ti = 0; ti < tracks.size(); ++ti) {
         const Track& track = tracks[ti];
         if (track.type != TrackType::Audio || track.muted || (anySolo && !track.solo))
             continue;
-        std::vector<float>& dst = outputs[ti];
-        dst.assign(size_t(frames) * 2, 0.0f);
-        float* mine = dst.data(); // this track's own output
-        // Constant-power-ish pan law kept simple: attenuate the opposite side.
-        const float panL = track.pan > 0 ? 1.0f - track.pan : 1.0f;
-        const float panR = track.pan < 0 ? 1.0f + track.pan : 1.0f;
-        const bool trackFx = hasActiveEffectsList(track.effects);
-        if (!trackFx) {
-            if (!mixTrackInput(snap, track, pos, frames, trackBuf.data()))
-                continue;
-        } else {
-            // Track FX keep running between events so reverb/echo tails ring out.
-            const TimeUs key = samplesToUs(pos, m_rate);
-            const int latency = chainLatency(track.effects, key);
-            if (latency == 0) {
-                mixTrackInput(snap, track, pos, frames, trackBuf.data());
-                processChain(track.effects, trackBuf.data(), frames, pos, key);
-            } else {
-                // Delay compensation: feed the track's chain `latency` samples ahead.
-                ClipFxState& ts = m_trackFx[track.id];
-                ts.lastUsed = m_tick;
-                if (ts.expected != pos || ts.latency != latency) {
-                    ts.latency = latency;
-                    m_trackPrime.resize(size_t(latency) * 2);
-                    mixTrackInput(snap, track, pos, latency, m_trackPrime.data());
-                    processChain(track.effects, m_trackPrime.data(), latency, pos, key, true); // output discarded
-                    ts.inputPos = pos + latency;
-                }
-                mixTrackInput(snap, track, ts.inputPos, frames, trackBuf.data());
-                processChain(track.effects, trackBuf.data(), frames, ts.inputPos, samplesToUs(ts.inputPos, m_rate));
-                ts.inputPos += frames;
-                ts.expected = pos + frames;
-            }
-        }
-        if (!track.volume.active && !track.panEnvelope.active) {
-            const float gl = track.level * panL, gr = track.level * panR;
-            for (int i = 0; i < frames; ++i) {
-                mine[i * 2] += trackBuf[size_t(i) * 2] * gl;
-                mine[i * 2 + 1] += trackBuf[size_t(i) * 2 + 1] * gr;
-            }
-        } else {
-            // Envelopes: evaluate every 32 samples and interpolate in between.
-            constexpr int kStep = 32;
-            auto gains = [&](int i, float& l, float& r) {
-                const TimeUs t = samplesToUs(pos + i, m_rate);
-                const double g = track.gainAt(t), pn = track.panAt(t);
-                l = float(g * (pn > 0 ? 1.0 - pn : 1.0));
-                r = float(g * (pn < 0 ? 1.0 + pn : 1.0));
-            };
-            float l0, r0;
-            gains(0, l0, r0);
-            for (int i0 = 0; i0 < frames; i0 += kStep) {
-                const int i1 = std::min(frames, i0 + kStep);
-                float l1, r1;
-                gains(i1, l1, r1);
-                for (int i = i0; i < i1; ++i) {
-                    const float f = float(i - i0) / float(i1 - i0);
-                    mine[i * 2] += trackBuf[size_t(i) * 2] * (l0 + (l1 - l0) * f);
-                    mine[i * 2 + 1] += trackBuf[size_t(i) * 2 + 1] * (r0 + (r1 - r0) * f);
-                }
-                l0 = l1;
-                r0 = r1;
-            }
-        }
+        outputs[ti].assign(size_t(frames) * 2, 0.0f);
+        Lane& lane = m_lanes[track.id];
+        if (!lane.mixer)
+            lane.mixer = std::make_unique<AudioMixer>(m_rate);
+        lane.mixer->m_session = m_session;
+        lane.mixer->m_tempo = m_tempo;
+        lane.mixer->m_tick = m_tick;
+        lane.lastUsed = m_tick;
+        active.push_back(ti);
     }
+    std::vector<AudioMixer*> laneMixers;
+    for (size_t ti : active)
+        laneMixers.push_back(m_lanes[tracks[ti].id].mixer.get());
+    parallelFor(int(active.size()), [&](int b, int e) {
+        for (int k = b; k < e; ++k) {
+            const size_t ti = active[size_t(k)];
+            laneMixers[size_t(k)]->laneOutput(snap, tracks[ti], pos, frames, outputs[ti].data());
+        }
+    }, 1);
     for (size_t ti = 0; ti < tracks.size(); ++ti) {
         if (outputs[ti].empty())
             continue;
@@ -656,6 +681,34 @@ std::map<int, std::pair<float, float>> AudioMixer::takeTrackPeaks()
     return out;
 }
 
+void AudioMixer::evictUnused()
+{
+    for (auto it = m_speed.begin(); it != m_speed.end();)
+        it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_speed.erase(it) : std::next(it);
+    for (auto it = m_fx.begin(); it != m_fx.end();)
+        it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_fx.erase(it) : std::next(it);
+    for (auto it = m_clipFx.begin(); it != m_clipFx.end();)
+        it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_clipFx.erase(it) : std::next(it);
+    for (auto it = m_racks.begin(); it != m_racks.end();)
+        it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_racks.erase(it) : std::next(it);
+    for (auto it = m_trackFx.begin(); it != m_trackFx.end();)
+        it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_trackFx.erase(it) : std::next(it);
+    m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
+                                   [&](const std::unique_ptr<Entry>& e) {
+                                       return !e->failed && m_tick - e->lastUsed > kEvictAfterCalls;
+                                   }),
+                    m_entries.end());
+    for (auto it = m_lanes.begin(); it != m_lanes.end();) {
+        if (m_tick - it->second.lastUsed > kEvictAfterCalls) {
+            it = m_lanes.erase(it);
+        } else {
+            it->second.mixer->m_tick = m_tick;
+            it->second.mixer->evictUnused();
+            ++it;
+        }
+    }
+}
+
 void AudioMixer::mix(const ProjectSnapshot& snap, int64_t pos, int frames, float* out)
 {
     if (m_session != snap.session) {
@@ -698,21 +751,6 @@ void AudioMixer::mix(const ProjectSnapshot& snap, int64_t pos, int frames, float
     m_masterLevel = level;
     scrub(out, size_t(frames) * 2);
 
-    if (m_tick % 64 == 0) {
-        for (auto it = m_speed.begin(); it != m_speed.end();)
-            it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_speed.erase(it) : std::next(it);
-        for (auto it = m_fx.begin(); it != m_fx.end();)
-            it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_fx.erase(it) : std::next(it);
-        for (auto it = m_clipFx.begin(); it != m_clipFx.end();)
-            it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_clipFx.erase(it) : std::next(it);
-        for (auto it = m_racks.begin(); it != m_racks.end();)
-            it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_racks.erase(it) : std::next(it);
-        for (auto it = m_trackFx.begin(); it != m_trackFx.end();)
-            it = m_tick - it->second.lastUsed > kEvictAfterCalls ? m_trackFx.erase(it) : std::next(it);
-        m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
-                                       [&](const std::unique_ptr<Entry>& e) {
-                                           return !e->failed && m_tick - e->lastUsed > kEvictAfterCalls;
-                                       }),
-                        m_entries.end());
-    }
+    if (m_tick % 64 == 0)
+        evictUnused();
 }

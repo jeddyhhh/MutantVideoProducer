@@ -2,6 +2,41 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.7.0 (2026-12-21)
+
+### Added
+
+- **200 3D video effects** (from 50): five new folders of wilder ones under Video FX > 3D: **Trippy** (Kaleidoscope
+  Tunnel, Möbius Strip, Hypercube, Wormhole, Droste Zoom...), **Chaos** (Tornado, Wrecking Ball, Dice Throw...),
+  **Worlds** (Volcano, Space Station, Haunted House, Northern Lights, Sky Dive...), **Shatter** (Explode, Glass Smash,
+  Black Hole...) and **Arcade** (Alien Wave, Brick Breaker, Boss Battle, Penalty Kick...), and 50 more in Shapes,
+  Moves, Scenes, Breakups and Games.
+- **120 3D transitions** (from 30; 172 transitions in all), in four new folders: **3D Classic** (the classics of
+  other editors: Cube Spin, Blinds, Flip Clock, Page Roll...), **3D Weird** (Falling Sheep, Blast Off, Paper Ball...),
+  **3D Chaos** (Meteor Strike, Wrecking Ball, Train Pass, Knockout Punch, Dynamite...) and **3D Trippy**
+  (Kaleidoscope, Droste Zoom, Time Tunnel, Jello, Planet Hop...).
+- **HD 3D**: 3D effects, 3D PiPs and 3D transitions have **Console** HD beside PS1 and N64: drawn at the project's
+  own resolution with full-size smooth textures and full colour. 3D scenes take style "hd" too.
+- **GPU Memory for Hardware Decoding** (Options > Preferences > Rendering and speed): how much graphics memory the
+  hardware video decoders may hold, 1-24 GB or No limit (4 GB by default). A big project no longer fills the graphics
+  card's memory and stalls the whole desktop.
+
+### Faster
+
+- **3D effects, 3D PiPs and 3D transitions draw on the GPU** from the frame itself: about 7 times faster at 1080p.
+- **Audio effects** change their settings without being rebuilt: projects with many audio effects play smoothly.
+  Tracks are mixed in parallel.
+- **Editing big projects**: tracks are shared between undo steps (copy on write), so drags, edits and undo stay
+  quick and use little memory; autosave and Save write on a background thread instead of pausing the program.
+- **Starting up** takes about half as long; Remove Background's models load in the background when a project opens.
+- **Timeline thumbnails** of generators render on worker threads (zooming out on a big project no longer hangs).
+- **Memory**: decoded frames kept for scrubbing share one budget; unused nested sequences free their GPU memory.
+
+### Fixed
+
+- Render queue: rendering again after Stop replaces the waiting job for the same file instead of being refused.
+- 3D: a chrome object with a picture showed the sky instead of the picture on the GPU.
+
 ## 1.6.0 (2026-12-12)
 
 ### Added

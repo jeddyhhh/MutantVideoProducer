@@ -14,6 +14,8 @@
 #include <QSize>
 #include <QString>
 #include <QUndoStack>
+#include "core/CowVector.h"
+#include <functional>
 #include <algorithm>
 #include <array>
 #include <map>
@@ -145,7 +147,7 @@ struct Track {
     bool locked = false;     // its events can't be selected or edited in the timeline, and ripples pass it by
     float level = 1.0f;      // video: composite opacity, audio: linear volume (0..2)
     float pan = 0.0f;        // audio only, -1..1
-    std::vector<Clip> clips; // sorted by start
+    CowVector<Clip> clips;   // sorted by start; shared between copies of the timeline until changed (CowVector.h)
     EffectChain effects;     // track FX, video or audio (timeline-time keyframes)
     Envelope volume{false, 1.0, {}};    // audio: linear gain multiplier (0 .. 2 = +6 dB)
     Envelope panEnvelope{false, 0.0, {}}; // audio: -1 (left) .. 1 (right), added to the pan slider
@@ -421,6 +423,7 @@ public:
     const Timeline& timeline() const { return m_timeline; }
     // Live update without an undo entry (used while dragging).
     void setTimelineLive(const Timeline& t);
+    void setTimelineLive(Timeline&& t); // (a drag's new state, moved in: no copy of a big timeline each mouse move)
     // Records an undo step from `before` to the current timeline.
     void commitEdit(const Timeline& before, const QString& description);
     // Convenience: apply `after` as a single undoable edit.
@@ -450,6 +453,15 @@ public:
     // Autosave: writes a copy that remembers the project's own file, without
     // changing the file name or the saved state.
     bool saveBackup(const QString& path, QString* error) const;
+    // saveBackup in two halves: the project copied now (on this thread), written by the function returned (on any
+    // thread, later), so the autosave doesn't stop the window while a big project is turned into text.
+    std::function<bool(QString* error)> backupWriter(const QString& path) const;
+    // save() in parts, for the window's Save on another thread: saveWriter copies the project now and returns its
+    // writing; markSaved records it as saved (call it when copying: edits made while it writes are changes);
+    // markUnsaved takes that back if the writing failed.
+    std::function<bool(QString* error)> saveWriter(const QString& path) const;
+    void markSaved(const QString& path);
+    void markUnsaved();
     // Opens an autosaved copy: the project gets its original file name back
     // (if it had one) and counts as modified.
     bool recover(const QString& backupPath, QString* error, QStringList* missingMedia = nullptr);
@@ -467,6 +479,7 @@ signals:
 private:
     void touch();
     QByteArray toJson(const QString& baseDir, const QString& backupOf, bool backup) const;
+    std::function<bool(QString*)> writer(const QString& path, const QString& baseDir, const QString& backupOf, bool backup) const;
     bool loadFile(const QString& path, QString* error, QStringList* missingMedia, QString* backupOf);
 
     std::shared_ptr<const int> m_session = std::make_shared<const int>(0);

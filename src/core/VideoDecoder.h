@@ -92,6 +92,7 @@ private:
     bool m_keepHardware = false;
     static AVPixelFormat pickFormat(AVCodecContext* ctx, const AVPixelFormat* fmts);
     AVPixelFormat m_hwFormat = AV_PIX_FMT_NONE;
+    size_t m_hwPoolBytes = 0;             // its share of the hardware decoders' GPU memory budget (VideoDecoder.cpp)
     bool m_hwOnlyDecoder = false;         // decoder chosen for its hardware path (can't run in software)
     ff::FramePtr m_swFrame;               // hardware frames are copied here
     // Deinterlacing (from the first interlaced frame on): the filter, the times of the frames in it.

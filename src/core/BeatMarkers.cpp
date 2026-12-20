@@ -261,7 +261,7 @@ BeatScan scanBeats(const ProjectSnapshot& snap, TimeUs from, TimeUs to, const st
     if (!onlyClips.empty())
         for (Track& t : s.timeline.tracks)
             if (t.type == TrackType::Audio) {
-                std::erase_if(t.clips, [&](const Clip& c) { return !onlyClips.count(c.id); });
+                erase_if(t.clips, [&](const Clip& c) { return !onlyClips.count(c.id); });
                 t.muted = false;
                 t.solo = false;
             }

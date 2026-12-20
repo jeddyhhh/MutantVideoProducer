@@ -812,7 +812,7 @@ int MainWindow::runEditorTest(QStringList& log)
         check(!dialog.isVisible(), "completed status window closes normally");
     }
     {
-        // Render Queue: two short renders one after another, a duplicate file refused, one stopped.
+        // Render Queue: two short renders one after another, a second job to a waiting file taking its place, one stopped.
         RenderQueue* queue = renderQueue();
         ExportSettings s = settingsFromPreset(exportPresets().front(), m_project->settings());
         s.width = 320;
@@ -824,7 +824,7 @@ int MainWindow::runEditorTest(QStringList& log)
             QFile::remove(f);
         s.path = first;
         const bool added = queue->add("one", m_project->snapshot(), s, m_project->filePath());
-        const bool refused = !queue->add("again", m_project->snapshot(), s, m_project->filePath());
+        const bool replaced = queue->add("again", m_project->snapshot(), s, m_project->filePath()) && queue->waiting() == 1;
         s.path = second;
         const QString otherProject = work.filePath("another.mvp"); // (a project file added to the queue, not the open one)
         queue->add("two", m_project->snapshot(), s, otherProject);
@@ -837,9 +837,9 @@ int MainWindow::runEditorTest(QStringList& log)
                 wait(50);
         }
         auto rendered = [](const QString& f) { return probeMedia(f).ok(); };
-        check(added && refused && !queue->busy() && !queue->waiting() && rendered(first) && rendered(second)
+        check(added && replaced && !queue->busy() && !queue->waiting() && rendered(first) && rendered(second)
                   && renderedOf[first] == m_project->filePath() && renderedOf[second] == otherProject,
-              "render queue renders its jobs one after another (each told as its own project's) and refuses a second job to the same file");
+              "render queue renders its jobs one after another (each told as its own project's), a second job to a waiting file replacing it");
         s.path = third;
         s.rangeEnd = 30 * kUsPerSecond;
         queue->add("three", m_project->snapshot(), s, m_project->filePath());
@@ -849,6 +849,14 @@ int MainWindow::runEditorTest(QStringList& log)
         for (int i = 0; i < 200 && queue->busy(); ++i)
             wait(50);
         check(!queue->busy() && queue->waiting() == 0 && !QFileInfo::exists(third), "stopping the queue cancels the running render and leaves no file");
+        // A stopped render's waiting job doesn't block rendering that file again (Deliver: Stop, then Render).
+        s.rangeEnd = kUsPerSecond / 2;
+        queue->add("left", m_project->snapshot(), s, m_project->filePath());
+        const bool takesPlace = queue->add("again", m_project->snapshot(), s, m_project->filePath()) && queue->waiting() == 1;
+        queue->start();
+        for (int i = 0; i < 600 && (queue->busy() || queue->waiting()); ++i)
+            wait(50);
+        check(takesPlace && rendered(third), "a new job to a file still waiting in the stopped queue takes the waiting one's place and renders");
         queue->close();
     }
     {
@@ -2287,6 +2295,8 @@ int MainWindow::runEditorTest(QStringList& log)
     }
     m_timeline->addMarker(kUsPerSecond, QStringLiteral("autosaved"));
     autosave();
+    m_autosavePool.waitForDone(); // (it writes in the background, then says so on this thread)
+    QCoreApplication::processEvents();
     QString autosaveOf;
     {
         QFile f(m_autosavePath);
@@ -2316,6 +2326,8 @@ int MainWindow::runEditorTest(QStringList& log)
     QLockFile alive(QDir(autosaveDir()).filePath(QStringLiteral("session-2-2.lock")));
     alive.tryLock(0);
     autosave();
+    m_autosavePool.waitForDone();
+    QCoreApplication::processEvents();
     const QStringList orphans = orphanedAutosaves();
     check(orphans == QStringList{crashed},
           QStringLiteral("after a crash its autosave is found; a running session's and our own are not (%1 found)").arg(orphans.size()));

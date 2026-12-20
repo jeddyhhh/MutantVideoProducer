@@ -33,6 +33,7 @@ extern "C" {
 #include "core/Stabilizer.h"
 #include "core/TransitionKernels.h"
 #include "core/VideoDecoder.h"
+#include <QElapsedTimer>
 
 #include <QGenericMatrix>
 #include <QVector2D>
@@ -1154,6 +1155,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         std::map<int, StateEntry> effects;
         std::map<int, SequenceSnapshotCache> snapshots;
         std::map<int, std::unique_ptr<SequenceResources>> children;
+        uint64_t lastUsed = 0; // (dropped with its decoders once unused for a while: evict)
     };
     std::map<int, std::unique_ptr<SequenceResources>> sequenceResources;
     int sequenceDepth = 0;
@@ -1953,6 +1955,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             const auto& child=sequenceSnapshots[clip.id].get(snap,clip.sequence);
             auto& resources = sequenceResources[clip.id];
             if (!resources) resources = std::make_unique<SequenceResources>();
+            resources->lastUsed = tick;
             Layer layer;
             {
                 auto* cache = resources.get();
@@ -3603,7 +3606,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             glActiveTexture(GL_TEXTURE0);
         } else if (id == QLatin1String("remove_bg")) {
             removeBackground(layer, p, ctx, state);
-        } else if (id.startsWith(QLatin1String("pip_")) && !id.startsWith(QLatin1String("pip_3d_"))) { // (the 3D ones: on the CPU)
+        } else if (id.startsWith(QLatin1String("pip_")) && !id.startsWith(QLatin1String("pip_3d_"))) { // (the 3D ones: effect3d)
             pipEffect(id, layer, p, ctx);
         } else if (id == QLatin1String("transform")) {
             transformEffect(layer, p, ctx);
@@ -3630,7 +3633,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             drawTexture(*out, layer->tex, QSizeF(size), QTransform(), 1.0, QRectF(h ? 1 : 0, v ? 1 : 0, h ? -1 : 1, v ? -1 : 1), false);
             layer = std::move(out);
         } else if (retroEffect(id, p, layer, ctx, state) || glitchEffect(id, p, layer, ctx) || fxEffect(id, p, layer, ctx, state)
-                   || consoleEffect(id, p, layer, ctx, state)) {
+                   || consoleEffect(id, p, layer, ctx, state) || effect3d(id, layer, p, ctx)) {
             // done on the GPU
         } else {
             // No GPU version (e.g. FFmpeg Filter): run the CPU effect on a copy.
@@ -3670,6 +3673,8 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     GLuint dataTex = 0;
     QSize dataSize;
     int cpuFallbacks = 0;
+    std::map<QString, double>* trackTiming = nullptr; // (setTrackTiming)
+    double unusedTime = 0;
 
     void freeFxState(FxState& s)
     {
@@ -4631,11 +4636,18 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     // PiP effects: the copies PipEffects.cpp lists, each through its transform, cut to its outline (kFragPip).
     void pipEffect(const QString& id, Layer& layer, const Params& p, const RenderContext& ctx)
     {
-        const QSize size = layer->size();
         std::vector<pip::Draw> draws;
-        if (!pip::draws(id, size, p, ctx, draws))
+        if (!pip::draws(id, layer->size(), p, ctx, draws))
             return;
-        Layer out = acquire(size);
+        Layer out = acquire(layer->size());
+        pipDraws(*out, layer, draws);
+        layer = std::move(out);
+    }
+
+    // PiP copies of `src` (frame sized) drawn into `out`.
+    void pipDraws(const Target& out, Layer& src, const std::vector<pip::Draw>& draws)
+    {
+        const QSize size = src->size();
         const QSizeF tex(size);
         auto premul = [](const QColor& c) {
             const double a = c.alphaF();
@@ -4656,11 +4668,11 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
                 continue;
             if (d.blur > 0 && !blurred) {
                 blurred = acquire(size, false);
-                drawLayerReplace(*blurred, *layer);
+                drawLayerReplace(*blurred, *src);
                 blur(blurred, d.blur, d.blur);
                 progPip->bind();
             }
-            bindTexture(0, d.blur > 0 ? blurred->tex : layer->tex);
+            bindTexture(0, d.blur > 0 ? blurred->tex : src->tex);
             progPip->setUniformValue("uTex", 0);
             progPip->setUniformValue("uTexSize", QVector2D(float(tex.width()), float(tex.height())));
             progPip->setUniformValue("uOpacity", float(std::min(1.0, d.opacity)));
@@ -4677,10 +4689,77 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             progPip->setUniformValue("uBorderColor", premul(d.borderColor));
             progPip->setUniformValue("uSolid", d.solid.isValid() ? premul(d.solid) : QVector4D());
             progPip->setUniformValue("uShade", float(std::clamp(d.shade, 0.0, 1.0)));
-            draw(*progPip, *out, QTransform::fromTranslate(box.x(), box.y()) * d.T, box.size(),
+            draw(*progPip, out, QTransform::fromTranslate(box.x(), box.y()) * d.T, box.size(),
                  QRectF(box.x() / tex.width(), box.y() / tex.height(), box.width() / tex.width(), box.height() / tex.height()));
         }
+    }
+
+    // ---- The PS1/N64 3D (Retro3D) effects, PiPs and transitions, from the frames' textures ----------------------------
+
+    // The 3D drawn over `dst` (frame sized) from parts of the frames, made small first as the CPU makes them (smoothly:
+    // from mipmaps). False: the GPU can't (the CPU draws it then).
+    bool draw3d(const Target& dst, const retro3d::Shot& shot, const Target* frame0, const Target* frame1 = nullptr)
+    {
+        const int side = retro3d::textureSide(shot.layer);
+        std::vector<retro3d::GpuPicture> pictures;
+        std::vector<Layer> keep; // (the small ones, till drawn)
+        Layer mipped[2];         // (each frame's copy with mipmaps: made the first time a picture is made smaller)
+        for (const retro3d::Pic& pic : shot.pictures) {
+            const Target* f = pic.frame == 0 ? frame0 : pic.frame == 1 ? frame1 : nullptr;
+            const QRect r = f ? pic.rect & QRect(0, 0, f->w, f->h) : QRect();
+            if (r.isEmpty()) {
+                pictures.push_back({});
+            } else if (r.width() <= side && r.height() <= side) {
+                pictures.push_back({f->tex, r});
+            } else {
+                Layer& m = mipped[pic.frame];
+                if (!m) {
+                    m = acquire(QSize(f->w, f->h), false);
+                    drawLayerReplace(*m, *f);
+                    ensureMipmaps(*m);
+                }
+                const QSize small = r.size().scaled(side, side, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
+                Layer t = acquire(small, false);
+                drawTexture(*t, m->tex, QSizeF(small), QTransform(), 1.0,
+                            QRectF(double(r.x()) / f->w, double(r.y()) / f->h, double(r.width()) / f->w, double(r.height()) / f->h), false);
+                pictures.push_back({t->tex, QRect(QPoint(), small)});
+                keep.push_back(std::move(t));
+            }
+        }
+        const GLuint tex = retro3d::drawOverTexture(shot.layer, shot.lines, QSize(dst.w, dst.h), pictures);
+        if (!tex)
+            return false;
+        drawTexture(dst, tex, QSizeF(dst.w, dst.h), QTransform(), 1.0); // (blown up in blocks: the texture's nearest filtering)
+        return true;
+    }
+
+    // Video FX > 3D and the 3D PiPs. False: not one, or the CPU draws it.
+    bool effect3d(const QString& id, Layer& layer, const Params& p, const RenderContext& ctx)
+    {
+        const QSize size = layer->size();
+        retro3d::Shot shot;
+        if (id.startsWith(QLatin1String("fx3d_"))) {
+            if (!fx3d::shot(id, p, ctx, size, shot))
+                return false;
+            Layer out = acquire(size, false);
+            clear(*out, 0, 0, 0, p.choice(QStringLiteral("behind")) ? 0.0f : 1.0f); // (black, or nothing: what's below shows)
+            if (!draw3d(*out, shot, layer.get()))
+                return false;
+            layer = std::move(out);
+            return true;
+        }
+        std::vector<pip::Draw> whole, back;
+        if (!id.startsWith(QLatin1String("pip_3d_")) || !pip::shot3d(id, size, p, ctx, shot, whole, back))
+            return false;
+        Layer three = acquire(size);
+        if (!shot.layer.isEmpty() && !draw3d(*three, shot, layer.get()))
+            return false;
+        Layer out = acquire(size);
+        if (!back.empty())
+            pipDraws(*out, layer, back);
+        pipDraws(*out, three, whole);
         layer = std::move(out);
+        return true;
     }
 
     void transformEffect(Layer& layer, const Params& p, const RenderContext& ctx)
@@ -4757,6 +4836,29 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         fullscreen(*progTransitionFx, dst);
     }
 
+    // A 3D transition into `out` (frame sized, clear): the parts drawn sharp under it, the 3D, and near the ends the 3D
+    // faded over the end picture. False: the GPU can't (`out` is left clear).
+    bool transition3d(Target& out, const fx3d::TransitionShot& t, const Target* from, const Target* to, double p)
+    {
+        const QSizeF size(out.w, out.h);
+        for (const fx3d::Under& u : t.under)
+            if (const Target* f = u.frame == 0 ? from : to)
+                drawTexture(out, f->tex, QSizeF(u.part.width() * size.width(), u.part.height() * size.height()),
+                            QTransform::fromTranslate(u.part.x() * size.width(), u.part.y() * size.height()), 1.0, u.part);
+        if (!draw3d(out, t.shot, from, to)) {
+            clear(out, 0, 0, 0, 0);
+            return false;
+        }
+        if (t.endMix < 1) {
+            Layer mixed = acquire(QSize(out.w, out.h));
+            if (const Target* end = p < 0.5 ? from : to)
+                drawTexture(*mixed, end->tex, size, QTransform(), 1.0);
+            drawTexture(*mixed, out.tex, size, QTransform(), t.endMix);
+            drawLayerReplace(out, *mixed);
+        }
+        return true;
+    }
+
     void applyTransition(const TransitionSpec& spec, const Target& dst, const Target* from, const Target* to, double p,
                          double opacity, const RenderContext& ctx)
     {
@@ -4830,7 +4932,10 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         } else if (id == QLatin1String("pixel_dissolve")) {
             const float block = float(std::max(1, int(std::lround(prm.num(QStringLiteral("size")) * ctx.scale))));
             transitionShader(*out, from, to, 7, p, QVector4D(block, 0, 0, 0), {}, {});
-        } else if (id.startsWith(QLatin1String("3d_"))) { // (the 3D ones: drawn by the CPU's Retro3D renderer)
+        } else if (fx3d::TransitionShot t; id.startsWith(QLatin1String("3d_")) && fx3d::transitionShot(id, prm, p, size, from, to, t)
+                                                && transition3d(*out, t, from, to, p)) {
+            // drawn from the textures
+        } else if (id.startsWith(QLatin1String("3d_"))) { // (the CPU's, where the GPU can't)
             ++cpuFallbacks;
             const QImage a = from ? download(*from) : QImage(), b = to ? download(*to) : QImage();
             QImage img(size, QImage::Format_ARGB32_Premultiplied);
@@ -4989,6 +5094,16 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         for (auto it = effectStates.begin(); it != effectStates.end();)
             it = tick - it->second.lastUsed > kEvictAfterFrames ? effectStates.erase(it) : std::next(it);
+        // Sequence events not drawn lately, and their decoders: otherwise every one the cursor passed kept its own (gigabytes).
+        for (auto it = sequenceResources.begin(); it != sequenceResources.end();) {
+            if (tick - it->second->lastUsed > kEvictAfterFrames) {
+                deleteSequenceResources(*it->second);
+                sequenceSnapshots.erase(it->first);
+                it = sequenceResources.erase(it);
+            } else {
+                ++it;
+            }
+        }
     }
 
     QImage render(const ProjectSnapshot& snap, TimeUs t, QSize outSize)
@@ -5037,6 +5152,19 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
             const Track& track = tracks[ti];
             if (!isVisualTrack(track.type) || track.muted || (anySolo && !track.solo) || track.matte) // (a matte: with the track below)
                 continue;
+            // Profiling (setTrackTiming): each track's time, the GPU's work on it included.
+            const bool timed = trackTiming && sequenceDepth == 0;
+            QElapsedTimer trackTimer;
+            if (timed) {
+                glFinish();
+                trackTimer.start();
+            }
+            struct Timed {
+                bool on;
+                QElapsedTimer& t;
+                double& into;
+                ~Timed() { if (on) { QOpenGLContext::currentContext()->functions()->glFinish(); into += t.nsecsElapsed() / 1e6; } }
+            } timedTrack{timed, trackTimer, timed ? (*trackTiming)[track.name] : unusedTime};
             if (const int mi = matteAbove(snap.timeline, ti); mi >= 0) {
                 Layer matte = acquire(outSize);
                 renderTrack(snap, tracks[size_t(mi)], t, *matte, base);
@@ -5453,6 +5581,11 @@ int GpuCompositor::sharedFrames() const
 int GpuCompositor::cpuFallbacks() const
 {
     return d->cpuFallbacks;
+}
+
+void GpuCompositor::setTrackTiming(std::map<QString, double>* into)
+{
+    d->trackTiming = into;
 }
 
 QString GpuCompositor::name() const

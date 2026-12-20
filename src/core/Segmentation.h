@@ -27,5 +27,10 @@ QSize segmentationInputSize(SegmentModel which, QSize picture);
 QImage personMaskSmall(const QImage& picture, SegmentModel which, std::unique_ptr<EffectState>& state, QString* error = nullptr);
 void steadyMask(QImage& mask, std::unique_ptr<EffectState>& state);
 
+// Loads the models the timeline's Remove Background effects use, and runs each once on a blank picture of the
+// size `frame` gives, on a background thread, so the first frame that needs one does not wait ~0.7 s for it.
+struct Timeline;
+void warmSegmentation(const Timeline& timeline, QSize frame);
+
 // Registers Remove Background (VideoEffects.cpp).
 void addSegmentationEffects(std::vector<EffectDef>& list);

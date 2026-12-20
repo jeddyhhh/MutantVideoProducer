@@ -114,7 +114,8 @@ They run on the GPU and the CPU alike (the 3D ones are drawn in software by the 
 ## 3D
 
 These put the picture in a small 3D scene drawn like a PS1 or N64 game: low resolution (**Lines**), a small texture,
-15-bit colour, the PS1's wobbling textures or the N64's smooth ones (**Console**). They have no Shape or Border.
+15-bit colour, the PS1's wobbling textures or the N64's smooth ones (**Console**). **Console** HD draws the scene at the
+project's own resolution instead, with full-size smooth textures and full colour. They have no Shape or Border.
 
 | PiP | What it does |
 |---|---|

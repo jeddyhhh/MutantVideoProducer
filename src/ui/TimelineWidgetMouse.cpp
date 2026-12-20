@@ -350,7 +350,7 @@ void TimelineWidget::applyTrackLevel(QPoint p)
             pan = 0; // detent at centre
         track.pan = pan;
     }
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::setHoverX(int x)
@@ -715,7 +715,7 @@ void TimelineWidget::dragSlip(QPoint p)
     for (const Slipped& s : clips)
         if (Clip* c = tl.findClip(s.id))
             c->sourceIn = std::max<TimeUs>(0, c->sourceIn - TimeUs(std::llround(double(d) * s.rate)));
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
     emit message(tr("Slip: the footage %1 by %2 s").arg(d >= 0 ? tr("moves later") : tr("moves earlier")).arg(std::abs(double(d)) / 1e6, 0, 'f', 2));
 }
 
@@ -772,7 +772,7 @@ void TimelineWidget::dragSlide(QPoint p, Qt::KeyboardModifiers mods)
             t.clips[i].start += d;
         }
     }
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
     emit message(tr("Slide: %1 s").arg(double(d) / 1e6, 0, 'f', 2));
 }
 
@@ -856,7 +856,7 @@ void TimelineWidget::dragMove(QPoint p, Qt::KeyboardModifiers mods)
         ops::overwriteOverlaps(tl, placed);
     else // (what they cover all of can't crossfade: it's cut too)
         ops::removeCovered(tl, placed);
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::dragTrim(QPoint p, bool left, Qt::KeyboardModifiers mods)
@@ -987,7 +987,7 @@ void TimelineWidget::dragTrim(QPoint p, bool left, Qt::KeyboardModifiers mods)
                     trimmed.insert(c.id);
         ops::overwriteOverlaps(tl, trimmed);
     }
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::dragRoll(QPoint p, Qt::KeyboardModifiers mods)
@@ -1039,7 +1039,7 @@ void TimelineWidget::dragRoll(QPoint p, Qt::KeyboardModifiers mods)
             ops::clampFades(*c);
         }
     tl.sortClips();
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::dragFade(QPoint p, bool fadeIn)
@@ -1060,7 +1060,7 @@ void TimelineWidget::dragFade(QPoint p, bool fadeIn)
             else
                 c.fadeOut = std::clamp<TimeUs>(wanted, 0, std::max<TimeUs>(0, c.length - c.fadeIn));
         }
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::dragGain(QPoint p)
@@ -1079,7 +1079,7 @@ void TimelineWidget::dragGain(QPoint p)
             for (auto& c : track.clips)
                 if (m_selection.count(c.id))
                     c.gain = gain;
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
 }
 
 void TimelineWidget::dragMarker(QPoint p, Qt::KeyboardModifiers mods)
@@ -1101,7 +1101,7 @@ void TimelineWidget::dragMarker(QPoint p, Qt::KeyboardModifiers mods)
     }
     const TimeUs shown = m_drag == Drag::MarkerEnd ? m->end() : m->time;
     tl.sortMarkers(); // m is not valid after this
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
     QToolTip::showText(viewport()->mapToGlobal(p + QPoint(14, 10)), formatTimecode(shown, m_project->settings().fps), viewport());
 }
 
@@ -1256,6 +1256,6 @@ void TimelineWidget::dragEnvelope(QPoint p, Qt::KeyboardModifiers mods)
     }
     if (m_envDrag.clipId)
         ops::syncGroupRamps(tl, m_envDrag.clipId);
-    m_project->setTimelineLive(tl);
+    m_project->setTimelineLive(std::move(tl));
     QToolTip::showText(viewport()->mapToGlobal(p + QPoint(14, 10)), envValueText(k, shown), viewport());
 }

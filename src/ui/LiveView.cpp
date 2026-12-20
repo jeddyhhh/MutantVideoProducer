@@ -15,6 +15,8 @@
 #include "ui/EffectsBrowser.h"
 #include "ui/LiveClipsBrowser.h"
 #include "ui/LiveGraphicsDialog.h"
+#include <QThreadPool>
+#include <QPointer>
 #include <QJsonDocument>
 #include "ui/BeatTuner.h"
 #include "ui/LiveOverlaysDialog.h"
@@ -731,10 +733,22 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     m_cameraBox->setObjectName(QStringLiteral("liveVirtualCamera"));
     m_cameraBox->setToolTip(tr("Send the output to the \"OBS Virtual Camera\" webcam for Zoom, Discord, Teams or a browser (OBS "
                                "needn't run)"));
-    if (!SpoutSender::available()) {
-        m_spoutBox->setEnabled(false);
-        m_spoutBox->setToolTip(tr("Spout needs Windows with Direct3D 11"));
-    }
+    // Whether Spout can work: a Direct3D device made and dropped (over half a second), on another thread, not while the
+    // window opens. Until it's known the box waits, ticked as it was left.
+    m_spoutBox->setEnabled(false);
+    QThreadPool::globalInstance()->start([box = QPointer<QCheckBox>(m_spoutBox), why = tr("Spout needs Windows with Direct3D 11")] {
+        const bool ok = SpoutSender::available();
+        QMetaObject::invokeMethod(qApp, [box, ok, why] {
+            if (!box)
+                return;
+            box->setEnabled(ok);
+            if (!ok) {
+                const QSignalBlocker quiet(box); // (unticked, the setting kept for a computer where it works)
+                box->setChecked(false);
+                box->setToolTip(why);
+            }
+        });
+    });
     if (!VirtualCamera::installed()) {
         m_cameraBox->setEnabled(false);
         m_cameraBox->setToolTip(tr("Install OBS Studio to get its virtual camera (Mutant Video Producer feeds it pictures without OBS running)"));
@@ -1082,7 +1096,7 @@ LiveView::LiveView(Project* project, QWidget* parent) : QWidget(parent), m_proje
     }
     showLayer();
     m_replayLength->setCurrentIndex(std::max(0, m_replayLength->findData(settings.value(QStringLiteral("live/replaySeconds"), 30).toInt())));
-    m_spoutBox->setChecked(m_spoutBox->isEnabled() && settings.value(QStringLiteral("live/spout"), false).toBool());
+    m_spoutBox->setChecked(settings.value(QStringLiteral("live/spout"), false).toBool()); // (unticked if Spout turns out not to work)
     m_cameraBox->setChecked(m_cameraBox->isEnabled() && settings.value(QStringLiteral("live/virtualCamera"), false).toBool());
     for (const QString& kv : settings.value(QStringLiteral("live/midiMap")).toStringList())
         if (const int eq = kv.indexOf(QLatin1Char('=')); eq > 0)

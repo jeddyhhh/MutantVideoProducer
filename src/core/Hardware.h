@@ -11,6 +11,7 @@ namespace hw {
 struct Settings {
     std::atomic<bool> hardwareDecoding{true};  // D3D11VA / VAAPI / ... video decoding
     std::atomic<bool> gpuCompositing{true};    // OpenGL renderer for preview and export
+    std::atomic<int> decodeMemoryMb{4096};     // GPU memory the hardware decoders' frames may take (more: on the CPU; 0: no limit)
 };
 Settings& settings();
 

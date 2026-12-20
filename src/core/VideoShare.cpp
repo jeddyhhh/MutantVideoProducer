@@ -248,7 +248,8 @@ SpoutSender::~SpoutSender()
 
 bool SpoutSender::available()
 {
-    return createDevice(nullptr) != nullptr;
+    static const bool ok = createDevice(nullptr) != nullptr; // (a device made and dropped: once is enough)
+    return ok;
 }
 
 bool SpoutSender::open(const QString& wanted, QString* error)

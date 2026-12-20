@@ -343,43 +343,58 @@ double envelopeGain(const Clip& c, const ClipEnvelope& env, TimeUs t)
 // Undo
 // ---------------------------------------------------------------------------
 
-// A timeline as the undo history keeps it: what it has in common with the
-// state it was packed against (events, tracks, the rest) is shared, not
-// copied, so a step costs only what the edit changed (a big project's
-// thousands of events would otherwise be copied twice for every edit).
+// A timeline as the undo history keeps it: what it has in common with the state it was packed against (events,
+// tracks, the rest) is shared, not copied, so a step costs only what the edit changed. Each track also keeps a weak
+// handle on the array its events came from, sealed so nothing can change it (CowVector): while the live timeline
+// (or anything else) still holds that array, packing and unpacking the track cost nothing; otherwise unpacking
+// rebuilds that track's array from its events.
 struct PackedTimeline {
+    using Clips = std::vector<std::shared_ptr<const Clip>>;
     struct PackedTrack {
         std::shared_ptr<const Track> header; // without its events
-        std::vector<std::shared_ptr<const Clip>> clips;
+        std::shared_ptr<const Clips> clips;
+        mutable CowVector<Clip>::Handle array;
     };
     std::shared_ptr<const Timeline> rest; // without its tracks
     std::vector<PackedTrack> tracks;
 
-    static std::shared_ptr<const PackedTimeline> pack(Timeline tl, const PackedTimeline* like)
+    static std::shared_ptr<const PackedTimeline> pack(const Timeline& tl, const PackedTimeline* like)
     {
         auto p = std::make_shared<PackedTimeline>();
-        std::unordered_map<int, std::shared_ptr<const Clip>> clips; // like's, by id
-        std::unordered_map<int, std::shared_ptr<const Track>> headers;
+        std::unordered_map<int, const PackedTrack*> likeTracks;
         if (like)
-            for (const PackedTrack& t : like->tracks) {
-                headers.emplace(t.header->id, t.header);
-                for (const auto& c : t.clips)
-                    clips.emplace(c->id, c);
-            }
-        for (Track& t : tl.tracks) {
+            for (const PackedTrack& t : like->tracks)
+                likeTracks.emplace(t.header->id, &t);
+        for (const Track& t : tl.tracks) {
+            const auto lt = likeTracks.find(t.id);
+            const PackedTrack* old = lt != likeTracks.end() ? lt->second : nullptr;
             PackedTrack pt;
-            pt.clips.reserve(t.clips.size());
-            for (Clip& c : t.clips) {
-                const auto it = clips.find(c.id);
-                pt.clips.push_back(it != clips.end() && *it->second == c ? it->second : std::make_shared<const Clip>(std::move(c)));
+            Track header = t;
+            header.clips.clear();
+            pt.header = old && *old->header == header ? old->header : std::make_shared<const Track>(std::move(header));
+            if (old && t.clips.is(old->array)) { // (the same sealed array: the same events)
+                pt.clips = old->clips;
+                pt.array = old->array;
+            } else {
+                std::unordered_map<int, const std::shared_ptr<const Clip>*> before; // the track's events last time, by id
+                if (old)
+                    for (const auto& c : *old->clips)
+                        before.emplace(c->id, &c);
+                auto clips = std::make_shared<Clips>();
+                clips->reserve(t.clips.size());
+                for (const Clip& c : t.clips) { // (const: reading doesn't copy the array)
+                    const auto it = before.find(c.id);
+                    clips->push_back(it != before.end() && **it->second == c ? *it->second : std::make_shared<const Clip>(c));
+                }
+                pt.clips = std::move(clips);
+                t.clips.seal();
+                pt.array = t.clips.handle();
             }
-            t.clips.clear();
-            const auto it = headers.find(t.id);
-            pt.header = it != headers.end() && *it->second == t ? it->second : std::make_shared<const Track>(std::move(t));
             p->tracks.push_back(std::move(pt));
         }
-        tl.tracks.clear();
-        p->rest = like && *like->rest == tl ? like->rest : std::make_shared<const Timeline>(std::move(tl));
+        Timeline rest = tl;
+        rest.tracks.clear();
+        p->rest = like && *like->rest == rest ? like->rest : std::make_shared<const Timeline>(std::move(rest));
         return p;
     }
 
@@ -389,9 +404,15 @@ struct PackedTimeline {
         tl.tracks.reserve(tracks.size());
         for (const PackedTrack& pt : tracks) {
             Track t = *pt.header;
-            t.clips.reserve(pt.clips.size());
-            for (const auto& c : pt.clips)
-                t.clips.push_back(*c);
+            if (!CowVector<Clip>::fromHandle(pt.array, t.clips) && !pt.clips->empty()) {
+                std::vector<Clip> events;
+                events.reserve(pt.clips->size());
+                for (const auto& c : *pt.clips)
+                    events.push_back(*c);
+                t.clips = std::move(events);
+                t.clips.seal();
+                pt.array = t.clips.handle(); // (handed out again while this copy lives)
+            }
             tl.tracks.push_back(std::move(t));
         }
         return tl;
@@ -615,6 +636,14 @@ void Project::setTimelineLive(const Timeline& t)
     if (t == m_timeline)
         return;
     m_timeline = t;
+    touch();
+}
+
+void Project::setTimelineLive(Timeline&& t)
+{
+    if (t == m_timeline)
+        return;
+    m_timeline = std::move(t);
     touch();
 }
 
@@ -881,7 +910,7 @@ void repairTimeline(Timeline& tl)
         clampEnvelope(t.composite, 0.0, 1.0);
         t.level = float(std::clamp(finiteOr(t.level, 1.0), 0.0, 4.0));
         t.pan = float(std::clamp(finiteOr(t.pan, 0.0), -1.0, 1.0));
-        std::erase_if(t.clips, [](const Clip& c) { return c.length <= 0; });
+        erase_if(t.clips, [](const Clip& c) { return c.length <= 0; });
         for (Clip& c : t.clips) {
             c.start = std::max<TimeUs>(0, c.start);
             c.sourceIn = std::max<TimeUs>(0, c.sourceIn);
@@ -1261,7 +1290,10 @@ QByteArray renderKeyData(const Timeline& tl, TimeUs from, TimeUs to)
         .toJson(QJsonDocument::Compact);
 }
 
-QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool backup) const
+namespace {
+// The project file's text, from copies of what it holds (so the autosave can write it on another thread).
+QByteArray projectJson(const ProjectSettings& m_settings, const MediaMap& m_media, const Timeline& m_timeline,
+                       const QJsonObject& m_deliver, bool m_portablePaths, const QString& baseDir, const QString& backupOf, bool backup)
 {
     QJsonObject root;
     root[QStringLiteral("format")] = QLatin1String(project_format::identifier);
@@ -1395,6 +1427,12 @@ QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool
     }
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
+} // namespace
+
+QByteArray Project::toJson(const QString& baseDir, const QString& backupOf, bool backup) const
+{
+    return projectJson(m_settings, m_media, m_timeline, m_deliver, m_portablePaths, baseDir, backupOf, backup);
+}
 
 QJsonObject Project::collectionDocument() const
 {
@@ -1452,6 +1490,43 @@ bool Project::saveBackup(const QString& path, QString* error) const
     // Relative paths are kept relative to the project's own folder.
     const QString base = m_filePath.isEmpty() ? QString() : QFileInfo(m_filePath).absolutePath();
     return writeFile(path, toJson(base, m_filePath, true), error);
+}
+
+std::function<bool(QString*)> Project::writer(const QString& path, const QString& baseDir, const QString& backupOf, bool backup) const
+{
+    if (!project_format::hasExtension(path))
+        return [](QString* error) {
+            if (error) *error = QStringLiteral("Project files must use the .mvp extension.");
+            return false;
+        };
+    // Copies (the media are shared and never change; the timeline's events are shared copy-on-write).
+    return [path, baseDir, backupOf, backup, settings = m_settings, media = m_media, timeline = m_timeline,
+            deliver = m_deliver, portable = m_portablePaths](QString* error) {
+        return writeFile(path, projectJson(settings, media, timeline, deliver, portable, baseDir, backupOf, backup), error);
+    };
+}
+
+std::function<bool(QString*)> Project::backupWriter(const QString& path) const
+{
+    return writer(path, m_filePath.isEmpty() ? QString() : QFileInfo(m_filePath).absolutePath(), m_filePath, true);
+}
+
+std::function<bool(QString*)> Project::saveWriter(const QString& path) const
+{
+    return writer(path, QFileInfo(path).absolutePath(), {}, false);
+}
+
+void Project::markSaved(const QString& path)
+{
+    m_filePath = path;
+    m_undo.setClean();
+    m_dirtyExtra = false;
+}
+
+void Project::markUnsaved()
+{
+    m_undo.resetClean();
+    m_dirtyExtra = true;
 }
 
 bool Project::recover(const QString& backupPath, QString* error, QStringList* missingMedia)

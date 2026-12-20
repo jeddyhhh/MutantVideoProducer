@@ -5,6 +5,7 @@
 // the frame, with a border outside it. The CPU draws them with QPainter, the GPU with one shader (GpuCompositor).
 
 #include "core/Effects.h"
+#include "core/Retro3D.h"
 
 #include <QPolygonF>
 #include <QRectF>
@@ -40,5 +41,11 @@ struct Draw {
 // The copies PiP effect `type` draws at one frame of size `frame` (the picture where ctx.contentRect says). False: not a PiP
 // effect.
 bool draws(const QString& type, QSize frame, const Params& p, const RenderContext& ctx, std::vector<Draw>& out);
+
+// The 3D PiPs (PiP/3D), for the GPU renderer: what `type` shows at one frame. The 3D (its layer empty: none yet) is
+// drawn over the frame, then that picture through `whole` (the PiP's opacity and Leave) over `back` (its own picture
+// blurred behind it, or nothing). False: not a 3D PiP.
+bool shot3d(const QString& type, QSize frame, const Params& p, const RenderContext& ctx, retro3d::Shot& out, std::vector<Draw>& whole,
+            std::vector<Draw>& back);
 
 } // namespace pip

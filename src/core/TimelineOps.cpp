@@ -680,7 +680,7 @@ void rippleRemoveClips(Timeline& tl, const std::set<int>& ids)
     multicam::passOn(tl, ids);
     for (auto& track : tl.tracks) {
         const Spans spans = removedSpans({&track}, ids);
-        std::erase_if(track.clips, [&](const Clip& c) { return ids.count(c.id) > 0; });
+        erase_if(track.clips, [&](const Clip& c) { return ids.count(c.id) > 0; });
         for (Clip& c : track.clips)
             c.start = closeSpans(spans, c.start);
     }

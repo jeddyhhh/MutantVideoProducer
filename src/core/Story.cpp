@@ -451,12 +451,12 @@ std::vector<int> compound(Timeline& tl, const std::set<int>& selected, const QSt
     nested.narrationSettings = tl.narrationSettings;
     for (auto& t : tl.tracks) {
         Track inner = t;
-        std::erase_if(inner.clips, [&](const Clip& c) { return !selection.count(c.id); });
+        erase_if(inner.clips, [&](const Clip& c) { return !selection.count(c.id); });
         if (inner.clips.empty())
             continue;
         shiftTrack(inner, -start);
         nested.tracks.push_back(std::move(inner));
-        std::erase_if(t.clips, [&](const Clip& c) { return selection.count(c.id); });
+        erase_if(t.clips, [&](const Clip& c) { return selection.count(c.id); });
     }
     const int originalInsert = picture ? firstVisual : int(tl.tracks.size());
     int insert = 0;

@@ -19,6 +19,10 @@ constexpr int kMaxPlaneSegments = 32; // planes: squares across at most (finer f
 constexpr int kMaxLights = 8;       // lamps (point and spot lights) lighting a frame, besides the far light: the nearest the camera
 constexpr int kMaxWeather = 1024;   // rain drops, flakes and the like at amount 1
 constexpr int kTexturePs1 = 256, kTextureN64 = 64; // the largest texture side (a PS1 texture page; the N64's 4 KB TMEM)
+// "hd": no console's limits: the frame's own size (up to these), full-size smooth textures, full colour, depth-tested.
+constexpr int kHdWidth = 4096, kHdHeight = 2160, kTextureHd = 4096;
+// The style a Console choice gives (0 PS1, 1 N64, 2 HD).
+inline const char* consoleStyle(int choice) { return choice == 2 ? "hd" : choice == 1 ? "n64" : "ps1"; }
 
 // The shapes.
 QStringList shapes();
@@ -59,10 +63,37 @@ struct GpuScope {
 // more renders) for painting through OpenGL; 0 when the GPU can't (no GpuScope, no OpenGL 3.3): use render() then.
 unsigned renderTexture(const QJsonObject& layer, QSize pixels, const std::function<QImage(const QJsonObject& object)>& texture);
 
-// The 3D effects and transitions: `layer` drawn `lines` high (96-480) for a frame the size of `onto`, blown up in
+// The 3D effects and transitions: `layer` drawn `lines` high (96-480; 0: the frame's own size, for HD) for a frame the size of `onto`, blown up in
 // blocks over it (premultiplied). An object whose "texture" is "@n" shows pictures[n], made small first as the
 // console's were; one whose picture is missing (a transition from nothing) isn't drawn.
 void drawOver(QImage& onto, const QJsonObject& layer, int lines, const std::vector<QImage>& pictures);
+
+// What a 3D effect, PiP or transition shows at one moment, worked out without the frames' pixels, so the GPU
+// compositor can draw it from its own textures. A picture ("@n") is a part (pixels) of frame 0 (the effect's picture,
+// a transition's first) or frame 1 (a transition's second); frame -1: missing (a transition from nothing).
+struct Pic {
+    int frame = 0;
+    QRect rect;
+};
+struct Shot {
+    QJsonObject layer; // (empty: no 3D at this moment)
+    int lines = 240;
+    std::vector<Pic> pictures;
+};
+// The pictures cut from the frames, for drawOver (a missing frame or part: a null picture).
+std::vector<QImage> cut(const std::vector<Pic>& pictures, const QImage* frame0, const QImage* frame1 = nullptr);
+// The largest texture side of the layer's console: drawOver makes bigger pictures this small first, smoothly.
+int textureSide(const QJsonObject& layer);
+// A picture already on the GPU: a part (texels) of a texture of the current OpenGL context (premultiplied, row 0 at
+// the top, at most textureSide() a side); tex 0: missing.
+struct GpuPicture {
+    unsigned tex = 0;
+    QRect rect;
+};
+// As drawOver, inside a GpuScope, from pictures already on the GPU: the 3D `lines` high for a frame of `frame` pixels,
+// into a texture (premultiplied, row 0 at the top, nearest filtering, kept until a few more renders) for the caller
+// to blow up over the frame. 0 when the GPU can't: use drawOver then.
+unsigned drawOverTexture(const QJsonObject& layer, int lines, QSize frame, const std::vector<GpuPicture>& pictures);
 
 // For scenes made in code: a picture ("@n") standing up facing +z (a plane stood up), w wide and h high round its
 // middle; an empty (a joint to hang others on); each with `more` settings.

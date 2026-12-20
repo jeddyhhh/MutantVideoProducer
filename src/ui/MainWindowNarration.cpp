@@ -285,7 +285,7 @@ void MainWindow::narrationStudio(const std::vector<Caption>& supplied, const QJs
         c->narration["active_take"] = take->currentIndex();
 
         for (auto& track : tl.tracks)
-            std::erase_if(track.clips, [&](const Clip& clip) { return clip.narration["caption_owner"].toInt() == current; });
+            erase_if(track.clips, [&](const Clip& clip) { return clip.narration["caption_owner"].toInt() == current; });
 
         Track captions;
         captions.id = tl.allocId();

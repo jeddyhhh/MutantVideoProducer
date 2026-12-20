@@ -43,6 +43,13 @@ them (the same colours as before). On a 4K HEVC clip the copy down and the uploa
 back cost about 8 ms a frame. Interlaced frames (deinterlaced on the CPU), other
 formats and drivers without the extension are copied as before.
 
+Each hardware decoder keeps a pool of frames on the graphics card (about 0.5-1 GB
+for a 4K file). **Preferences > Rendering and speed > GPU Memory for Hardware
+Decoding** (default 4 GB, or No limit) caps them all together: files opened past it
+decode on the CPU, slower but without filling the card. Dozens of 4K layers with a
+render running beside the preview used to fill a 12 GB card, and the whole screen
+stalled. Lower it if that happens; raise it on a card with more memory.
+
 Proxies are made by the GPU's H.264 encoder (NVENC, Quick Sync or AMF) when there
 is one, x264 otherwise. Stabilize, Motion Track, Split at Scene Changes and Auto
 Reframe read the video with the GPU's decoder, and Stabilize's block matching (the
@@ -95,8 +102,10 @@ The PS1/N64 3D (3D layers in animations, the 3D video effects, 3D PiPs and 3D
 transitions) draws its triangles on the GPU too, by the CPU's rules (wobbling or
 perspective-correct textures, 15-bit colour dithered, the N64's depth buffer);
 working out where the triangles go stays on the CPU. A 3D layer is drawn straight
-into the animation; the effects, PiPs and transitions read back only the small
-low-resolution picture.
+into the animation. The effects, PiPs and transitions take their pictures from the
+frame's texture (made small from mipmaps) and are blown up on the GPU, with nothing
+read back: about 2 ms a frame at 1080p, against 17 ms when they ran on the CPU. Only
+3D Brightness Relief, which reads the frame's brightness, still runs on the CPU.
 
 ## Packaging
 

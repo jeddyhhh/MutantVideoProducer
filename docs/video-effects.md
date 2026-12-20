@@ -221,12 +221,14 @@ build on earlier frames (trails, feedback, datamosh, slit scan) start over after
 
 ## 3D
 
-**Video FX > 3D**: 50 effects that put the picture into a small 3D scene drawn like a PS1 or N64 game by the
+**Video FX > 3D**: 200 effects that put the picture into a small 3D scene drawn by the
 [3D renderer](animation-scenes.md#3d-ps1-and-n64-style): on shapes, on cards that move, in little rooms and game
-worlds, or broken into tiles and strips. Each has **Console** (PS1: wobbling textures, no depth buffer; N64: steady and
-smooth), **Lines** (the 3D's resolution, 96-480) and **Behind it** (black, or what's on the tracks below). Their moves
-are timed in beats from the [tempo map](editing.md#tempo-map) (120 BPM without one), so they land on the beat. They
-are drawn on the CPU, also when the GPU renderer is on.
+worlds, or broken into tiles and strips, plus wilder ones: mind-benders (Trippy), things hitting it (Chaos), whole
+little worlds round it (Worlds), ways of smashing it up (Shatter) and little arcade games (Arcade). Each has **Console** (PS1: wobbling textures, no depth buffer; N64: steady and
+smooth; HD: the project's own resolution, full-size smooth textures and full colour), **Lines** (the PS1 and N64 3D's
+resolution, 96-480; HD doesn't use it) and **Behind it** (black, or what's on the tracks below). Their moves are timed
+in beats from the [tempo map](editing.md#tempo-map) (120 BPM without one), so they land on the beat. The GPU renderer
+draws them on the GPU.
 
 ### Shapes
 
@@ -242,6 +244,16 @@ are drawn on the CPU, also when the GPU renderer is on.
 | 3D Tube Ride | Flying down a spinning tube lined with the picture. |
 | 3D Ring of Screens | Copies of the picture on screens all round you, turning past. |
 | 3D Planetarium | The picture on the inside of a dome over you; the view turns slowly round it. |
+| 3D Diamond | The picture on a turning diamond: two pyramids base to base. |
+| 3D Hex Prism | The picture wrapped round a turning six-sided column. |
+| 3D Box Stack | The picture in three stacked boxes that each turn a quarter on the beat, one after another. |
+| 3D Twin Globes | Two balls wrapped in the picture circle each other, turning. |
+| 3D Ringed Planet | The picture wrapped round a planet with a tilted ring of rocks going round it. |
+| 3D Hand Fan | The picture in strips fanned out like a hand fan that snaps open and shut on the beat. |
+| 3D Spinning Top | The picture on a spinning top that wobbles round as it spins. |
+| 3D Crystal Cluster | The picture on a cluster of tall crystals that turns slowly and glints on the beat. |
+| 3D Cube Cluster | A block of 27 little cubes wrapped in the picture that bursts apart on the beat and pulls back together. |
+| 3D Open Book | The picture across the two pages of an open book; a page flips over on the beat. |
 
 ### Moves
 
@@ -258,6 +270,16 @@ are drawn on the CPU, also when the GPU renderer is on.
 | 3D Slow Tumble | The picture tumbles slowly round every way. |
 | 3D Beat Bounce | The picture jumps out towards you on the beat and settles back. |
 | 3D Lay Back | The picture leans back into the distance, as if lying on the floor ahead. |
+| 3D Pendulum | The picture hangs on a rod from above and swings like a pendulum, a swing to each side every few beats. |
+| 3D Jelly | The picture squashes and stretches on the beat and wobbles like jelly. |
+| 3D Coin Toss | The picture is tossed up spinning like a coin and lands back in place on the beat. |
+| 3D Beat Push | The picture punches out towards you on every beat, tipping one way then the other. |
+| 3D Earthquake | The view shakes and the picture rattles in 3D on every beat. |
+| 3D Drift Away | The picture floats off into the distance and comes back, turning gently, once every few bars. |
+| 3D Seesaw | The picture tips left and right on a seesaw, landing on each beat. |
+| 3D Boomerang | The picture is thrown out on a curve, spinning, and comes back to land on the beat. |
+| 3D Corkscrew | The picture corkscrews away from you and back again, spinning as it goes. |
+| 3D Rollercoaster | The view rides a rollercoaster track round the picture, dipping and banking. |
 
 ### Scenes
 
@@ -275,6 +297,16 @@ are drawn on the CPU, also when the GPU renderer is on.
 | 3D Space Screen | The picture on a panel drifting in space, a planet and stars behind. |
 | 3D Stage | The picture on a screen at the back of a stage, coloured spotlights sweeping in time. |
 | 3D Snow Globe | The picture inside a snow globe, snow swirling round it and shaken up on the beat. |
+| 3D Drive-in | The picture on the screen of a drive-in cinema at night, over rows of parked cars under the stars. |
+| 3D Aquarium | The picture is the back of a fish tank: little fish swim past and bubbles rise. |
+| 3D Stadium Screen | The picture on a giant screen over a stadium crowd that jumps on the beat. |
+| 3D TV Shop | The picture on a row of TVs in a shop window, the camera walking past. |
+| 3D Easel | The picture as a painting on a wooden easel in a studio, the camera circling slowly. |
+| 3D Train Window | The picture rushes past outside the windows of a moving train carriage. |
+| 3D Disco | The picture on the wall of a disco: a mirror ball spins and the dance floor lights up on the beat. |
+| 3D Polaroids | Instant photos of the picture drop onto a table one by one on the beat and pile up. |
+| 3D Control Room | The picture on a wall of monitors in a control room; a desk of buttons blinks on the beat. |
+| 3D Hall of Mirrors | Inside a six-sided room with the picture on every wall; the view turns round it. |
 
 ### Breakups
 
@@ -290,6 +322,16 @@ are drawn on the CPU, also when the GPU renderer is on.
 | 3D Accordion | The picture folds up like a paper fan in upright pleats, then opens out again. |
 | 3D Spiral | The picture in upright strips wound round a turning spiral. |
 | 3D Spinning Blocks | The picture as blocks that each spin a quarter turn in a wave, landing on the beat. |
+| 3D Ripple Tiles | Ripples run out from the middle through the picture's tiles on every beat. |
+| 3D Wave Strips | The picture in level strips that roll in and out of depth like a wave. |
+| 3D Tile Rain | Tiles of the picture keep falling out and dropping back into place from above. |
+| 3D Cube Wave | The picture on a grid of cubes that roll over a quarter turn in a wave from corner to corner. |
+| 3D Checker Flip | Every other tile flips over on one beat, the rest on the next, like a chequerboard. |
+| 3D Parallax Layers | Copies of the picture at three depths sway past each other, the far ones darker. |
+| 3D Depth Mosaic | The picture's tiles sit at different depths and breathe in and out with the beat. |
+| 3D Sliding Puzzle | The picture as a sliding tile puzzle with one gap: a tile slides into it on every beat. |
+| 3D Bead Curtain | The picture in hanging strips like a bead curtain that something brushes through every bar. |
+| 3D Pop-out Blocks | On every beat a few blocks of the picture pop out towards you and sink back. |
 
 ### Games
 
@@ -302,6 +344,141 @@ are drawn on the CPU, also when the GPU renderer is on.
 | 3D Tiny Planet | The picture wrapped round a little low-poly planet with a ring and a moon going round. |
 | 3D Dungeon | A step a beat down a torch-lit stone corridor hung with paintings of the picture. |
 | 3D Game Menu | The picture on a tilted panel beside a game menu whose highlight moves down a line on the beat. |
+| 3D Maze Walk | The view walks down maze corridors whose walls are the picture, turning at each corner. |
+| 3D Platformer | The picture as the far backdrop of a side-scrolling platform game: blocks scroll by and a little hero hops on the beat. |
+| 3D Bowling | The picture above the end of a bowling lane; a ball rolls down and knocks the pins flying every few beats. |
+| 3D Character Select | Copies of the picture stand round a turning podium; the next one comes to the front on the beat. |
+| 3D Arena | The picture on a giant screen over a chequered arena ringed with pillars; the view circles. |
+| 3D Mine Cart | A mine cart ride down a tunnel, rattling along the rails towards the picture at the far end. |
+| 3D Star Flight | Flying through a field of stars towards the picture hanging in space, banking on the beat. |
+| 3D Loading Screen | The picture on a cube spinning over a progress bar that fills up every few bars. |
+| 3D Pinball Table | The picture is the playfield of a tilted pinball table: the ball races about and the flippers flick on the beat. |
+| 3D Race Track | The picture on a big screen beside a race track as little cars race round past the view. |
+
+### Trippy
+
+| Effect | What it does |
+|---|---|
+| 3D Kaleidoscope Tunnel | You fly down a six-sided tunnel lined with the picture, each ring turned a little further than the last. |
+| 3D Droste Zoom | The picture holds a smaller copy of itself, which holds another: the view zooms in for ever, turning. |
+| 3D Hypno Spiral | Copies of the picture stream out along a turning spiral, growing as they go. |
+| 3D Chrome Ball | A mirror ball of chrome reflects the picture, swelling on the beat over a polished floor. |
+| 3D Melt | The picture melts: its strips sag and drip down, then it snaps back whole. |
+| 3D Wormhole | You ride a bending eight-sided tube lined with the picture, its rings shifting colour. |
+| 3D Fractal Cubes | A cube of the picture with smaller cubes at its corners, and smaller ones at theirs, breathing on the beat. |
+| 3D Lava Lamp | Blobs of the picture rise and sink slowly in a glowing lava lamp. |
+| 3D Double Helix | Copies of the picture climb two twisting strands joined by glowing rungs, like DNA. |
+| 3D Hypercube | A four-dimensional cube turning through itself: its corners are the picture, its edges glow. |
+| 3D Ghost Trail | The picture loops round in 3D trailing fading ghosts of itself. |
+| 3D Gravity Well | The picture is a rubber sheet: a well pulls its middle down on every beat and lets it spring back. |
+| 3D Synthwave | A neon grid rolls towards you under purple mountains, the picture as a striped sun on the horizon. |
+| 3D Möbius Strip | The picture runs round a twisted loop with only one side, turning slowly. |
+| 3D Donut | The picture wrapped all the way round a turning ring doughnut. |
+| 3D Endless Stairs | Steps of the picture wind down a spiral well for ever, the view looking down as they turn. |
+| 3D Eyeballs | Two big eyeballs with the picture as their irises dart about, looking somewhere new on every beat. |
+| 3D Atom | The picture is the nucleus of an atom: copies of it whizz round on three tilted orbits. |
+| 3D Zoetrope | The picture round the inside of a spinning drum, glimpsed through its slits like an old moving-picture toy. |
+| 3D Infinity Mirror | The picture between two mirrors: copies of it run back for ever inside a ring of coloured lights. |
+
+### Chaos
+
+| Effect | What it does |
+|---|---|
+| 3D Tornado | The picture spins in the eye of a tornado while torn-off copies of it whirl up the funnel. |
+| 3D Ricochet | The picture bounces off the walls, floor and ceiling of a box, flipping each time it hits. |
+| 3D Slam | The picture drops from the sky and slams down on the beat, squashing flat as the view shakes and dust flies. |
+| 3D Rotor | Four copies of the picture are the blades of a rotor that spins up and lifts off. |
+| 3D Washing Machine | The picture tumbles round and round behind the round glass door of a washing machine. |
+| 3D Card Flurry | On every beat a burst of copies of the picture flies out in all directions, spinning, and falls away. |
+| 3D Rocket | The picture is painted on a rocket that loops the loop through the stars, flames roaring. |
+| 3D Yo-yo | The picture on both sides of a yo-yo that spins down its string and climbs back up on the beat. |
+| 3D Gyroscope | The picture spins at the heart of a gyroscope whose three golden rings turn every which way. |
+| 3D Dice Throw | The picture on a die thrown across a table: it bounces, tumbles and lands on the beat. |
+| 3D Wrecking Ball | A wrecking ball swings in and smacks the picture, which spins away and comes back for more. |
+| 3D Trampoline | The picture bounces on a trampoline, higher each beat, flipping over at the top. |
+| 3D Clone Army | Rows and rows of copies of the picture march towards you, bobbing on every beat. |
+| 3D Vortex Drain | Copies of the picture swirl faster and faster round a plughole and down it. |
+| 3D Jackhammer | The picture rattles like a jackhammer, hardest on the beat, its shudders leaving ghosts. |
+| 3D Barrel Roll | The picture flies across the sky doing barrel rolls, leaving a sparkling trail. |
+| 3D Slingshot | The picture is pulled back in a slingshot, let go to fly past you, then glides back into place. |
+| 3D Juggle | Three copies of the picture are juggled in arcs above a pair of hands, spinning as they fly. |
+| 3D Spin Cycle | The picture spins faster and faster, a blur of ghosts, and stops dead on the beat. |
+| 3D Teleport Glitch | On each beat the picture glitches out and teleports somewhere new in 3D, sliced and shifted for a moment. |
+
+### Worlds
+
+| Effect | What it does |
+|---|---|
+| 3D Stormy Sea | The picture on a sign lashed to a raft, pitching on a mirror-black sea in a lightning storm. |
+| 3D Blizzard | The picture on a wooden sign in a snowy waste, snow blowing sideways past it. |
+| 3D Volcano | The picture on a screen at the foot of an erupting volcano that throws out glowing rocks on every beat. |
+| 3D Desert Mirage | The picture shimmers in the heat above the desert sand, mirrored in the haze below it. |
+| 3D Deep Sea | The picture glows on a screen sunk on the sea floor, light rays shafting down and specks drifting up. |
+| 3D Space Station | The picture on the hub of a ring-shaped space station turning slowly above a blue planet. |
+| 3D Jungle Temple | The picture in the doorway at the top of a stepped temple in a rainy jungle, torches flickering. |
+| 3D Neon City | You fly low down a street of dark towers with glowing windows towards the picture on a giant screen. |
+| 3D Haunted House | The picture in the window of a haunted house on a foggy night: ghosts drift round it and lightning flashes on the beat. |
+| 3D Rave Lasers | The picture on the big screen of a rave: lasers sweep over a crowd that jumps on every beat. |
+| 3D Campfire | The picture on the side of a tent by a crackling campfire at night, sparks rising. |
+| 3D Northern Lights | The picture is the northern lights: a ribbon of it ripples across a starry arctic sky. |
+| 3D Moon Landing | On the grey moon, by a lander, a flag of the picture ripples while the Earth hangs in the black sky. |
+| 3D Rainy Window | The picture is out in the rain, seen from a warm room through a streaming window. |
+| 3D Lighthouse | A lighthouse's beam sweeps the night sea; the picture is the sail of a ship going by. |
+| 3D Cave Painting | The picture painted on a cave wall, lit by a flickering torch as the view creeps closer. |
+| 3D Sunset Beach | The picture is the sun, sinking into a mirror-calm sea between two palm trees and rising again. |
+| 3D Forest Path | You walk down a forest path under falling leaves towards the picture hung between the trees. |
+| 3D Swamp | The picture stands on a raft in a misty swamp, reflected in the black water, fireflies drifting. |
+| 3D Sky Dive | You fall through the clouds beside the picture, which tumbles and flaps in the wind high above the fields. |
+
+### Shatter
+
+| Effect | What it does |
+|---|---|
+| 3D Explode | The picture blows apart into spinning tiles on the beat and pulls itself back together. |
+| 3D Glass Smash | The picture shatters like glass on the beat: the pieces drop and tumble away, and it's whole again for the next hit. |
+| 3D Tile Vortex | The tiles of the picture swirl round its middle like water down a drain, the middle turning most, then unwind. |
+| 3D Magnet | An invisible magnet circles the picture, dragging its tiles after it, hardest on the beat. |
+| 3D Domino Wall | The picture in tall strips that topple back one after another like dominoes, then stand up again. |
+| 3D Sand Blow | The picture turns to sand and blows away to the right in a swirl, then blows back together. |
+| 3D Piano Keys | The picture in strips that press down like piano keys as the beat plays them. |
+| 3D Spin Rings | The picture in square rings, one inside another, that each turn round on the beat, some one way, some the other. |
+| 3D Unfold Box | The picture cut out like a box's net folds itself up into a box that turns round, then lays itself flat again. |
+| 3D Zigzag Fold | The picture folds up in a zigzag like a paper fan on the beat and opens out again. |
+| 3D Equalizer Wall | The picture in tiles whose columns jump out like the bars of a graphic equalizer to the beat. |
+| 3D Jigsaw Scatter | The picture's pieces lie scattered round the room and fly in one by one to put it together, then scatter again. |
+| 3D Tile Swap | Neighbouring tiles of the picture leapfrog over each other on every beat and back on the next. |
+| 3D Orbiting Tiles | The picture's tiles lift off and go into orbit round its middle, the outer ones slowest, then settle back. |
+| 3D Waterfall | The picture pours down in columns like a waterfall, each column falling at its own speed and spilling over the edge. |
+| 3D Tumble Blocks | The picture on blocks that roll over a quarter turn in a wave across it on every beat. |
+| 3D Exploded View | The picture's tiles spread out in depth like an exploded diagram as the view swings round them. |
+| 3D Staircase | The picture's strips step back into a staircase you look down, then fall flat again. |
+| 3D Spin Tiles | Every tile of the picture flips round on its own in a rolling wave, the picture on both sides. |
+| 3D Black Hole | A black hole opens in the middle of the picture and sucks its tiles in, spiralling, then spits them back out. |
+
+### Arcade
+
+| Effect | What it does |
+|---|---|
+| 3D Alien Wave | Rows of blocky aliens step across the picture on the beat while a little ship below zaps them. |
+| 3D Brick Breaker | The picture is a wall of bricks: a ball bounces about knocking them out one by one, and the wall comes back. |
+| 3D Endless Runner | A blocky runner races down a corridor paved with the picture, jumping the obstacles on the beat. |
+| 3D Shooting Gallery | Targets of the picture slide past in rows and get knocked flat on the beat, then pop back up. |
+| 3D Versus Fight | Two blocky fighters trade punches on the beat in front of the picture, their health bars draining. |
+| 3D Falling Blocks | Blocks of four cubes wrapped in the picture fall into a well and stack up, a new one every bar. |
+| 3D Claw Machine | In a glass arcade cabinet a claw drops onto a pile of picture cubes, grabs one and lifts it out. |
+| 3D Whack-a-Mole | Moles with the picture for a face pop up out of holes on the beat and a mallet comes down on them. |
+| 3D Dogfight | Two little planes chase each other in loops round the picture, tracer fire flying. |
+| 3D Boss Battle | The picture is the face of a giant boss block that bobs and fires at you, its health bar dropping with every beat. |
+| 3D Tower Climb | The view spirals up round a tall tower hung with the picture, past platforms jutting out of it. |
+| 3D Snake | A snake of cubes slithers across the picture laid out like a game board and gulps an apple on the beat. |
+| 3D Paddle Ball | The picture is the table of a 3D bat-and-ball game: the ball flies end to end on the beat between two bats. |
+| 3D Plinko | Balls drop through a board of pegs over the picture, bouncing left and right down into the slots. |
+| 3D Half Pipe | A blocky skater rides back and forth in a half pipe lined with the picture, flipping at the top of each side. |
+| 3D Mini Golf | A golf ball rolls a curving path across the picture laid out as a green and drops into the hole on the beat. |
+| 3D Level Up | The picture spins up as a gauge fills beside it, and bursts out in stars at the top of every bar. |
+| 3D Treasure Chest | A treasure chest bursts open on the beat and the picture rises out of it spinning, with gold coins flying. |
+| 3D Bullet Hell | The picture is the boss at the top, spraying spirals of glowing bullets at a little ship that weaves through them. |
+| 3D Penalty Kick | A ball is booted at a goal whose net is the picture; the keeper dives the wrong way and it hits the back of the net on the beat. |
 
 ## Retro Shaders (screen shaders)
 

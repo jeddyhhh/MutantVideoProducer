@@ -278,10 +278,11 @@ const int kBayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 // A frame ready to draw: its triangles on the screen in drawing order, and their pictures (CPU or GPU, the same rules).
 struct Frame {
     int W = 1, H = 1;
-    bool n64 = false, dither = true, fog = false;
+    bool n64 = false, dither = true, fog = false, hd = false; // (hd: n64's rules, full colour, no limits)
     QColor background;
     QColor fogColor;
     std::vector<QImage> textures; // (Format_ARGB32)
+    std::vector<GpuPicture> gl;   // (by texture: one already on the GPU, its QImage null; shorter: the rest aren't)
     std::vector<Draw> draws;
     float focus = 0, focusRange = 0, focusBlur = 0; // (depth of field: sharp at focus, ± range/2; blur pixels at most)
 };
@@ -452,8 +453,9 @@ int triangles(const QJsonObject& object)
 QString check(const QJsonObject& layer)
 {
     const QJsonValue style = layer.value(QLatin1String("style"));
-    if (style.isString() && style.toString() != QLatin1String("ps1") && style.toString() != QLatin1String("n64")) // (or keyed: it switches)
-        return QStringLiteral("3D style is ps1 or n64.");
+    if (style.isString() && style.toString() != QLatin1String("ps1") && style.toString() != QLatin1String("n64")
+        && style.toString() != QLatin1String("hd")) // (or keyed: it switches)
+        return QStringLiteral("3D style is ps1, n64 or hd.");
     const QJsonValue objects = layer.value(QLatin1String("objects"));
     if (!objects.isUndefined() && !objects.isArray())
         return QStringLiteral("3D objects must be an array.");
@@ -564,14 +566,28 @@ QString check(const QJsonObject& layer)
 
 // The layer's triangles, lit, on the screen and in the order they're drawn in: the sky, reflections, floors, shadows,
 // the objects and the weather.
-static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function<QImage(const QJsonObject&)>& texture, Seen* seen)
+// The picture ("@n") an object shows, or -1.
+static int pictureNumber(const QJsonObject& o)
+{
+    const QString t = o.value(QLatin1String("texture")).toString();
+    bool ok = false;
+    const int i = t.startsWith(QLatin1Char('@')) ? t.mid(1).toInt(&ok) : -1;
+    return ok ? i : -1;
+}
+
+// (`gl`: the pictures ("@n") already on the GPU, for drawing there only)
+static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function<QImage(const QJsonObject&)>& texture, Seen* seen,
+                     const std::vector<GpuPicture>* gl = nullptr)
 {
     const QJsonObject L = withBiome(layer);
     Frame f;
-    const int W = f.W = std::clamp(pixels.width(), 1, kMaxLines * 4), H = f.H = std::clamp(pixels.height(), 1, kMaxLines);
+    const QString style = L.value(QLatin1String("style")).toString();
+    f.hd = style == QLatin1String("hd");
+    const int W = f.W = std::clamp(pixels.width(), 1, f.hd ? kHdWidth : kMaxLines * 4),
+              H = f.H = std::clamp(pixels.height(), 1, f.hd ? kHdHeight : kMaxLines);
     f.background = col(L, "background", "#00000000"); // (clear by default: the 3D sits over the layers below)
-    const bool n64 = f.n64 = L.value(QLatin1String("style")).toString() == QLatin1String("n64");
-    f.dither = L.value(QLatin1String("dither")).toBool(true);
+    const bool n64 = f.n64 = f.hd || style == QLatin1String("n64");
+    f.dither = !f.hd && L.value(QLatin1String("dither")).toBool(true);
     const QJsonArray objects = L.value(QLatin1String("objects")).toArray();
     const int count = std::min<int>(objects.size(), kMaxObjects);
     const double layerTime = num(L, "time", 0); // (models' animations play by it, and the weather)
@@ -764,7 +780,7 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
     std::vector<QImage>& textures = f.textures;
     std::vector<Draw>& draws = f.draws;
     int budget = kMaxTriangles;
-    const int cap = n64 ? kTextureN64 : kTexturePs1;
+    const int cap = f.hd ? kTextureHd : n64 ? kTextureN64 : kTexturePs1;
     auto checker = [](QColor c1, QColor c2, int n) {
         QImage t(64, 64, QImage::Format_ARGB32);
         for (int y = 0; y < 64; ++y)
@@ -944,11 +960,17 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
         Look lk;
         lk.chrome = o.value(QLatin1String("chrome")).toBool(false);
         QImage t;
-        if (o.value(QLatin1String("texture")).toString() == QLatin1String("checker"))
+        const int onGpu = gl && !m.empty() ? pictureNumber(o) : -1;
+        if (onGpu >= 0 && onGpu < int(gl->size()) && (*gl)[size_t(onGpu)].tex) { // (already small: as texture() gives it)
+            textures.emplace_back();
+            f.gl.resize(textures.size());
+            f.gl.back() = (*gl)[size_t(onGpu)];
+            lk.texture = int(textures.size()) - 1;
+        } else if (o.value(QLatin1String("texture")).toString() == QLatin1String("checker"))
             t = checker(col(o, "color1", "#ffffff"), col(o, "color2", "#808080"), std::clamp(o.value(QLatin1String("checks")).toInt(8), 1, 32));
         else if (texture && !m.empty())
             t = texture(o);
-        if (t.isNull() && lk.chrome && !m.empty())
+        if (t.isNull() && lk.texture < 0 && lk.chrome && !m.empty()) // (not over a picture already on the GPU)
             t = chromeTexture();
         if (!t.isNull()) {
             if (t.width() > cap || t.height() > cap)
@@ -1125,7 +1147,7 @@ static Frame prepare(const QJsonObject& layer, QSize pixels, const std::function
 static QImage rasterCpu(const Frame& f, Seen* seen)
 {
     const int W = f.W, H = f.H;
-    const bool n64 = f.n64, dither = f.dither, fog = f.fog;
+    const bool n64 = f.n64, dither = f.dither, fog = f.fog, hd = f.hd;
     QImage out(W, H, QImage::Format_ARGB32_Premultiplied);
     out.fill(f.background);
     std::vector<float> zbuf(n64 ? size_t(W) * H : 0, 0.0f);
@@ -1201,18 +1223,18 @@ static QImage rasterCpu(const Frame& f, Seen* seen)
                     bl *= tb;
                 }
                 if (fog) {
-                    const float f = at(&SV::fog);
-                    r += (fr - r) * f;
-                    g += (fg - g) * f;
-                    bl += (fb - bl) * f;
+                    const float k = at(&SV::fog);
+                    r += (fr - r) * k;
+                    g += (fg - g) * k;
+                    bl += (fb - bl) * k;
                 }
                 if (n64 && solid)
                     zbuf[size_t(y) * W + x] = iw;
                 if (shadow)
                     shaded[size_t(y) * W + x] = 1;
-                // 15-bit colour, dithered.
+                // 15-bit colour, dithered (HD: full colour).
                 const float dz = dither ? (kBayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16 : 0.5f;
-                auto q5 = [&](float ch) { return std::clamp(int(ch * 31 + dz), 0, 31) * 255 / 31; };
+                auto q5 = [&](float ch) { return hd ? std::clamp(int(ch * 255 + 0.5f), 0, 255) : std::clamp(int(ch * 31 + dz), 0, 31) * 255 / 31; };
                 const QRgb src = qRgb(q5(r), q5(g), q5(bl));
                 if (seen && d.object >= 0)
                     seen->ids[size_t(y) * W + x] = d.object;
@@ -1259,15 +1281,21 @@ in vec3 vRgb;
 in vec3 vUvf;
 flat in float vAlpha;
 uniform sampler2D uTex;
-uniform bool uHasTex, uN64, uDither, uFog;
+uniform bool uHasTex, uN64, uDither, uFog, uHd;
+uniform ivec4 uRect;  // the part of the texture that is the picture (texels)
+uniform bool uPremul; // (a picture from the GPU compositor: premultiplied, where the CPU's aren't)
 uniform vec3 uFogColor;
 out vec4 fragColor;
 const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-vec4 texel(ivec2 p, ivec2 s) { return texelFetch(uTex, p - s * ivec2(floor(vec2(p) / vec2(s))), 0); }
+vec4 texel(ivec2 p, ivec2 s)
+{
+    vec4 t = texelFetch(uTex, uRect.xy + p - s * ivec2(floor(vec2(p) / vec2(s))), 0);
+    return uPremul && t.a > 0.0 ? vec4(t.rgb / t.a, t.a) : t;
+}
 void main() {
     vec3 c = vRgb;
     if (uHasTex) {
-        ivec2 s = textureSize(uTex, 0);
+        ivec2 s = uRect.zw;
         vec2 f = (vUvf.xy - floor(vUvf.xy)) * vec2(s);
         vec4 t;
         if (uN64) {
@@ -1285,7 +1313,7 @@ void main() {
         c += (uFogColor - c) * vUvf.z;
     ivec2 px = ivec2(gl_FragCoord.xy);
     float dz = uDither ? (float(bayer[(px.y & 3) * 4 + (px.x & 3)]) + 0.5) / 16.0 : 0.5;
-    ivec3 q = clamp(ivec3(c * 31.0 + dz), 0, 31) * 255 / 31;
+    ivec3 q = uHd ? clamp(ivec3(c * 255.0 + 0.5), 0, 255) : clamp(ivec3(c * 31.0 + dz), 0, 31) * 255 / 31;
     fragColor = vec4(vec3(q) / 255.0, vAlpha);
 }
 )";
@@ -1461,6 +1489,7 @@ struct Gpu : QOpenGLExtraFunctions {
         program->setUniformValue("uPersp", f.n64);
         program->setUniformValue("uN64", f.n64);
         program->setUniformValue("uDither", f.dither);
+        program->setUniformValue("uHd", f.hd);
         program->setUniformValue("uFog", f.fog);
         program->setUniformValue("uFogColor", QVector3D(float(f.fogColor.redF()), float(f.fogColor.greenF()), float(f.fogColor.blueF())));
         program->setUniformValue("uTex", 0);
@@ -1479,8 +1508,14 @@ struct Gpu : QOpenGLExtraFunctions {
                 ++j;
             d.rank == Shadow ? glEnable(GL_STENCIL_TEST) : glDisable(GL_STENCIL_TEST);
             program->setUniformValue("uHasTex", d.texture >= 0);
-            if (d.texture >= 0)
-                glBindTexture(GL_TEXTURE_2D, texture(f.textures[size_t(d.texture)]));
+            if (d.texture >= 0) {
+                const GpuPicture* g = size_t(d.texture) < f.gl.size() && f.gl[size_t(d.texture)].tex ? &f.gl[size_t(d.texture)] : nullptr;
+                const QImage& img = f.textures[size_t(d.texture)];
+                const QRect r = g ? g->rect : QRect(QPoint(), img.size());
+                glBindTexture(GL_TEXTURE_2D, g ? GLuint(g->tex) : texture(img));
+                glUniform4i(program->uniformLocation("uRect"), r.x(), r.y(), r.width(), r.height());
+                program->setUniformValue("uPremul", g != nullptr);
+            }
             glDepthMask(solidOf(d) ? GL_TRUE : GL_FALSE);
             glDrawArrays(GL_TRIANGLES, GLint(i * 3), GLsizei((j - i) * 3));
             i = j;
@@ -1682,37 +1717,73 @@ unsigned renderTexture(const QJsonObject& L, QSize pixels, const std::function<Q
     return gpu->draw(prepare(L, pixels, texture, nullptr));
 }
 
+// The 3D effects' layer without the objects whose picture ("@n") is missing.
+static QJsonObject withPictures(const QJsonObject& layer, const std::function<bool(int)>& has)
+{
+    QJsonObject L = layer;
+    QJsonArray kept;
+    for (const QJsonValue& v : layer.value(QLatin1String("objects")).toArray())
+        if (!v.toObject().value(QLatin1String("texture")).toString().startsWith(QLatin1Char('@')) || has(pictureNumber(v.toObject())))
+            kept.append(v);
+    L[QLatin1String("objects")] = kept;
+    return L;
+}
+// The 3D's own size, `lines` high, for a frame.
+static QSize sizeOver(int lines, QSize frame)
+{
+    if (lines <= 0) // (HD: the frame's own size)
+        return frame.boundedTo(QSize(kHdWidth, kHdHeight)).expandedTo(QSize(1, 1));
+    const int h = std::clamp(lines, 96, kMaxLines);
+    return {std::clamp(int(std::lround(h * double(frame.width()) / frame.height())), 1, kMaxLines * 4), h};
+}
+
+int textureSide(const QJsonObject& layer)
+{
+    const QString style = layer.value(QLatin1String("style")).toString();
+    return style == QLatin1String("hd") ? kTextureHd : style == QLatin1String("n64") ? kTextureN64 : kTexturePs1;
+}
+
+std::vector<QImage> cut(const std::vector<Pic>& pictures, const QImage* frame0, const QImage* frame1)
+{
+    std::vector<QImage> out;
+    out.reserve(pictures.size());
+    for (const Pic& p : pictures) {
+        const QImage* f = p.frame == 0 ? frame0 : p.frame == 1 ? frame1 : nullptr;
+        out.push_back(!f || f->isNull() || p.rect.isEmpty() ? QImage() : p.rect == f->rect() ? *f : f->copy(p.rect));
+    }
+    return out;
+}
+
 void drawOver(QImage& onto, const QJsonObject& layer, int lines, const std::vector<QImage>& pictures)
 {
     if (onto.isNull())
         return;
-    auto picture = [&](const QJsonObject& o) -> int {
-        const QString t = o.value(QLatin1String("texture")).toString();
-        bool ok = false;
-        const int i = t.startsWith(QLatin1Char('@')) ? t.mid(1).toInt(&ok) : -1;
-        return ok && i >= 0 && i < int(pictures.size()) && !pictures[size_t(i)].isNull() ? i : -1;
-    };
-    QJsonObject L = layer;
-    QJsonArray kept;
-    for (const QJsonValue& v : layer.value(QLatin1String("objects")).toArray())
-        if (!v.toObject().value(QLatin1String("texture")).toString().startsWith(QLatin1Char('@')) || picture(v.toObject()) >= 0)
-            kept.append(v);
-    L[QLatin1String("objects")] = kept;
-    const int h = std::clamp(lines, 96, kMaxLines);
-    const int w = std::clamp(int(std::lround(h * double(onto.width()) / onto.height())), 1, kMaxLines * 4);
-    const int cap = L.value(QLatin1String("style")).toString() == QLatin1String("n64") ? kTextureN64 : kTexturePs1;
+    auto has = [&](int i) { return i >= 0 && i < int(pictures.size()) && !pictures[size_t(i)].isNull(); };
+    const QJsonObject L = withPictures(layer, has);
+    const int cap = textureSide(L);
     std::vector<QImage> small(pictures.size());
-    const QImage img = render(L, {w, h}, [&](const QJsonObject& o) {
-        const int i = picture(o);
-        if (i < 0)
+    const QImage img = render(L, sizeOver(lines, onto.size()), [&](const QJsonObject& o) {
+        const int i = pictureNumber(o);
+        if (!has(i))
             return QImage();
         if (small[size_t(i)].isNull()) // (smoothly, once: the renderer's own shrinking is the console's, rough)
-            small[size_t(i)] = pictures[size_t(i)].scaled(cap, cap, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            small[size_t(i)] = pictures[size_t(i)].width() > cap || pictures[size_t(i)].height() > cap // (only shrunk: a smaller one as it is)
+                                   ? pictures[size_t(i)].scaled(cap, cap, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                                   : pictures[size_t(i)];
         return small[size_t(i)];
     });
     QPainter p(&onto);
     p.setRenderHint(QPainter::SmoothPixmapTransform, false);
     p.drawImage(QRect(QPoint(), onto.size()), img);
+}
+
+unsigned drawOverTexture(const QJsonObject& layer, int lines, QSize frame, const std::vector<GpuPicture>& pictures)
+{
+    Gpu* gpu = gpuHere();
+    if (!gpu || frame.isEmpty() || num(layer.value(QLatin1String("focus")).toObject(), "blur", 0) > 0) // (depth of field: on the CPU's picture)
+        return 0;
+    const QJsonObject L = withPictures(layer, [&](int i) { return i >= 0 && i < int(pictures.size()) && pictures[size_t(i)].tex; });
+    return gpu->draw(prepare(L, sizeOver(lines, frame), {}, nullptr, &pictures));
 }
 
 QJsonObject card(const QString& id, int picture, double w, double h, const QJsonObject& more)

@@ -8,7 +8,9 @@
 #include <QElapsedTimer>
 #include <QMainWindow>
 #include <QUrl>
+#include <QThreadPool>
 #include <QTimer>
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <set>
@@ -67,6 +69,8 @@ public:
     // Developer check (MutantVideoProducer --editor-test): markers, ripple, tracks,
     // J/K/L, I/O, autosave and recovery, recent projects, relinking.
     int runEditorTest(QStringList& log);
+    // Developer check (MutantVideoProducer --profile-ui <project> <log>): where the editor is slow with a big project.
+    int runProfileUi(const QString& path, const QString& logPath);
     void runProductionToolsTest(const std::function<void(bool, const QString&)>& check, const class QDir& work); // (a part of it)
     void runPluginsTest(const std::function<void(bool, const QString&)>& check, const QDir& work, const QString& clip); // (and its plugins)
     Q_INVOKABLE void showMixerForTests() { showMixer(); }
@@ -169,6 +173,7 @@ private:
     // Autosave / recovery.
     void autosave();
     void removeAutosave();
+    void saveInBackground();
     bool checkRecovery();
     void reopenLast(); // Options > Reopen Last Project on Start
     QStringList orphanedAutosaves() const; // left by sessions that crashed, newest first
@@ -324,6 +329,21 @@ private:
     QString m_autosavePath;              // this session's autosave file
     std::unique_ptr<QLockFile> m_autosaveLock; // held while running: a leftover file without it is a crash
     quint64 m_editCount = 0, m_autosavedCount = 0;
+    // The autosave writes on its own thread (one at a time; the pool waits for it when the window goes). Bumped by
+    // removeAutosave: a write still going when the project was saved or closed takes its file away again.
+    QThreadPool m_autosavePool;
+    std::shared_ptr<std::atomic<quint64>> m_autosaveGeneration = std::make_shared<std::atomic<quint64>>(0);
+    bool m_autosaving = false;
+    // Save (Ctrl+S) writes on the same thread, after any autosave. The project counts as saved from the moment it
+    // was copied; a failed write makes it unsaved again. maybeSave waits for a write still going.
+    struct PendingSave {
+        QString path;
+        bool ok = false, handled = false;
+        QString error;
+    };
+    std::shared_ptr<PendingSave> m_pendingSave;
+    void finishSave(const std::shared_ptr<PendingSave>& save);
+    void waitForSave();
     QMenu* m_recentMenu = nullptr;
     QToolButton* m_rippleButton = nullptr;
     QList<QAction*> m_rippleActions;

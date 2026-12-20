@@ -6,6 +6,7 @@
 
 #include "core/Effects.h"
 #include "core/Parallel.h"
+#include "core/Retro3D.h"
 
 #include <QImage>
 #include <algorithm>
@@ -342,3 +343,24 @@ void addGlitchEffects(std::vector<EffectDef>& list);
 // Registers the PiP effects (PipEffects.cpp): picture-in-picture moves timed in beats, category "PiP/...".
 void addPipEffects(std::vector<EffectDef>& list);
 void addRetro3dEffects(std::vector<EffectDef>& list); // (Retro3DEffects.cpp: Video FX > 3D)
+
+// The 3D effects and transitions worked out without the frames' pixels, for the GPU renderer to draw from its own
+// textures (as the CPU draws them: the pictures cut, retro3d::drawOver).
+namespace fx3d {
+// What 3D effect `id` (Video FX > 3D) shows at one frame of size `frame`, over black or, with Behind it: What's below,
+// over nothing. False: not one, or one that reads the frame's pixels (the CPU draws it).
+bool shot(const QString& id, const Params& p, const RenderContext& ctx, QSize frame, retro3d::Shot& out);
+// What 3D transition `id` shows at `p` between frames of `size` (`from`, `to`: each there or not): the parts of frame 0
+// (the first picture) and 1 drawn sharp in place under the 3D, and near the ends the 3D at `endMix` over the end
+// picture (frame 0 before the middle, else 1). False: not one.
+struct Under {
+    int frame = 0;
+    QRectF part; // (fractions of the frame)
+};
+struct TransitionShot {
+    retro3d::Shot shot;
+    std::vector<Under> under;
+    double endMix = 1;
+};
+bool transitionShot(const QString& id, const Params& prm, double p, QSize size, bool from, bool to, TransitionShot& out);
+} // namespace fx3d

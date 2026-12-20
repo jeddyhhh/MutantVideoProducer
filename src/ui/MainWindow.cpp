@@ -17,6 +17,7 @@
 #include "core/Hardware.h"
 #include "core/FormatRegistry.h"
 #include "core/Project.h"
+#include "core/Segmentation.h"
 #include "engine/MediaCache.h"
 #include "engine/PlaybackEngine.h"
 #include "ui/AudioMeter.h"
@@ -139,6 +140,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
         QSettings settings;
         hw::settings().gpuCompositing = settings.value(QStringLiteral("gpu/compositing"), true).toBool();
         hw::settings().hardwareDecoding = settings.value(QStringLiteral("gpu/hardwareDecoding"), true).toBool();
+        hw::settings().decodeMemoryMb = settings.value(QStringLiteral("gpu/decodeMemoryMb"), 4096).toInt();
     }
     nodes::loadUserEffects(); // (Tools > Effect Builder's saved effects, before a project that uses them opens)
     m_project = new Project(this);
@@ -164,7 +166,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
         m_autosavePath = base + QStringLiteral(".mvp");
         m_autosaveLock = std::make_unique<QLockFile>(base + QStringLiteral(".lock"));
         m_autosaveLock->setStaleLockTime(0);
-        m_autosaveLock->tryLock(0);
+        m_autosavePool.setMaxThreadCount(1); // (autosaves and saves write in order)
+        // Taken on that thread, before any autosave: making the lock file flushes it to the disk, which took seconds
+        // while the disk was busy (with the window not yet shown).
+        m_autosavePool.start([lock = m_autosaveLock.get()] { lock->tryLock(0); });
         connect(&m_autosaveTimer, &QTimer::timeout, this, &MainWindow::autosave);
         const int minutes = settings.value(QStringLiteral("autosave/minutes"), 2).toInt();
         if (minutes > 0)
@@ -231,6 +236,7 @@ void MainWindow::refreshPreview()
 
 bool MainWindow::maybeSave()
 {
+    waitForSave(); // (a Save still writing: whether it worked decides whether to ask)
     if (!m_project->isModified())
         return true;
     QMessageBox box(QMessageBox::Warning, tr("Mutant Video Producer"), tr("Save changes to the project?"),
@@ -268,6 +274,7 @@ bool MainWindow::openProject(const QString& path)
     }
     removeAutosave();
     addRecent(path);
+    warmSegmentation(m_project->timeline(), QSize(m_project->settings().width, m_project->settings().height));
     m_settingsMatched = true;
     m_timeline->setRegion(0, 0);
     m_timeline->setCursorTime(0);
@@ -306,6 +313,55 @@ bool MainWindow::save()
     updateTitle();
     statusBar()->showMessage(tr("Saved %1").arg(m_project->filePath()), 3000);
     return true;
+}
+
+void MainWindow::saveInBackground()
+{
+    if (m_project->filePath().isEmpty()) {
+        saveAs();
+        return;
+    }
+    waitForSave(); // (one at a time)
+    const QString path = m_project->filePath();
+    auto write = m_project->saveWriter(path); // (the copy, here: well under a frame)
+    m_project->markSaved(path);
+    updateTitle();
+    statusBar()->showMessage(tr("Saving %1...").arg(path));
+    auto pending = std::make_shared<PendingSave>();
+    pending->path = path;
+    m_pendingSave = pending;
+    m_autosavePool.start([this, write = std::move(write), pending] {
+        pending->ok = write(&pending->error); // (read on the window's thread only after this job: queued, or waitForDone)
+        QMetaObject::invokeMethod(this, [this, pending] { finishSave(pending); }, Qt::QueuedConnection);
+    });
+}
+
+void MainWindow::waitForSave()
+{
+    auto pending = m_pendingSave;
+    if (!pending || pending->handled)
+        return;
+    m_autosavePool.waitForDone();
+    finishSave(pending); // (its queued call then finds it handled)
+}
+
+void MainWindow::finishSave(const std::shared_ptr<PendingSave>& save)
+{
+    if (save->handled)
+        return;
+    save->handled = true;
+    if (m_pendingSave == save)
+        m_pendingSave.reset();
+    if (!save->ok) {
+        m_project->markUnsaved();
+        updateTitle();
+        QMessageBox::critical(this, tr("Save"), tr("Could not save:\n%1").arg(save->error));
+        return;
+    }
+    if (!m_project->isModified())
+        removeAutosave(); // (changed while it wrote: the autosave still protects those changes)
+    addRecent(save->path);
+    statusBar()->showMessage(tr("Saved %1").arg(save->path), 3000);
 }
 
 bool MainWindow::saveAs()
@@ -780,17 +836,38 @@ void MainWindow::autosave()
     }
     if (m_editCount == m_autosavedCount && QFileInfo::exists(m_autosavePath))
         return;
-    QString error;
-    if (m_project->saveBackup(m_autosavePath, &error)) {
-        m_autosavedCount = m_editCount;
-        statusBar()->showMessage(tr("Autosaved"), 2000);
-    } else {
-        statusBar()->showMessage(tr("Autosave failed: %1").arg(error), 6000);
-    }
+    if (m_autosaving)
+        return; // (the next tick catches what changed meanwhile)
+    // The project is copied here; turning it into text and writing it (over half a second for a big one) happen on
+    // the autosave's thread, and the window carries on.
+    auto write = m_project->backupWriter(m_autosavePath);
+    const quint64 edits = m_editCount, generation = *m_autosaveGeneration;
+    auto current = m_autosaveGeneration;
+    const QString path = m_autosavePath;
+    m_autosaving = true;
+    m_autosavePool.start([this, write = std::move(write), edits, generation, current, path] {
+        QString error;
+        const bool ok = write(&error);
+        const bool stale = *current != generation; // (saved or closed while writing: the copy isn't wanted)
+        if (stale)
+            QFile::remove(path);
+        QMetaObject::invokeMethod(this, [this, ok, stale, edits, error] {
+            m_autosaving = false;
+            if (stale)
+                return;
+            if (ok) {
+                m_autosavedCount = edits;
+                statusBar()->showMessage(tr("Autosaved"), 2000);
+            } else {
+                statusBar()->showMessage(tr("Autosave failed: %1").arg(error), 6000);
+            }
+        }, Qt::QueuedConnection);
+    });
 }
 
 void MainWindow::removeAutosave()
 {
+    ++*m_autosaveGeneration; // (a write still going removes its file when it's done)
     if (!m_autosavePath.isEmpty())
         QFile::remove(m_autosavePath);
     m_autosavedCount = m_editCount;

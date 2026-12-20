@@ -467,10 +467,10 @@ private:
     };
     std::vector<Copied> m_clipboard;
     struct GeneratedThumb {
-        GeneratorSpec spec;
+        GeneratorSpec spec; // what it was last asked for (rendered on a worker thread: paintGenerated)
         TimeUs length = 0;
         QSize size;
-        QImage image;
+        QImage image;       // the picture (the one before while a new one renders)
     };
     std::map<int, GeneratedThumb> m_generatedThumbs; // by clip id
 };

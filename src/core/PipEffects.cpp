@@ -888,11 +888,63 @@ const double kNear3d = 0.5 / std::tan(kFov3d / 2 * kPi / 180);
 struct Stage {
     double A = 1, w = 1, h = 1;    // the frame's width over its height; the picture's width and height at Size
     double x = 0, y = 0;           // where Position X and Y put its middle
-    std::vector<QImage> pictures;  // "@0": the picture
+    std::vector<retro3d::Pic> pictures; // "@0": the picture (its part of the frame)
     QJsonArray objects;
     QJsonObject more;              // (other layer settings: fog, ground)
 };
 using Build3d = std::function<void(const Pip&, Stage&)>;
+std::map<QString, Build3d>& builds3d() // (by effect id)
+{
+    static std::map<QString, Build3d> all;
+    return all;
+}
+// A part (pixels of the picture) of a picture.
+retro3d::Pic within(const retro3d::Pic& pic, QRect r) { return {pic.frame, r.translated(pic.rect.topLeft())}; }
+
+// What the 3D PiP shows at one frame: the 3D (none yet: its layer empty), the copy of it the PiP draws (its opacity and
+// Leave), and its own picture blurred behind it (or nothing).
+void shot3dOf(const Build3d& build, QSize frame, const Params& p, const RenderContext& ctx, retro3d::Shot& out, std::vector<Draw>& whole,
+              std::vector<Draw>& back)
+{
+    const Pip q = makePip(frame, p, ctx);
+    if (q.since >= 0) {
+        Stage st;
+        st.A = q.W / q.H;
+        const QSizeF at = sized(q);
+        st.w = at.width() / q.H;
+        st.h = at.height() / q.H;
+        st.x = q.num("x") * st.A;
+        st.y = -q.num("y");
+        st.pictures = {{0, q.src.toAlignedRect()}};
+        build(q, st);
+        QJsonObject layer = st.more;
+        layer[QStringLiteral("style")] = QLatin1String(retro3d::consoleStyle(q.pick("console")));
+        layer[QStringLiteral("objects")] = st.objects;
+        if (!layer.contains(QStringLiteral("camera"))) // (a PiP's own camera: an orbit, a walk)
+            layer[QStringLiteral("camera")] = QJsonObject{{QStringLiteral("y"), 0}, {QStringLiteral("z"), kNear3d}, {QStringLiteral("fov"), kFov3d}};
+        if (!layer.contains(QStringLiteral("light")))
+            layer[QStringLiteral("light")] = QJsonObject{{QStringLiteral("x"), 0.25}, {QStringLiteral("y"), -0.35}, {QStringLiteral("z"), -1},
+                                                         {QStringLiteral("ambient"), 0.45}};
+        out.layer = layer;
+        out.lines = q.pick("console") == 2 ? 0 : int(std::lround(q.num("lines"))); // (HD: the frame's own size)
+        out.pictures = std::move(st.pictures);
+    }
+    // Opacity and Leave as the flat PiPs have them, on the whole 3D picture.
+    whole.assign(1, Draw());
+    whole[0].src = QRectF(0, 0, q.W, q.H);
+    whole[0].outline = rect(whole[0].src);
+    whole[0].opacity = q.num("opacity");
+    leave(q, whole);
+    back.clear();
+    if (q.pick("behind") == 1 && q.since >= 0) { // (its own picture, blurred and darkened, filling the frame behind it)
+        const double s = std::max(q.W / q.src.width(), q.H / q.src.height()) * 1.04;
+        back = {q.draw(place(q.src, q.at(0, 0), s, 0))};
+        back[0].outline = rect(q.src);
+        back[0].border = 0;
+        back[0].shade = q.num("behindDim");
+        back[0].blur = 0.02 * q.W;
+    }
+}
 using retro3d::card;
 using retro3d::empty;
 QString S(const char* s) { return QString::fromLatin1(s); }
@@ -900,9 +952,11 @@ QString S(const char* s) { return QString::fromLatin1(s); }
 void add3d(std::vector<EffectDef>& list, const char* id, const char* name, const char* description, const Defaults& d,
            std::vector<ParamDef> own, Build3d build)
 {
-    own.push_back(choice("console", "Console", {QStringLiteral("PS1"), QStringLiteral("N64")}));
+    ParamDef console = choice("console", "Console", {QStringLiteral("PS1"), QStringLiteral("N64"), QStringLiteral("HD")});
+    console.tooltip = QStringLiteral("PS1 or N64: the look of the first 3D consoles. HD: the project's own resolution, smooth textures, full colour");
+    own.push_back(console);
     ParamDef lines = num("lines", "Lines", 96, retro3d::kMaxLines, 240, 0);
-    lines.tooltip = QStringLiteral("The 3D's resolution: lines over the frame's height");
+    lines.tooltip = QStringLiteral("The 3D's resolution: lines over the frame's height (not for HD)");
     own.push_back(lines);
     EffectDef e;
     e.id = QStringLiteral("pip_3d_") + QLatin1String(id);
@@ -910,48 +964,21 @@ void add3d(std::vector<EffectDef>& list, const char* id, const char* name, const
     e.category = QStringLiteral("PiP/3D");
     e.description = QString::fromUtf8(description);
     e.params = pipParams(d, std::move(own));
+    builds3d()[e.id] = build;
     e.apply = [build = std::move(build)](QImage& img, const Params& p, const RenderContext& ctx, std::unique_ptr<EffectState>&) {
         if (img.isNull())
             return;
-        const Pip q = makePip(img.size(), p, ctx);
+        retro3d::Shot shot;
+        std::vector<Draw> whole, back;
+        shot3dOf(build, img.size(), p, ctx, shot, whole, back);
         QImage three(img.size(), QImage::Format_ARGB32_Premultiplied);
         three.fill(Qt::transparent);
-        if (q.since >= 0) {
-            Stage st;
-            st.A = q.W / q.H;
-            const QSizeF at = sized(q);
-            st.w = at.width() / q.H;
-            st.h = at.height() / q.H;
-            st.x = q.num("x") * st.A;
-            st.y = -q.num("y");
-            st.pictures = {img.copy(q.src.toAlignedRect())};
-            build(q, st);
-            QJsonObject layer = st.more;
-            layer[QStringLiteral("style")] = q.pick("console") ? QStringLiteral("n64") : QStringLiteral("ps1");
-            layer[QStringLiteral("objects")] = st.objects;
-            if (!layer.contains(QStringLiteral("camera"))) // (a PiP's own camera: an orbit, a walk)
-                layer[QStringLiteral("camera")] = QJsonObject{{QStringLiteral("y"), 0}, {QStringLiteral("z"), kNear3d}, {QStringLiteral("fov"), kFov3d}};
-            if (!layer.contains(QStringLiteral("light")))
-                layer[QStringLiteral("light")] = QJsonObject{{QStringLiteral("x"), 0.25}, {QStringLiteral("y"), -0.35}, {QStringLiteral("z"), -1},
-                                                             {QStringLiteral("ambient"), 0.45}};
-            retro3d::drawOver(three, layer, int(std::lround(q.num("lines"))), st.pictures);
-        }
-        // Opacity and Leave as the flat PiPs have them, on the whole 3D picture.
-        std::vector<Draw> whole(1);
-        whole[0].src = QRectF(0, 0, q.W, q.H);
-        whole[0].outline = rect(whole[0].src);
-        whole[0].opacity = q.num("opacity");
-        leave(q, whole);
+        if (!shot.layer.isEmpty())
+            retro3d::drawOver(three, shot.layer, shot.lines, retro3d::cut(shot.pictures, &img));
         render(three, whole);
         QImage out(img.size(), QImage::Format_ARGB32_Premultiplied);
         out.fill(Qt::transparent);
-        if (q.pick("behind") == 1 && q.since >= 0) { // (its own picture, blurred and darkened, filling the frame behind it)
-            const double s = std::max(q.W / q.src.width(), q.H / q.src.height()) * 1.04;
-            std::vector<Draw> back{q.draw(place(q.src, q.at(0, 0), s, 0))};
-            back[0].outline = rect(q.src);
-            back[0].border = 0;
-            back[0].shade = q.num("behindDim");
-            back[0].blur = 0.02 * q.W;
+        if (!back.empty()) {
             out = img;
             render(out, back);
         }
@@ -1121,9 +1148,9 @@ void addPip3dEffects(std::vector<EffectDef>& list)
               const double edge = st.x - dir * (rolls - whole) * s + dir * s / 2, a = -dir * kPi / 2 * part;
               const double cx = edge + (-dir * s / 2) * std::cos(a) - (s / 2) * std::sin(a);
               const double cy = ground + (-dir * s / 2) * std::sin(a) + (s / 2) * std::cos(a);
-              const QImage& pic = st.pictures[0];
+              const QRect pic = st.pictures[0].rect;
               const int side = std::min(pic.width(), pic.height());
-              st.pictures.push_back(pic.copy((pic.width() - side) / 2, (pic.height() - side) / 2, side, side)); // (a square from the middle)
+              st.pictures.push_back(within(st.pictures[0], QRect((pic.width() - side) / 2, (pic.height() - side) / 2, side, side))); // (a square from the middle)
               st.objects = {QJsonObject{{S("id"), S("box")}, {S("shape"), S("cube")}, {S("texture"), S("@1")}, {S("segments"), 2},
                                         {S("x"), cx}, {S("y"), cy}, {S("scale"), s}, {S("rz"), -dir * 90 * r}, {S("shadow"), true}}};
               st.more[S("ground")] = ground;
@@ -1134,9 +1161,9 @@ void addPip3dEffects(std::vector<EffectDef>& list)
           {num("strips", "Strips", 3, 16, 8, 0), num("every", "Spin every", 0.25, 16, 4, 2, " beats"), num("wave", "Wave over", 0, 8, 1, 2, " beats"), snap},
           [](const Pip& q, Stage& st) {
               const int n = int(std::lround(q.num("strips")));
-              const QImage pic = st.pictures[0];
+              const QRect pic = st.pictures[0].rect;
               for (int i = 0; i < n; ++i) {
-                  st.pictures.push_back(pic.copy(QRectF(pic.width() * double(i) / n, 0, pic.width() / double(n), pic.height()).toAlignedRect()));
+                  st.pictures.push_back(within(st.pictures[0], QRectF(pic.width() * double(i) / n, 0, pic.width() / double(n), pic.height()).toAlignedRect()));
                   const double t = q.since - q.num("wave") * i / std::max(1, n - 1);
                   const double turns = t < 0 ? 0 : std::max(0.0, landed(t / q.num("every"), q.num("snap")));
                   st.objects.append(card(S("strip") + QString::number(i), i + 1, st.w / n, st.h,
@@ -1169,16 +1196,16 @@ double hit(double beats, double sharp = 6) { return std::exp(-frac(beats) * shar
 // A square from the middle of the picture, for round and square things; its number.
 int squareOf(Stage& st)
 {
-    const QImage& pic = st.pictures[0];
+    const QRect pic = st.pictures[0].rect;
     const int side = std::min(pic.width(), pic.height());
-    st.pictures.push_back(pic.copy((pic.width() - side) / 2, (pic.height() - side) / 2, side, side));
+    st.pictures.push_back(within(st.pictures[0], QRect((pic.width() - side) / 2, (pic.height() - side) / 2, side, side)));
     return int(st.pictures.size()) - 1;
 }
 // A part of the picture (fractions); its number.
 int partOf(Stage& st, double x, double y, double w, double h)
 {
-    const QImage& pic = st.pictures[0];
-    st.pictures.push_back(pic.copy(QRectF(x * pic.width(), y * pic.height(), w * pic.width(), h * pic.height()).toAlignedRect()));
+    const QRect pic = st.pictures[0].rect;
+    st.pictures.push_back(within(st.pictures[0], QRectF(x * pic.width(), y * pic.height(), w * pic.width(), h * pic.height()).toAlignedRect()));
     return int(st.pictures.size()) - 1;
 }
 // Twinkling sparkles rising round (x, y).
@@ -2209,4 +2236,15 @@ void addPipEffects(std::vector<EffectDef>& list)
     addMorePipEffects(add);
     addPip3dEffects(list);
     addPip3dGameEffects(list);
+}
+
+bool pip::shot3d(const QString& type, QSize frame, const Params& p, const RenderContext& ctx, retro3d::Shot& out, std::vector<Draw>& whole,
+                 std::vector<Draw>& back)
+{
+    videoEffects(); // (registered)
+    const auto it = builds3d().find(type);
+    if (it == builds3d().end() || frame.isEmpty())
+        return false;
+    shot3dOf(it->second, frame, p, ctx, out, whole, back);
+    return true;
 }

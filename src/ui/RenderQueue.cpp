@@ -101,13 +101,23 @@ bool RenderQueue::add(const QString& name, std::shared_ptr<const ProjectSnapshot
                       QString* error)
 {
     const QString path = QFileInfo(settings.path).absoluteFilePath();
-    for (const auto& j : m_jobs)
-        if ((j->state == Job::State::Waiting || j->state == Job::State::Rendering)
-            && QFileInfo(j->settings.path).absoluteFilePath().compare(path, Qt::CaseInsensitive) == 0) {
+    for (const auto& j : m_jobs) {
+        if ((j->state != Job::State::Waiting && j->state != Job::State::Rendering)
+            || QFileInfo(j->settings.path).absoluteFilePath().compare(path, Qt::CaseInsensitive) != 0)
+            continue;
+        if (j->state == Job::State::Rendering) {
             if (error)
-                *error = tr("%1 is already waiting to render to %2.").arg(j->name, QDir::toNativeSeparators(path));
+                *error = tr("%1 is already rendering to %2.").arg(j->name, QDir::toNativeSeparators(path));
             return false;
         }
+        // Still waiting (left by a stopped render, say): this newer one takes its place.
+        j->name = name;
+        j->snapshot = std::move(snapshot);
+        j->settings = settings;
+        j->projectFile = projectFile;
+        refresh(*j);
+        return true;
+    }
     auto job = std::make_unique<Job>();
     job->name = name;
     job->snapshot = std::move(snapshot);

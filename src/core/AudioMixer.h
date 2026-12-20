@@ -140,4 +140,17 @@ private:
     std::vector<float> m_tmp;
     std::vector<float> m_srcBuf;
     uint64_t m_tick = 0;
+
+    // Each audio track is worked out in its own lane: a mixer of its own (decoders, effect states, buffers), so
+    // the lanes can run on several threads at once. mixTracks does the ducking and the sum.
+    struct Lane {
+        std::unique_ptr<AudioMixer> mixer;
+        uint64_t lastUsed = 0;
+    };
+    std::map<int, Lane> m_lanes; // by track id
+    std::vector<float> m_laneBuf;
+    // One track's output for [pos, pos + frames) (its events, their FX, the track FX, level and pan) into `mine`
+    // (zeroed by the caller).
+    void laneOutput(const ProjectSnapshot& snap, const Track& track, int64_t pos, int frames, float* mine);
+    void evictUnused();
 };

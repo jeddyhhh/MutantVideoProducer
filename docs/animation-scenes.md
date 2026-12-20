@@ -270,12 +270,13 @@ its own effects like any other.
  ]}
 ```
 
-- **style**: `ps1` (the default) or `n64`. The PS1 look: no fractions of a pixel (corners wobble as things move),
+- **style**: `ps1` (the default), `n64` or `hd`. The PS1 look: no fractions of a pixel (corners wobble as things move),
   textures that bend because they aren't corrected for perspective, no depth buffer (triangles are drawn far to near, so
   close ones can poke through), sharp texels. The N64 look: steady corners, textures corrected for perspective and
-  smoothed (blurry up close), a depth buffer.
+  smoothed (blurry up close), a depth buffer. `hd`: no console's limits: drawn at the picture's own resolution, with
+  full-size smooth textures corrected for perspective, full colour and a depth buffer.
 - **resolution**: lines over the whole picture's height, 96 to 480 (240). The 3D is drawn that small and scaled up in
-  blocks.
+  blocks (not for `hd`).
 - **background**: clear by default, so the 3D sits over the layers under it; any colour fills it.
 - **camera**: where it is (`x`, `y`, `z`; y is up), the point it looks at (`look_x`, `look_y`, `look_z`) and `fov`,
   the height of its view in degrees (10 to 150). `target`: an object's id to watch (the look point is then that far

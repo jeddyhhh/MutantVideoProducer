@@ -1107,7 +1107,7 @@ void editFuzz(const QString& mediaDir, int iterations)
         }
         // Drop what an edit trimmed to nothing (the UI does the same).
         for (Track& t : tl.tracks)
-            std::erase_if(t.clips, [](const Clip& c) { return c.length <= 0; });
+            erase_if(t.clips, [](const Clip& c) { return c.length <= 0; });
         if (const QString p = timelineProblem(tl); !p.isEmpty()) {
             problem = QStringLiteral("step %1 (op %2): %3").arg(i).arg(op).arg(p);
             break;

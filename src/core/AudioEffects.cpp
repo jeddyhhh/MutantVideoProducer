@@ -15,6 +15,7 @@ extern "C" {
 }
 
 #include <QElapsedTimer>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -783,7 +784,9 @@ public:
 class FfmpegAudioProcessor : public AudioProcessor {
 public:
     using SpecFn = std::function<QString(const Params&, int rate)>;
-    explicit FfmpegAudioProcessor(SpecFn spec) : m_spec(std::move(spec)) {}
+    // byShape: measure once for every value of the settings (see measure()); not for the FFmpeg Filter effect, whose
+    // text can be anything (adelay=500 and adelay=2000 have different latencies).
+    explicit FfmpegAudioProcessor(SpecFn spec, bool byShape = true) : m_spec(std::move(spec)), m_byShape(byShape) {}
     ~FfmpegAudioProcessor() override { release(); }
 
     void reset(int rate) override
@@ -846,6 +849,10 @@ private:
     {
         if (spec == m_current && (m_graph || m_failed))
             return;
+        if (retune(spec)) {
+            m_current = spec;
+            return;
+        }
         release();
         m_fifo.clear();
         m_current = spec;
@@ -861,6 +868,45 @@ private:
             m_fifo.assign(size_t(probe.queue + margin) * 2, 0.0f);
     }
 
+    // A keyframed setting changes the spec every block. When only values differ (same filters, same keys), the
+    // running graph takes them as commands where the filters allow it (Rubber Band's pitch does): no rebuild, no
+    // new measurement, the same latency. Rebuilding each block made a keyframed Pitch Shift mix 10x slower than
+    // real time.
+    bool retune(const QString& spec)
+    {
+        if (!m_graph || m_failed || m_current.isEmpty())
+            return false;
+        const QStringList a = m_current.split(QLatin1Char(',')), b = spec.split(QLatin1Char(','));
+        if (a.size() != b.size())
+            return false;
+        struct Command { QByteArray target, key, value; };
+        std::vector<Command> commands;
+        for (qsizetype i = 0; i < a.size(); ++i) {
+            if (a[i] == b[i])
+                continue;
+            const qsizetype ea = a[i].indexOf(QLatin1Char('=')), eb = b[i].indexOf(QLatin1Char('='));
+            if (ea < 0 || ea != eb || a[i].left(ea) != b[i].left(eb))
+                return false;
+            const QStringList oa = a[i].mid(ea + 1).split(QLatin1Char(':')), ob = b[i].mid(eb + 1).split(QLatin1Char(':'));
+            if (oa.size() != ob.size())
+                return false;
+            for (qsizetype k = 0; k < oa.size(); ++k) {
+                if (oa[k] == ob[k])
+                    continue;
+                const qsizetype ka = oa[k].indexOf(QLatin1Char('=')), kb = ob[k].indexOf(QLatin1Char('='));
+                if (ka <= 0 || ka != kb || oa[k].left(ka) != ob[k].left(kb))
+                    return false; // (a positional value: no name to send it by)
+                // avfilter_graph_parse_ptr names the i-th filter of the description Parsed_<filter>_<i>.
+                commands.push_back({QStringLiteral("Parsed_%1_%2").arg(a[i].left(ea).trimmed()).arg(i).toUtf8(),
+                                    ob[k].left(kb).trimmed().toUtf8(), ob[k].mid(kb + 1).toUtf8()});
+            }
+        }
+        for (const Command& c : commands)
+            if (avfilter_graph_send_command(m_graph, c.target.constData(), c.key.constData(), c.value.constData(), nullptr, 0, 0) < 0)
+                return false; // (the rebuild that follows replaces whatever was sent)
+        return true;
+    }
+
     struct Probe {
         int queue = -1;   // most samples ever held back by the graph
         int delay = 0;    // where an impulse comes out
@@ -870,9 +916,16 @@ private:
     {
         static std::mutex mutex;
         static std::map<std::pair<QString, int>, Probe> cache;
+        // Keyed by the chain's shape, its numbers left out: a keyframed setting gives a new spec every block, and a
+        // latency measured anew for each value (Rubber Band's hold-back moves a little with the pitch) changed the
+        // effect's latency, which made the mixer prime it again, which reset it, which measured again: a keyframed
+        // Pitch Shift took 10 s to mix 1 s. The margin in ensure() covers what the values change (for the built-in
+        // effects: their values move the hold-back a little).
+        static const QRegularExpression number(QStringLiteral("-?\\d+(\\.\\d+)?"));
+        const QString shape = m_byShape ? QString(spec).replace(number, QStringLiteral("#")) : spec;
         {
             std::lock_guard lock(mutex);
-            auto it = cache.find({spec, m_rate});
+            auto it = cache.find({shape, m_rate});
             if (it != cache.end())
                 return it->second;
         }
@@ -938,7 +991,7 @@ private:
         if (qEnvironmentVariableIsSet("MVP_AUDIO_LOG"))
             qWarning("audio: measured \"%s\" in %lld ms (holds %d, delay %d)", qPrintable(spec), took.elapsed(), result.queue, result.delay);
         std::lock_guard lock(mutex);
-        cache[{spec, m_rate}] = result;
+        cache[{shape, m_rate}] = result;
         return result;
     }
 
@@ -975,6 +1028,7 @@ private:
     AVFilterGraph* m_graph = nullptr;
     AVFilterContext* m_src = nullptr;
     AVFilterContext* m_sink = nullptr;
+    bool m_byShape = true;
     QString m_current;
     bool m_failed = false;
     int m_latency = 0;
@@ -1241,7 +1295,7 @@ std::vector<AudioEffectDef> buildAudioEffects()
     }
     d.create = [] {
         return std::unique_ptr<AudioProcessor>(
-            new FfmpegAudioProcessor([](const Params& p, int) { return p.text(QStringLiteral("filter")); }));
+            new FfmpegAudioProcessor([](const Params& p, int) { return p.text(QStringLiteral("filter")); }, false));
     };
     list.push_back(d);
     return list;
