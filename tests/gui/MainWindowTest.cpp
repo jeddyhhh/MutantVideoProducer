@@ -2906,7 +2906,16 @@ int MainWindow::runEditorTest(QStringList& log)
         if (others)
             others->setChecked(true);
         auto* sharedBin = findChild<MediaBin*>(QStringLiteral("profileMedia"));
-        check(m_project->media().empty() && m_youtubeBin->count() == 1 && sharedBin && sharedBin->count() == 1
+        auto showTab = [this](QWidget* w) { // (a shared bin lists the profile library once it's on screen)
+            auto* tabs = findChild<QTabWidget*>(QStringLiteral("dockTabs"));
+            for (int i = 0; w && i < tabs->count(); ++i)
+                if (tabs->widget(i)->isAncestorOf(w))
+                    tabs->setCurrentIndex(i);
+        };
+        showTab(sharedBin);
+        const int sharedCount = sharedBin ? sharedBin->count() : -1;
+        showTab(m_youtubeBin);
+        check(m_project->media().empty() && m_youtubeBin->count() == 1 && sharedCount == 1
                   && m_youtubeBin->item(0)->data(Qt::UserRole).toInt() == 0,
               QStringLiteral("another project can browse shared bins without importing every file"));
         m_youtubeBin->sharedToTimelineRequested(clipPath);

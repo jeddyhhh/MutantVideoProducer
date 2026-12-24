@@ -74,6 +74,7 @@ private:
     QString m_search, m_folder; // m_folder empty: all
     QString m_origin;
     bool m_sharedProfile = false;
+    bool m_libraryPending = false; // the profile library's files, left out while hidden: listed when it's shown
     std::map<QString, QIcon> m_library;
     // Each file's size (-1: not found) and date, looked up once (the profile library can hold thousands of files on slow
     // drives); looked up again when the list is shown.

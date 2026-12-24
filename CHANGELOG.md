@@ -2,6 +2,14 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.7.2 (2026-12-25)
+
+### Fixed
+
+- **Startup up to 8x quicker with a big profile library** (40 s down to 5 s with about 10,000 files): the Profile
+  Media list listed every file in the library and made a picture for each as the program started, though the list
+  was hidden, keeping the computer busy and the window waiting. The library is now listed when the list is shown.
+
 ## 1.7.1 (2026-12-25)
 
 ### Added

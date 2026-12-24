@@ -197,7 +197,10 @@ void MediaBin::rebuild()
         }
         item->setSelected(selected.contains(media->id));
     }
-    if (m_sharedProfile) {
+    // The profile library (thousands of files, often on a slow drive) is listed once it's on screen: listing it
+    // hidden, at startup, kept the window waiting.
+    m_libraryPending = m_sharedProfile && !isVisible();
+    if (m_sharedProfile && !m_libraryPending) {
         QSet<QString> projectPaths;
         for (const auto& m : list) projectPaths.insert(Profiles::libraryKey(m->path));
         for (const auto& value : Profiles::instance().media()) {
@@ -249,7 +252,7 @@ QStringList MediaBin::folders() const
         if ((m_origin.isEmpty() || media->origin == m_origin) && !media->folder.isEmpty() && !list.contains(media->folder))
             list << media->folder;
     list.sort(Qt::CaseInsensitive);
-    if (m_sharedProfile) for (const auto& value : Profiles::instance().media()) {
+    if (m_sharedProfile && !m_libraryPending) for (const auto& value : Profiles::instance().media()) {
         const auto r = value.toObject(); const QString f = r.value("folder").toString();
         if ((m_origin.isEmpty() || r.value("origin").toString() == m_origin) && !f.isEmpty() && !list.contains(f)) list << f;
     }
@@ -261,11 +264,10 @@ void MediaBin::setSharedProfile(bool enabled) { m_sharedProfile = enabled; rebui
 void MediaBin::showEvent(QShowEvent* e)
 {
     FileList::showEvent(e);
-    if (!m_stat.isEmpty()) { // files may have come back, gone or changed while it was hidden
-        m_stat.clear();
-        if (m_sharedProfile)
-            rebuild();
-    }
+    const bool stale = !m_stat.isEmpty(); // files may have come back, gone or changed while it was hidden
+    m_stat.clear();
+    if (m_sharedProfile && (stale || m_libraryPending))
+        rebuild();
 }
 
 void MediaBin::setFilter(const QString& search, const QString& folder, int minRating)
@@ -444,7 +446,7 @@ void MediaBin::refreshIcons()
     for (int i = 0; i < count(); ++i) {
         QListWidgetItem* it = item(i);
         auto media = m_project->mediaItem(it->data(Qt::UserRole).toInt());
-        if (!media) {
+        if (!media) { // a profile library file
             if (const QIcon icon = libraryIcon(it->data(Qt::UserRole + 2).toString()); !icon.isNull())
                 it->setIcon(icon);
             continue;
