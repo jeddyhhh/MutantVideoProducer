@@ -54,6 +54,17 @@ ComPtr<ID3DBlob> compile(const char* source, const char* target)
     return code;
 }
 
+// Every use of the device: the decoders and the other renderers use it from their own threads, and sharing with OpenGL
+// (register, lock, unlock) works on it too. Unlocked, those could run in the middle of a decoder's or another
+// renderer's work. (FFmpeg's lock: the same thread may take it again.)
+struct DeviceLock {
+    AVD3D11VADeviceContext* hw;
+    explicit DeviceLock(AVD3D11VADeviceContext* h) : hw(h) { hw->lock(hw->lock_ctx); }
+    ~DeviceLock() { hw->unlock(hw->lock_ctx); }
+    DeviceLock(const DeviceLock&) = delete;
+    DeviceLock& operator=(const DeviceLock&) = delete;
+};
+
 } // namespace
 
 struct Sharer::Impl {
@@ -168,6 +179,7 @@ struct Sharer::Impl {
     ~Impl()
     {
         if (current()) {
+            const DeviceLock lock(hw);
             for (auto& [key, s] : bySlot)
                 free(s);
             if (glDevice)
@@ -218,7 +230,10 @@ std::unique_ptr<Sharer> Sharer::create(QOpenGLContext* context, const AVFrame* f
         || FAILED(d->hw->device->CreatePixelShader(luma->GetBufferPointer(), luma->GetBufferSize(), nullptr, &d->luma))
         || FAILED(d->hw->device->CreatePixelShader(chroma->GetBufferPointer(), chroma->GetBufferSize(), nullptr, &d->chroma)))
         return nullptr;
-    d->glDevice = d->openDevice(d->hw->device);
+    {
+        const DeviceLock lock(d->hw);
+        d->glDevice = d->openDevice(d->hw->device);
+    }
     if (!d->glDevice)
         return nullptr;
     return std::unique_ptr<Sharer>(new Sharer(std::move(d)));
@@ -247,6 +262,7 @@ bool Sharer::share(const void* slot, const AVFrame* frame, unsigned gl[2])
     texture->GetDesc(&td);
     if (!(td.BindFlags & D3D11_BIND_SHADER_RESOURCE))
         return false; // (the decoder's own pool: shaders can't read it)
+    const DeviceLock lock(d->hw);
     Impl::Slot& s = d->bySlot[slot];
     d->unlock(s);
     if ((s.w != frame->width || s.h != frame->height || s.fy != fy || !s.objects[0]) && !d->make(s, frame->width, frame->height, fy, fuv)) {
@@ -254,7 +270,6 @@ bool Sharer::share(const void* slot, const AVFrame* frame, unsigned gl[2])
         d->bySlot.erase(slot);
         return false;
     }
-    d->hw->lock(d->hw->lock_ctx); // (the decoders use the same device on their threads)
     Impl::Views* v = d->viewsOf(texture, slice, fy, fuv);
     if (v) {
         ID3D11DeviceContext* dc = d->hw->device_context;
@@ -276,7 +291,6 @@ bool Sharer::share(const void* slot, const AVFrame* frame, unsigned gl[2])
         dc->OMSetRenderTargets(0, nullptr, nullptr);
         dc->Flush();
     }
-    d->hw->unlock(d->hw->lock_ctx);
     if (!v || !d->lockObjects(d->glDevice, 2, s.objects))
         return false;
     s.locked = true;
@@ -287,13 +301,16 @@ bool Sharer::share(const void* slot, const AVFrame* frame, unsigned gl[2])
 
 void Sharer::release(const void* slot)
 {
-    if (auto it = d->bySlot.find(slot); it != d->bySlot.end() && d->current())
+    if (auto it = d->bySlot.find(slot); it != d->bySlot.end() && d->current()) {
+        const DeviceLock lock(d->hw);
         d->unlock(it->second);
+    }
 }
 
 void Sharer::forget(const void* slot)
 {
     if (auto it = d->bySlot.find(slot); it != d->bySlot.end()) {
+        const DeviceLock lock(d->hw);
         if (d->current())
             d->free(it->second);
         d->bySlot.erase(it);

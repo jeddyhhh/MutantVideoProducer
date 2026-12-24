@@ -43,6 +43,12 @@ them (the same colours as before). On a 4K HEVC clip the copy down and the uploa
 back cost about 8 ms a frame. Interlaced frames (deinterlaced on the CPU), other
 formats and drivers without the extension are copied as before.
 
+If the graphics driver resets (an error, or a driver update while the program is
+open), the preview, decoders and renders start again on the card by themselves;
+feedback-type effects begin afresh from that frame. After three resets in a minute
+the pictures are drawn on the CPU until a minute has passed without them, slower
+but the same.
+
 Each hardware decoder keeps a pool of frames on the graphics card (about 0.5-1 GB
 for a 4K file). **Preferences > Rendering and speed > GPU Memory for Hardware
 Decoding** (default 4 GB, or No limit) caps them all together: files opened past it

@@ -260,6 +260,7 @@ add_executable(mvp WIN32
     src/engine/LiveEngine.h      src/engine/LiveEngine.cpp
     src/engine/MediaCache.h      src/engine/MediaCache.cpp
     src/ui/Theme.h               src/ui/Theme.cpp
+    src/ui/Splash.h              src/ui/Splash.cpp
     src/ui/MainWindow.h          src/ui/MainWindow.cpp
     src/ui/MainWindowCaptions.cpp
     src/ui/MainWindowVoice.cpp
@@ -492,6 +493,8 @@ mvp_test(docs ci ${_self} docs docs data/examples src)
 mvp_test(sfx "ci;smoke" ${_self} sfx data/sfx)
 mvp_test(harden ci ${_self} harden "${MVP_TEST_MEDIA}" data/examples "${MVP_TEST_OUT}/harden" 500)
 mvp_test(export local ${_self} export ${_clip} "${MVP_TEST_OUT}/export")
+mvp_test(gpureset local ${_self} gpureset ${_clip})
+mvp_test(gpushare local ${_self} gpushare ${_clip})
 foreach(_suite gpu racks tools consoles)
     mvp_test(${_suite} local ${_self} ${_suite} "${MVP_TEST_MEDIA}" "${MVP_TEST_OUT}/${_suite}")
 endforeach()

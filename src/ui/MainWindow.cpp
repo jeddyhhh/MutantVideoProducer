@@ -1,3 +1,4 @@
+#include "ui/Splash.h"
 #include "core/Brand.h"
 #include "core/ProjectFormat.h"
 #include "core/Profiles.h"
@@ -142,18 +143,23 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
         hw::settings().hardwareDecoding = settings.value(QStringLiteral("gpu/hardwareDecoding"), true).toBool();
         hw::settings().decodeMemoryMb = settings.value(QStringLiteral("gpu/decodeMemoryMb"), 4096).toInt();
     }
+    splash::step(tr("Your Effect Builder effects"));
     nodes::loadUserEffects(); // (Tools > Effect Builder's saved effects, before a project that uses them opens)
+    splash::step(tr("Media cache and playback"));
     m_project = new Project(this);
     m_cache = new MediaCache(this);
     m_engine = new PlaybackEngine(this);
     m_engine->setOutputLatency(TimeUs(QSettings().value(QStringLiteral("play/outputLatencyMs"), 0).toInt()) * 1000);
     createLayout();
+    splash::step(tr("Menus and shortcuts"));
     createActions();
     ShortcutsDialog::applySaved(ShortcutsDialog::commands(this)); // (Options > Keyboard Shortcuts)
     connectSignals();
     updateTitle();
     updatePreviewInfo();
+    splash::step(tr("Video preview"));
     refreshPreview();
+    splash::step(tr("Window layout"));
 
     QSettings settings;
     // Autosave: a copy of the project every few minutes while it has unsaved

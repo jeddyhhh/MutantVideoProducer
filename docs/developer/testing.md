@@ -112,6 +112,10 @@ If a file of yours fails to import, `mvp_selftest probe <file>` prints what was 
 - **gpu**: renders about 45 scenarios (every effect and transition, Pan/Crop, speed, titles, odd
   sources) on the GPU and CPU renderers and requires them to match; checks hardware decoding against
   software decoding; benchmarks CPU against GPU at 1080p and 4K.
+- **gpureset**: the video decoders' device is dropped as a graphics driver reset does; the same pictures must
+  come back, on the GPU, and a render's queued picture must be refused.
+- **gpushare**: two renderers jump round one hardware-decoded video at once, as the preview and the background
+  pre-render do; every picture must be right.
 - **audiofx**: runs every audio effect and measures what it does (filter attenuation, EQ gain,
   compressor and limiter levels, gate, noise reduction, pitch, effect tails, sync of delayed effects
   with the picture, master FX in exports).

@@ -1,4 +1,5 @@
 // MainWindow: building the window: layout, menus and actions, signal wiring.
+#include "ui/Splash.h"
 #include "core/Brand.h"
 #include "core/ProjectFormat.h"
 #include "core/Profiles.h"
@@ -169,6 +170,7 @@ void MainWindow::createLayout()
 {
     // Media/FX tabs and the preview on top, the transport bar and timeline
     // below them, and the effect device chain docked along the bottom.
+    splash::step(tr("Timeline"));
     m_timeline = new TimelineWidget(m_project, m_cache);
 
     auto* timelinePane = new QWidget;
@@ -185,6 +187,7 @@ void MainWindow::createLayout()
     tl->addWidget(m_tempoLane);
     tl->addWidget(m_timeline, 1);
 
+    splash::step(tr("Media, sounds and story"));
     m_bin = new MediaBin(m_project, m_cache);
     auto* tabs = new QTabWidget;
     tabs->setObjectName(QStringLiteral("dockTabs"));
@@ -312,6 +315,7 @@ void MainWindow::createLayout()
     }
     tabs->addTab(new StoryPanel(m_project,m_timeline,[this](const std::vector<Caption>& caps,const QJsonObject& options){narrationStudio(caps,options);}),tr("Story"));
     connect(m_timeline,&TimelineWidget::sequenceRequested,this,[this](int id){editCompound(id);});
+    splash::step(tr("Effects, transitions and generators"));
     m_fxEditor = new EffectEditor(m_project, [this] { return m_timeline->cursorTime(); }, this);
 
     auto* previewPane = new QWidget;
@@ -382,6 +386,7 @@ void MainWindow::createLayout()
         previewBar->addWidget(button);
     }
     pl->addWidget(previewBar);
+    splash::step(tr("Preview and scopes"));
     m_preview = new PreviewWidget;
     pl->addWidget(m_preview, 1);
     {
@@ -419,6 +424,7 @@ void MainWindow::createLayout()
     });
     m_scopesAction->setChecked(QSettings().value(QStringLiteral("scopes/visible"), false).toBool());
 
+    splash::step(tr("Devices and keyframes"));
     m_devices = new DeviceChainView(m_project, [this] { return m_timeline->cursorTime(); });
     m_devices->setObjectName(QStringLiteral("editorDevices"));
     m_devices->setPreview(m_preview); // effect masks are drawn and dragged on the preview
@@ -450,6 +456,7 @@ void MainWindow::createLayout()
     m_mainSplit->setCollapsible(1, false);
 
     // Editor (everything above) and Live (capture + effects) modes.
+    splash::step(tr("Live"));
     m_live = new LiveView(m_project);
     m_live->pads()->editorPlayhead = [this] { return std::make_pair(m_engine->position(), m_engine->isPlaying()); };
     connect(m_live->engine(), &LiveEngine::started, this, [this] { feedLive(); });
@@ -472,6 +479,7 @@ void MainWindow::createLayout()
     m_modes->addTab(m_mainSplit, tr("Editor"));
     m_modes->addTab(m_live, tr("Live"));
     m_modes->setTabToolTip(1, tr("Capture a camera, capture card, screen or window and play with effects in real time"));
+    splash::step(tr("Deliver"));
     m_deliver = new DeliverView(m_project, {[this] { return renderQueue(); }, [this] { return m_timeline->cursorTime(); },
                                             [this](TimeUs t) { m_modes->setCurrentIndex(0); seekTo(t); }, [this] { return save(); },
                                             [this] { showAudioFinishing(this, m_project); },

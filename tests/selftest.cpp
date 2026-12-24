@@ -90,6 +90,7 @@
 #include "core/Cuts.h"
 #include "core/Reframe.h"
 #include "core/VideoDecoder.h"
+#include <QOpenGLContext>
 
 #include <QDir>
 #include <QGuiApplication>
@@ -1644,6 +1645,133 @@ int cmdFxBench(const QString& mediaDir)
     for (const Row& r : rows)
         print(QStringLiteral("%1 ms  %2%3").arg(r.ms, 7, 'f', 1).arg(r.what).arg(r.cpu ? QStringLiteral("  [CPU fallback x%1]").arg(r.cpu) : QString()));
     return 0;
+}
+
+// A graphics driver reset while MVP runs: the video decoders' device goes, and with it the renderer's context. The
+// picture comes back by itself, the same (it used to stay as it was, or MVP hung, until restarted).
+int cmdGpuReset(const QString& clip)
+{
+    int failures = 0;
+    auto check = [&](bool ok, const QString& what) {
+        print(QStringLiteral("%1  %2").arg(ok ? QStringLiteral("PASS") : QStringLiteral("FAIL"), what));
+        failures += !ok;
+    };
+    auto surface = createGpuSurface();
+    QString err;
+    auto gpu = surface ? GpuCompositor::create(surface.get(), false, &err) : nullptr;
+    auto item = loadItem(clip, 1);
+    if (!gpu || !item) {
+        print(QStringLiteral("SKIP  no usable GPU, or no %1: %2").arg(clip, err));
+        return item ? 0 : 1;
+    }
+    {
+        QOpenGLContext c;
+        c.setFormat(surface->requestedFormat());
+        const bool told = c.create() && c.format().testOption(QSurfaceFormat::ResetNotification);
+        print(QStringLiteral("INFO  %1; the driver %2").arg(gpu->name(), told ? QStringLiteral("tells of resets") : QStringLiteral("doesn't tell of resets")));
+    }
+    const FrameRate fps{30, 1};
+    const QSize size(1280, 720);
+    ProjectSnapshot s;
+    s.settings.width = 1920;
+    s.settings.height = 1080;
+    s.settings.fps = fps;
+    s.media[1] = item;
+    s.timeline = defaultTimeline();
+    ops::insertMedia(s.timeline, *item, 0, 0, fps);
+    const QImage want = gpu->render(s, kUsPerSecond, size), later = gpu->render(s, 2 * kUsPerSecond, size);
+    const bool shares = gpu->sharedFrames() > 0;
+    check(!want.isNull() && imageDifference(want, later) > 0.1, QStringLiteral("two pictures of the video, not the same"));
+
+    VideoDecoder decoder; // (one of its own, as thumbnails and the CPU renderer have)
+    const bool opened = decoder.open(clip, item->info.video.front().index);
+    const AVFrame* before = opened ? decoder.frameAt(kUsPerSecond) : nullptr;
+    const int64_t pts = before ? before->best_effort_timestamp : -1;
+
+    auto yuv = ff::makeFrame();
+    yuv->format = AV_PIX_FMT_NV12;
+    yuv->width = size.width();
+    yuv->height = size.height();
+    yuv->colorspace = AVCOL_SPC_BT709;
+    yuv->color_range = AVCOL_RANGE_MPEG;
+    av_frame_get_buffer(yuv.get(), 0);
+    const bool queued = gpu->queueYuv(s, kUsPerSecond, yuv.get());
+
+    hw::dropDecodeDevice();
+    if (shares) {
+        check(queued && !gpu->takeYuv(yuv.get()), QStringLiteral("a render's picture queued before the reset is refused, not taken for a good one"));
+        check(!gpu->queueYuv(s, kUsPerSecond, yuv.get()), QStringLiteral("nor is another queued before the renderer has started again"));
+    }
+    const double back = imageDifference(want, gpu->render(s, kUsPerSecond, size));
+    const double next = imageDifference(later, gpu->render(s, 2 * kUsPerSecond, size));
+    check(back < 0.5 && next < 0.5, QStringLiteral("after a driver reset the same pictures come back (mean difference %1, %2)").arg(back, 0, 'f', 2).arg(next, 0, 'f', 2));
+    check(gpu->isGpu() && gpu->name().startsWith(QLatin1String("GPU")), QStringLiteral("drawn by the graphics card again"));
+    check(!shares || gpu->sharedFrames() > 0, QStringLiteral("with the video shared from its decoder again"));
+    check(gpu->renderYuv(s, kUsPerSecond, yuv.get()), QStringLiteral("and renders convert on it again"));
+    const AVFrame* after = opened ? decoder.frameAt(kUsPerSecond) : nullptr;
+    check(after && after->best_effort_timestamp == pts, QStringLiteral("a decoder of its own gives the same frame after it"));
+    if (shares) { // (resets within 5 seconds count as one)
+        for (int i = 0; i < 2; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5200));
+            hw::dropDecodeDevice();
+            gpu->render(s, kUsPerSecond, size);
+        }
+        const double onCpu = imageDifference(want, gpu->render(s, kUsPerSecond, size));
+        check(gpu->name().startsWith(QLatin1String("CPU")) && onCpu < 3.0,
+              QStringLiteral("after a third reset in a minute the CPU draws (mean difference %1)").arg(onCpu, 0, 'f', 2));
+        check(!gpu->renderYuv(s, kUsPerSecond, yuv.get()), QStringLiteral("and renders convert on it too"));
+    }
+    return failures;
+}
+
+// The preview and the background pre-render both jumping round one video: two renderers and their decoders on one D3D11
+// device (sharing its frames with OpenGL has to be under the device's lock).
+int cmdGpuShare(const QString& clip)
+{
+    int failures = 0;
+    auto item = loadItem(clip, 1);
+    std::unique_ptr<QOffscreenSurface> surfaces[2] = {createGpuSurface(), createGpuSurface()};
+    QString err;
+    auto one = surfaces[0] ? GpuCompositor::create(surfaces[0].get(), false, &err) : nullptr;
+    if (!one || !item) {
+        print(QStringLiteral("SKIP  no usable GPU, or no %1: %2").arg(clip, err));
+        return item ? 0 : 1;
+    }
+    const FrameRate fps{30, 1};
+    const QSize size(960, 540);
+    ProjectSnapshot s;
+    s.settings.width = 1920;
+    s.settings.height = 1080;
+    s.settings.fps = fps;
+    s.media[1] = item;
+    s.timeline = defaultTimeline();
+    ops::insertMedia(s.timeline, *item, 0, 0, fps);
+    std::vector<QImage> want;
+    const int64_t last = std::max<int64_t>(1, fps.frameAt(item->info.duration) - 2);
+    for (int i = 0; i < 12; ++i)
+        want.push_back(one->render(s, fps.timeOf(last * i / 12), size));
+    const bool shares = one->sharedFrames() > 0;
+    one.reset();
+    std::atomic<int> wrong{0}, shared{0};
+    std::vector<std::thread> threads;
+    for (int n = 0; n < 2; ++n)
+        threads.emplace_back([&, n] {
+            auto gpu = GpuCompositor::create(surfaces[n].get(), false, nullptr);
+            for (int i = 0; gpu && i < 300; ++i) {
+                const size_t k = size_t(i * (n ? 7 : 5) + n) % want.size();
+                const QImage got = gpu->render(s, fps.timeOf(last * int64_t(k) / 12), size);
+                wrong += got.isNull() || imageDifference(want[k], got) > 0.5;
+            }
+            shared += gpu ? gpu->sharedFrames() : 0;
+            wrong += !gpu;
+        });
+    for (std::thread& t : threads)
+        t.join();
+    const bool ok = wrong == 0 && (!shares || shared > 0);
+    failures += !ok;
+    print(QStringLiteral("%1  two renderers jumping round one video draw every picture right (%2 of 600 wrong, %3 frames shared)")
+              .arg(ok ? QStringLiteral("PASS") : QStringLiteral("FAIL")).arg(wrong.load()).arg(shared.load()));
+    return failures;
 }
 
 int cmdGpu(const QString& mediaDir, const QString& outDir)
@@ -9412,6 +9540,10 @@ int main(int argc, char** argv)
         return cmdLive(args[1]);
     if (args.size() == 3 && args[0] == QLatin1String("consoles"))
         return cmdConsoles(args[1], args[2]);
+    if (args.size() == 2 && args[0] == QLatin1String("gpureset"))
+        return cmdGpuReset(args[1]);
+    if (args.size() == 2 && args[0] == QLatin1String("gpushare"))
+        return cmdGpuShare(args[1]);
     if (args.size() == 3 && args[0] == QLatin1String("gpu"))
         return cmdGpu(args[1], args[2]);
     if (args.size() == 2 && args[0] == QLatin1String("fxbench"))

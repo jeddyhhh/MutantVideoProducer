@@ -450,6 +450,12 @@ const AVFrame* VideoDecoder::frameAt(TimeUs t, bool accurate)
 {
     if (!m_dec)
         return nullptr;
+    // Its device went with a graphics driver reset: the file opened again on the new one (or on the CPU).
+    if (const AVBufferRef* mine = m_dec->hw_device_ctx) {
+        const AVBufferRef* now = hw::decodeDevice();
+        if ((!now || now->data != mine->data) && !reopen())
+            return nullptr;
+    }
     m_lastRequest = t;
 
     if (m_still) {

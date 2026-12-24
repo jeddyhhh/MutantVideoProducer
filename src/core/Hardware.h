@@ -16,8 +16,11 @@ struct Settings {
 Settings& settings();
 
 // Shared hardware device used by all video decoders (created on first use).
-// Returns null when no hardware decoder device is available.
+// Returns null when no hardware decoder device is available. After the graphics driver reset, a new device: whatever
+// holds frames or decoders of the last one compares and starts again (VideoDecoder, GpuCompositor).
 AVBufferRef* decodeDevice(int* deviceType = nullptr);
+// Lets the device go, so the next decodeDevice makes a new one (tests: what a driver reset does).
+void dropDecodeDevice();
 // e.g. "D3D11VA", or empty when none.
 QString decodeDeviceName();
 

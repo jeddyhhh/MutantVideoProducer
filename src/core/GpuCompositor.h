@@ -50,5 +50,16 @@ public:
 
 private:
     explicit GpuCompositor(std::unique_ptr<Impl> impl);
-    std::unique_ptr<Impl> d;
+    // What `draw` draws. When the graphics card was reset meanwhile (its driver failed or was updated: everything on it
+    // is gone, and a renderer left as it was showed nothing more), with a new OpenGL context, or else `onCpu`.
+    template <class Draw, class OnCpu>
+    auto drawn(Draw draw, OnCpu onCpu) -> decltype(onCpu());
+    bool rebuild();
+    FrameRenderer& cpu();
+
+    std::unique_ptr<Impl> d; // (null: lost, and not made again yet)
+    QOffscreenSurface* m_surface = nullptr;
+    bool m_highQuality = false;
+    std::map<QString, double>* m_trackTiming = nullptr;
+    std::unique_ptr<FrameRenderer> m_cpu; // (stands in while the graphics card doesn't work)
 };

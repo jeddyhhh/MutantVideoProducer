@@ -2,8 +2,14 @@
 
 #include "core/FFmpeg.h"
 
+#ifdef _WIN32
+#include <d3d11.h>
+#endif
 extern "C" {
 #include <libavutil/hwcontext.h>
+#ifdef _WIN32
+#include <libavutil/hwcontext_d3d11va.h>
+#endif
 }
 
 #include <algorithm>
@@ -26,11 +32,41 @@ AVBufferRef* g_device = nullptr;
 AVHWDeviceType g_deviceType = AV_HWDEVICE_TYPE_NONE;
 bool g_deviceTried = false;
 
+// (g_mutex held) The reference is kept, not freed: decoders may be using it, and its address stays its own.
+// ponytail: a lost device's few kilobytes a driver reset; count users if resets ever become common.
+void dropDevice()
+{
+    g_device = nullptr;
+    g_deviceType = AV_HWDEVICE_TYPE_NONE;
+    g_deviceTried = false;
+}
+
+bool deviceLost()
+{
+#ifdef _WIN32
+    if (g_device && g_deviceType == AV_HWDEVICE_TYPE_D3D11VA) {
+        const auto* ctx = reinterpret_cast<const AVHWDeviceContext*>(g_device->data);
+        return FAILED(static_cast<const AVD3D11VADeviceContext*>(ctx->hwctx)->device->GetDeviceRemovedReason());
+    }
+#endif
+    return false;
+}
+
 } // namespace
+
+void dropDecodeDevice()
+{
+    std::lock_guard lock(g_mutex);
+    dropDevice();
+}
 
 AVBufferRef* decodeDevice(int* deviceType)
 {
     std::lock_guard lock(g_mutex);
+    if (deviceLost()) {
+        av_log(nullptr, AV_LOG_WARNING, "the graphics driver reset: a new video decoding device\n");
+        dropDevice();
+    }
     if (!g_deviceTried) {
         g_deviceTried = true;
         // Preferred order per platform; the first one that initialises wins.

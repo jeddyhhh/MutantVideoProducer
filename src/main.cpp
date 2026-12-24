@@ -16,6 +16,7 @@
 #include <QGraphicsView>
 #include "ui/McpServer.h"
 #include "ui/TimelineWidget.h"
+#include "ui/Splash.h"
 #include "ui/Theme.h"
 
 #include <QAbstractButton>
@@ -282,6 +283,8 @@ int main(int argc, char** argv)
     struct PurgeProxies {
         ~PurgeProxies() { proxy::purge(); }
     } purgeProxies;
+    if (!tests && screenshot.isEmpty())
+        splash::show();
     MainWindow window;
     QLocalServer instance;
     if (!tests) {
@@ -319,6 +322,7 @@ int main(int argc, char** argv)
     if (!monkeyTest.isEmpty()) // before anything opens: its dialogs are answered and kept off the screen
         startMonkeyTest(window, monkeyTest, monkeySteps, monkeySeed, monkeyLive);
     window.show();
+    splash::finish(&window);
 
     QStringList media;
     bool projectGiven = false;

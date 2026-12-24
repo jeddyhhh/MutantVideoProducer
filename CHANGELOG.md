@@ -2,6 +2,21 @@
 
 What changed in each version of Mutant Video Producer. The newest is first.
 
+## 1.7.1 (2026-12-25)
+
+### Added
+
+- **A loading screen** while the program starts: the logo, name and version over a banner, and a log of what is
+  loading, each part ticked off with the time it took, over a bar with how far it has got. In the theme's colours.
+
+### Fixed
+
+- **The preview stopped updating, or the program hung, after a graphics driver error**: the renderer, video decoding
+  and renders now start again by themselves when the graphics card resets, and draw on the CPU for up to a minute if it
+  keeps happening.
+- Hardware-decoded video shared with OpenGL is now under the graphics device's lock: the preview and the background
+  pre-render (jumping round the timeline) could use the device at the same moment.
+
 ## 1.7.0 (2026-12-21)
 
 ### Added

@@ -50,10 +50,12 @@ extern "C" {
 #include <QtCore/qt_windows.h>
 #endif
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <deque>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <numbers>
 #include <optional>
 #include <set>
@@ -1044,7 +1046,26 @@ QSurfaceFormat glFormat()
     f.setProfile(QSurfaceFormat::CoreProfile);
     f.setDepthBufferSize(0);
     f.setStencilBufferSize(0);
+    // Told when the graphics driver resets (Impl::isLost), and no call waits for ever for a card that did.
+    f.setOption(QSurfaceFormat::ResetNotification);
     return f;
+}
+
+// Notes a graphics driver reset; with nothing to note, only answers. True: 3 in the last minute, so leave the card
+// alone until they are old (Windows stops the whole computer after a few more). Every renderer meets the same reset:
+// those within 5 seconds are one.
+bool tooManyResets(bool another)
+{
+    using namespace std::chrono;
+    static std::mutex mutex;
+    static std::deque<steady_clock::time_point> resets;
+    std::lock_guard lock(mutex);
+    const auto now = steady_clock::now();
+    while (!resets.empty() && now - resets.front() > minutes(1))
+        resets.pop_front();
+    if (another && (resets.empty() || now - resets.back() > seconds(5)))
+        resets.push_back(now);
+    return resets.size() >= 3;
 }
 
 } // namespace
@@ -1172,6 +1193,18 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
     std::unique_ptr<d3dshare::Sharer> sharer;
     bool sharerTried = false;
     int sharedFrames = 0;
+
+    // The graphics driver reset: this context and all it held are gone (or the video decoders' device is).
+    using ResetStatus = GLenum(QOPENGLF_APIENTRYP)();
+    ResetStatus resetStatus = nullptr; // (null: the driver doesn't tell)
+    const AVBufferRef* decodeDevice = nullptr;
+    bool lost = false;
+    bool isLost()
+    {
+        lost = lost || !context->isValid() || (keepGpuFrames && hw::decodeDevice() != decodeDevice)
+               || (resetStatus && QOpenGLContext::currentContext() == context.get() && resetStatus() != GL_NO_ERROR);
+        return lost;
+    }
     QSize uploadSize;
     std::unique_ptr<QOpenGLShaderProgram> progTex, progSolid, progPip, progYuv, progLut, progMatrix, progBlur, progSharpen,
         progBright, progScreen, progVignette, progKey, progNoise, progPixelate, progTransition, progTransitionFx, progRackBlend, progWarp,
@@ -1202,6 +1235,10 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
 
     ~Impl()
     {
+        if (lost && context) { // (nothing shared is handed back: that would ask the lost device)
+            context->doneCurrent();
+            sharer.reset();
+        }
         // (glReady: init got as far as loading the GL functions; an OpenGL too old for them has none to clean up with)
         if (!glReady || !context || !context->makeCurrent(surface))
             return;
@@ -1307,7 +1344,12 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         glReady = true;
         rendererName = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        if (f.testOption(QSurfaceFormat::ResetNotification))
+            for (const char* name : {"glGetGraphicsResetStatus", "glGetGraphicsResetStatusARB"})
+                if (!resetStatus)
+                    resetStatus = reinterpret_cast<ResetStatus>(context->getProcAddress(name));
         keepGpuFrames = d3dshare::usable(context.get()); // (decoded frames shared, not copied: D3D11Share.h)
+        decodeDevice = keepGpuFrames ? hw::decodeDevice() : nullptr;
 
         struct {
             std::unique_ptr<QOpenGLShaderProgram>* prog;
@@ -5289,7 +5331,7 @@ struct GpuCompositor::Impl : protected QOpenGLExtraFunctions {
         }
         glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-        return true;
+        return !isLost();
     }
 
     bool renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame, int framing, QSize inner, QSize fill)
@@ -5527,70 +5569,120 @@ std::unique_ptr<GpuCompositor> GpuCompositor::create(QOffscreenSurface* surface,
     impl->highQuality = highQuality;
     if (!impl->init(error))
         return nullptr;
-    return std::unique_ptr<GpuCompositor>(new GpuCompositor(std::move(impl)));
+    auto made = std::unique_ptr<GpuCompositor>(new GpuCompositor(std::move(impl)));
+    made->m_surface = surface;
+    made->m_highQuality = highQuality;
+    return made;
+}
+
+bool GpuCompositor::rebuild()
+{
+    if (tooManyResets(false))
+        return false;
+    auto impl = std::make_unique<Impl>();
+    impl->surface = m_surface;
+    impl->highQuality = m_highQuality;
+    impl->trackTiming = m_trackTiming;
+    QString error;
+    if (!impl->init(&error)) {
+        qWarning("GPU renderer: not started again: %s", qPrintable(error));
+        return false;
+    }
+    d = std::move(impl);
+    m_cpu.reset();
+    return true;
+}
+
+FrameRenderer& GpuCompositor::cpu()
+{
+    if (!m_cpu)
+        m_cpu = std::make_unique<Compositor>(m_highQuality);
+    m_cpu->setUseProxies(m_useProxies);
+    return *m_cpu;
+}
+
+template <class Draw, class OnCpu>
+auto GpuCompositor::drawn(Draw draw, OnCpu onCpu) -> decltype(onCpu())
+{
+    for (int tries = 0; tries < 2; ++tries) {
+        if (!d && !rebuild())
+            break;
+        d->useProxies = m_useProxies;
+        auto result = draw(*d);
+        if (!d->isLost())
+            return result;
+        qWarning("GPU renderer: the graphics driver reset; starting again");
+        tooManyResets(true);
+        d.reset(); // (before the next is made: see ~Impl)
+    }
+    return onCpu();
 }
 
 QImage GpuCompositor::renderLive(const QImage& frame, const EffectChain& chain, TimeUs t, double fps, bool keepAlpha)
 {
-    return d->renderLive(frame, {&chain}, t, fps, keepAlpha);
+    return drawn([&](Impl& gpu) { return gpu.renderLive(frame, {&chain}, t, fps, keepAlpha); },
+                 [&] { return cpu().renderLive(frame, chain, t, fps, keepAlpha); });
 }
 
 QImage GpuCompositor::renderLiveFrame(const LiveFrameJob& job, QImage* clean)
 {
-    return d->renderLiveFrame(job, clean);
+    return drawn([&](Impl& gpu) { return gpu.renderLiveFrame(job, clean); }, [&] { return cpu().renderLiveFrame(job, clean); });
 }
 
 QImage GpuCompositor::render(const ProjectSnapshot& snap, TimeUs t, QSize outSize)
 {
-    d->useProxies = m_useProxies;
-    return d->render(snap, t, outSize);
+    return drawn([&](Impl& gpu) { return gpu.render(snap, t, outSize); }, [&] { return cpu().render(snap, t, outSize); });
 }
+
+// (Queued pictures go with a lost card, and starting again here would put the next one in the last one's place: the
+// caller is told no, and its render() starts again.)
 bool GpuCompositor::queueYuv(const ProjectSnapshot& snap, TimeUs t, const AVFrame* frame, int framing, QSize inner, QSize fill)
 {
-    return d->queueYuv(snap, t, frame, framing, inner, fill);
+    return d && !d->lost && d->queueYuv(snap, t, frame, framing, inner, fill);
 }
 
 bool GpuCompositor::takeYuv(AVFrame* frame)
 {
-    return d->takeYuv(frame);
+    return d && !d->lost && d->takeYuv(frame);
 }
 
 bool GpuCompositor::renderYuv(const ProjectSnapshot& snap, TimeUs t, AVFrame* frame, int framing, QSize inner, QSize fill)
 {
-    d->useProxies = m_useProxies;
-    return d->renderYuv(snap, t, frame, framing, inner, fill);
+    return drawn([&](Impl& gpu) { return gpu.renderYuv(snap, t, frame, framing, inner, fill); }, [] { return false; });
 }
 
 QImage GpuCompositor::renderGraph(const nodes::Graph& graph, const QImage& source, const RenderContext& ctx, std::map<int, QImage>* thumbs,
                                   QSize thumb, std::map<int, bool>* onGpu)
 {
-    return d->renderGraph(graph, source, ctx, thumbs, thumb, onGpu);
+    return drawn([&](Impl& gpu) { return gpu.renderGraph(graph, source, ctx, thumbs, thumb, onGpu); }, [&] { return source; });
 }
 
 bool GpuCompositor::blockDifferences(const QImage& a, const QImage& b, const std::vector<QPoint>& blocks, int size, int radius,
                                      std::vector<float>* out)
 {
-    return d->blockDifferences(a, b, blocks, size, radius, out);
+    return drawn([&](Impl& gpu) { return gpu.blockDifferences(a, b, blocks, size, radius, out); }, [] { return false; });
 }
 
 int GpuCompositor::sharedFrames() const
 {
-    return d->sharedFrames;
+    return d ? d->sharedFrames : 0;
 }
 
 int GpuCompositor::cpuFallbacks() const
 {
-    return d->cpuFallbacks;
+    return d ? d->cpuFallbacks : 0;
 }
 
 void GpuCompositor::setTrackTiming(std::map<QString, double>* into)
 {
-    d->trackTiming = into;
+    m_trackTiming = into;
+    if (d)
+        d->trackTiming = into;
 }
 
 QString GpuCompositor::name() const
 {
-    return QStringLiteral("GPU (%1)").arg(d->rendererName);
+    return d ? QStringLiteral("GPU (%1)").arg(d->rendererName) : QStringLiteral("CPU (the graphics card was reset)");
 }
 
 std::unique_ptr<FrameRenderer> createFrameRenderer(bool highQuality, QOffscreenSurface* gpuSurface, QString* gpuError)
